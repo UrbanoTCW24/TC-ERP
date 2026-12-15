@@ -47,6 +47,7 @@
     "supabase:validate:index": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-from-git-index.ps1",
     "supabase:validate:index:full": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate-index-full.ps1",
     "supabase:isolated:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-isolated-reset.ps1",
+    "test:qa:dsp-perf-001": "npx --yes tsx scripts/qa/dsp-perf-001-isolated.mts",
     "supabase:cac-isolated:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-cac-isolated-reset.ps1",
     "supabase:upgrade:init": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-isolated-upgrade-init.ps1",
     "supabase:upgrade:restore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-isolated-upgrade-restore.ps1",

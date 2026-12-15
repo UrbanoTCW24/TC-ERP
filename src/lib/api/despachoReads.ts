@@ -172,13 +172,46 @@ export type DespachoHistoryReprint = {
   equipos_count: number;
 };
 
-export async function fetchDespachoHistoryViaApi(): Promise<DespachoHistoryRow[]> {
-  const res = await apiFetch('/api/v1/despacho/history');
+export type DespachoHistoryPageResult = {
+  items: import('@/lib/api/groupDespachoHistory').DespachoHistoryGroup[];
+  pageSize: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+  search?: string;
+};
+
+export async function fetchDespachoHistoryPage(options: {
+  pageSize?: number;
+  cursor?: string | null;
+  q?: string;
+  signal?: AbortSignal;
+}): Promise<DespachoHistoryPageResult> {
+  const params = new URLSearchParams();
+  params.set('pageSize', String(options.pageSize ?? 25));
+  if (options.cursor) params.set('cursor', options.cursor);
+  if (options.q?.trim()) params.set('q', options.q.trim());
+  const res = await apiFetch(`/api/v1/despacho/history?${params}`, {
+    signal: options.signal,
+  });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error ?? data.detail ?? `HTTP ${res.status}`);
+    throw new Error(data.detail ?? data.error ?? `HTTP ${res.status}`);
   }
-  return (data.items ?? []) as DespachoHistoryRow[];
+  return {
+    items: (data.items ?? []) as DespachoHistoryPageResult['items'],
+    pageSize: Number(data.pageSize ?? options.pageSize ?? 25),
+    hasMore: Boolean(data.hasMore),
+    nextCursor: (data.nextCursor as string | null | undefined) ?? null,
+    search: data.search as string | undefined,
+  };
+}
+
+/** @deprecated Use fetchDespachoHistoryPage (DSP-PERF-001). */
+export async function fetchDespachoHistoryViaApi(limit = 200): Promise<DespachoHistoryRow[]> {
+  const page = await fetchDespachoHistoryPage({
+    pageSize: Math.min(limit, 100),
+  });
+  return page.items as DespachoHistoryRow[];
 }
 
 export async function fetchDespachoHistoryReprint(dispatchId: string): Promise<DespachoHistoryReprint> {

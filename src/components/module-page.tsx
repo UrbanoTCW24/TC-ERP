@@ -67,8 +67,11 @@ export const ModuleToolbar = ({
   onFilter,
   onExport,
   searchValue,
+  onSearchCommit,
 }: {
   onSearch?: (val: string) => void;
+  /** Enter o escaneo: aplicar búsqueda sin esperar debounce. */
+  onSearchCommit?: (val: string) => void;
   onAdd?: () => void;
   addLabel?: string;
   searchPlaceholder?: string;
@@ -93,6 +96,11 @@ export const ModuleToolbar = ({
             placeholder={searchPlaceholder}
             value={searchValue}
             onChange={(e) => onSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && onSearchCommit) {
+                onSearchCommit((e.target as HTMLInputElement).value);
+              }
+            }}
             className="h-11 w-full rounded-xl border-2 border-[var(--border)] pr-4 pl-10 text-sm font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--accent)] sm:h-12"
             style={{ backgroundColor: 'var(--surface-hover)' }}
             aria-label={searchPlaceholder}

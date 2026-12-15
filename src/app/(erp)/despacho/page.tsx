@@ -66,15 +66,12 @@ import {
 } from '@/lib/api/downloadOutboundBoxExcel';
 import {
   fetchDespachoBoxesViaApi,
-  fetchDespachoHistoryViaApi,
   fetchDespachoHistoryReprint,
   createOutboundBoxesApi,
 } from '@/lib/api/despachoReads';
-import {
-  filterDespachoHistoryGroups,
-  groupDespachoHistory,
-  type DespachoHistoryGroup,
-} from '@/lib/api/groupDespachoHistory';
+import { type DespachoHistoryGroup } from '@/lib/api/groupDespachoHistory';
+import { useDespachoHistoryQuery } from './useDespachoHistoryQuery';
+import { DESPACHO_HISTORY_ALLOWED_PAGE_SIZES } from '@/app/api/v1/despacho/history/despachoHistoryMapper';
 import { fetchReferenceCatalogsViaApi } from '@/lib/api/referenceCatalogs';
 import { requestBoxDeletion } from '@/modules/inventario/client/warehouseBoxes';
 import { DespachoSalidaModal } from './DespachoSalidaModal';
@@ -95,7 +92,6 @@ const SERIES_SIBLING_SELECT =
 const BOX_DESPACHO_SELECT =
   'id, box_code, brand_id, model_id, capacity, status, material, valuation, created_at';
 
-const DESPACHO_HISTORY_PAGE_SIZE = 25;
 const DESPACHO_OUTBOUND_PAGE_SIZE = 20;
 const TARIMA_STORAGE_KEY = 'tc-erp.despacho.outbound-tarimas.v1';
 
@@ -157,14 +153,6 @@ function getJoinedServiceOrder(
 }
 
 async function fetchDespachoData(): Promise<{ history: any[]; dispatches: DispatchItem[] }> {
-  // Historial y Outbounds independientes: un fallo de historial no debe vaciar la tabla.
-  const historyResult = await fetchDespachoHistoryViaApi()
-    .then((history) => ({ history, ok: true as const }))
-    .catch((err) => {
-      console.warn('[despacho] history API failed:', err);
-      return { history: EMPTY_LIST as any[], ok: false as const };
-    });
-
   const boxesResult = await fetchDespachoBoxesViaApi()
     .then((dispatches) => ({ dispatches: dispatches as DispatchItem[], ok: true as const }))
     .catch((err) => {
@@ -173,37 +161,15 @@ async function fetchDespachoData(): Promise<{ history: any[]; dispatches: Dispat
     });
 
   if (boxesResult.ok && boxesResult.dispatches) {
-    return { history: historyResult.history, dispatches: boxesResult.dispatches };
+    return { history: EMPTY_LIST as any[], dispatches: boxesResult.dispatches };
   }
 
   const supabase = getSupabaseBrowserClient();
   if (!supabase) {
     return {
-      history: historyResult.history,
+      history: EMPTY_LIST as any[],
       dispatches: EMPTY_LIST as DispatchItem[],
     };
-  }
-
-  let history = historyResult.history;
-  if (!historyResult.ok) {
-    const { data: hist } = await supabase
-      .from('dispatches')
-      .select(
-        `
-        id, 
-        guide_number, 
-        dispatch_type, 
-        notes, 
-        dispatched_at, 
-        dispatched_by,
-        dispatch_items(count)
-      `
-      )
-      .order('dispatched_at', { ascending: false });
-    history = (hist ?? []).map((row: any) => ({
-      ...row,
-      created_at: row.dispatched_at ?? row.created_at,
-    }));
   }
 
   let dispatches: DispatchItem[] = [];
@@ -262,7 +228,7 @@ async function fetchDespachoData(): Promise<{ history: any[]; dispatches: Dispat
       }));
   }
 
-  return { history, dispatches };
+  return { history: EMPTY_LIST as any[], dispatches };
 }
 
 function DespachoContent() {
@@ -289,45 +255,14 @@ function DespachoContent() {
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
-  const dispatchHistory = despachoQuery.data?.history ?? EMPTY_LIST;
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historySearch, setHistorySearch] = useState('');
   const [outboundPage, setOutboundPage] = useState(1);
 
-  const groupedDispatchHistory = useMemo(
-    () => groupDespachoHistory(dispatchHistory),
-    [dispatchHistory]
-  );
-  const filteredDispatchHistory = useMemo(
-    () => filterDespachoHistoryGroups(groupedDispatchHistory, historySearch),
-    [groupedDispatchHistory, historySearch]
-  );
+  const historyQueryState = useDespachoHistoryQuery(activeTab === 'historial');
 
-  const historyTotalCount = filteredDispatchHistory.length;
-  const historyTotalPages = Math.max(1, Math.ceil(historyTotalCount / DESPACHO_HISTORY_PAGE_SIZE));
-  const historySafePage = Math.min(historyPage, historyTotalPages);
-
-  useEffect(() => {
-    if (historyPage > historyTotalPages) {
-      startTransition(() => setHistoryPage(historyTotalPages));
-    }
-  }, [historyPage, historyTotalPages]);
-
-  const onHistoryPageChange = useCallback((value: React.SetStateAction<number>) => {
-    startTransition(() => setHistoryPage(value));
-  }, []);
-
-  const dispatchHistoryPageItems = useMemo(() => {
-    const start = (historySafePage - 1) * DESPACHO_HISTORY_PAGE_SIZE;
-    return filteredDispatchHistory.slice(start, start + DESPACHO_HISTORY_PAGE_SIZE);
-  }, [filteredDispatchHistory, historySafePage]);
-
-  const historyStartItem =
-    historyTotalCount === 0 ? 0 : (historySafePage - 1) * DESPACHO_HISTORY_PAGE_SIZE + 1;
-  const historyEndItem = Math.min(historySafePage * DESPACHO_HISTORY_PAGE_SIZE, historyTotalCount);
-
-  const refreshDispatches = () =>
+  const refreshDispatches = () => {
     queryClient.invalidateQueries({ queryKey: ['despacho-data', 'v1'] });
+    queryClient.invalidateQueries({ queryKey: ['despacho-history'] });
+  };
 
   const [showDispatchForm, setShowDispatchForm] = useState(false);
   const [dispatchType, setDispatchType] = useState<'massive' | 'individual' | 'master_box'>('master_box');
@@ -2727,17 +2662,33 @@ function DespachoContent() {
         ) : (
           <div className="space-y-6 animate-in fade-in">
             <ModuleToolbar
-              onSearch={(v) => {
-                setHistorySearch(v);
-                startTransition(() => setHistoryPage(1));
-              }}
-              searchValue={historySearch}
-              searchPlaceholder="Buscar por serie, Nº conduce (NS-…) o caja (OB-…)"
+              onSearch={historyQueryState.setSearchInput}
+              onSearchCommit={historyQueryState.flushSearchNow}
+              searchValue={historyQueryState.searchInput}
+              searchPlaceholder="Buscar por serie, Nº conduce (NS-…), OS, IMEI o caja (OB-…)"
+              filters={
+                <select
+                  className="h-11 rounded-xl border-2 border-[var(--border)] px-3 text-sm font-semibold"
+                  value={historyQueryState.pageSize}
+                  onChange={(e) =>
+                    historyQueryState.setPageSize(
+                      Number(e.target.value) as (typeof DESPACHO_HISTORY_ALLOWED_PAGE_SIZES)[number],
+                    )
+                  }
+                  aria-label="Registros por página"
+                >
+                  {DESPACHO_HISTORY_ALLOWED_PAGE_SIZES.map((n) => (
+                    <option key={n} value={n}>
+                      {n} / página
+                    </option>
+                  ))}
+                </select>
+              }
             />
             <Card padding="none" className="overflow-hidden">
               <DataTable
                 columns={dispatchHistoryColumns}
-                data={dispatchHistoryPageItems}
+                data={historyQueryState.items}
                 getRowId={(hist) => hist.guide_number || hist.id}
                 rowHeight={64}
                 maxBodyHeight={560}
@@ -2745,19 +2696,24 @@ function DespachoContent() {
                 headerClassName={erpTableHeader}
                 headerTextClassName={erpTableHeaderText}
                 emptyMessage={
-                  historySearch.trim()
-                    ? `Sin resultados para «${historySearch.trim()}». Pruebe NS-000004, OB-000032 o un serial.`
-                    : 'No hay historial de despachos registrados.'
+                  historyQueryState.query.isLoading || historyQueryState.isSearchPending
+                    ? 'Cargando historial…'
+                    : historyQueryState.query.isError
+                      ? 'Error al cargar historial. Reintente o acote la búsqueda.'
+                      : historyQueryState.searchInput.trim()
+                        ? `Sin resultados para «${historyQueryState.searchInput.trim()}». Pruebe NS-000004, OB-000032 o un serial.`
+                        : 'No hay historial de despachos registrados.'
                 }
               />
               <TablePagination
-                totalCount={historyTotalCount}
-                page={historySafePage}
-                totalPages={historyTotalPages}
-                startItem={historyStartItem}
-                endItem={historyEndItem}
-                pageSize={DESPACHO_HISTORY_PAGE_SIZE}
-                onPageChange={onHistoryPageChange}
+                keysetMode
+                page={historyQueryState.pageNumber}
+                startItem={historyQueryState.startItem}
+                endItem={historyQueryState.endItem}
+                pageSize={historyQueryState.pageSize}
+                hasMore={historyQueryState.hasMore}
+                onNextPage={historyQueryState.goNextPage}
+                onPrevPage={historyQueryState.goPrevPage}
                 itemLabel="despachos"
               />
             </Card>
