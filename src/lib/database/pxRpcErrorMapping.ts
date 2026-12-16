@@ -117,6 +117,15 @@ export function mapRpcCaptureError(
   if (msg.includes('RECEPTION_EMPTY')) {
     return 'No hay equipos capturados para finalizar.';
   }
+  if (msg.includes('SAP_NOT_REGISTERED')) {
+    return 'Equipo no registrado en SAP. No se permite su ingreso mediante una recepción de Obsoletos';
+  }
+  if (msg.includes('SAP_SOURCE_UNAVAILABLE')) {
+    return 'El inventario SAP no está disponible en este momento. Espere a que termine la carga G985 e intente de nuevo.';
+  }
+  if (msg.includes('SAP_VALIDATION_PENDING')) {
+    return 'Hay equipos aceptados sin validación SAP. Revise la captura antes de finalizar.';
+  }
   if (msg.includes('PREDIAG_REQUIRED_CAC')) {
     return msg.replace(/^.*PREDIAG_REQUIRED_CAC:\s*/i, '');
   }

@@ -50,6 +50,7 @@
     "test:qa:dsp-perf-001": "npx --yes tsx scripts/qa/dsp-perf-001-isolated.mts",
     "test:qa:dsp-perf-001:full": "npx --yes tsx scripts/qa/dsp-perf-001-full-cert.mts",
     "test:qa:dsp-perf-001:playwright": "npx --yes tsx scripts/qa/dsp-perf-001-playwright.mts",
+    "test:qa:px-obs-001:functional": "npx --yes tsx scripts/qa/px-obs-001-functional.mts",
     "build:isolated": "powershell -NoProfile -Command \"$env:DOTENV_CONFIG_PATH='.env.isolated.qa'; $env:DOTENV_CONFIG_OVERRIDE='true'; $env:NEXT_DIST_DIR='.next-isolated'; npx next build\"",
     "supabase:cac-isolated:reset": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-cac-isolated-reset.ps1",
     "supabase:upgrade:init": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/supabase-isolated-upgrade-init.ps1",

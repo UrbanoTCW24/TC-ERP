@@ -7,6 +7,7 @@ import { Badge, Button, Card } from '@/components/ui';
 import { ModulePage, ModuleToolbar } from '@/components/module-page';
 import { apiFetch, readApiJson } from '@/lib/http/apiFetch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { ObsoletoSapCatalogCard } from './ObsoletoSapCatalogCard';
 
 type ObsoleteBox = { box_id: string; label?: string | null; rack?: string | null; series_count?: number | null; brand_name?: string | null; model_name?: string | null; tech_name?: string | null; last_movement_at?: string | null };
 
@@ -30,6 +31,7 @@ export default function BodegaObsoletoPage() {
       category="Bodega"
       actions={<Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}><RefreshCw className={`h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} /> Actualizar</Button>}
     >
+      <ObsoletoSapCatalogCard />
       <ModuleToolbar onSearch={setSearch} searchValue={search} searchPlaceholder="Buscar por cÃ³digo de caja..." />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 mb-6">
         <Card className="p-5"><p className="text-xs font-black uppercase text-slate-400">Cajas</p><p className="mt-2 text-3xl font-black">{query.data?.length ?? 0}</p></Card>
