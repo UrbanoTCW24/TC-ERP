@@ -131,6 +131,7 @@ export const GET = withErrorHandler(
         `,
         )
         .eq('dispatch_id', dispatchId)
+        .order('series_id', { ascending: true })
         .range(from, from + SERIES_PAGE - 1);
 
       if (diErr) {

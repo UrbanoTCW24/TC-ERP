@@ -79,7 +79,12 @@ export const GET = withErrorHandler(
     const rpcMs = Date.now() - rpcStarted;
 
     if (rpcError) {
+      const isForbidden =
+        rpcError.code === '42501' || /permission denied|insufficient_privilege/i.test(rpcError.message ?? '');
       const isTimeout = /timeout|57014|canceling statement/i.test(rpcError.message);
+      if (isForbidden) {
+        return NextResponse.json({ error: 'FORBIDDEN', detail: 'Sin permiso para historial de despacho' }, { status: 403 });
+      }
       if (isRpcMissing(rpcError)) {
         return NextResponse.json(
           {

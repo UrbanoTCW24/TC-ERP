@@ -1,34 +1,43 @@
 # DSP-PERF-001 — Evidencia de rendimiento (aislado)
 
-Generado: 2026-12-15T19:56:26.364Z
+Actualizado: 2026-12-15T23:43:36Z (certificación `npm run test:qa:dsp-perf-001:full`)
 
 ## Entorno
 
-- DB: `127.0.0.1:54332`
-- Migraciones: 327, 328 aplicadas
-- Muestra seed: 120 guías + mega 800 equipos (2 cabeceras) + guía antigua 400 días
+- Supabase aislado: API `127.0.0.1:54331`, DB `127.0.0.1:54332`
+- Next producción local: `build:isolated` + `next start -p 3001` (`.env.isolated.qa`)
+- Migraciones DSP: **327–332** (incl. `dispatch_history_group_heads`, grants `authenticated`, `work_mem` list RPC)
+- Artefacto JSON: `artifacts/dsp-perf-001-full-cert.json`
 
-## Objetivos (local aislado)
+## Escalabilidad list RPC (`list_despacho_history_groups_page`, page 25)
 
-| Métrica | p50 ms | p95 ms | p99 ms | Objetivo | OK |
-|---------|--------|--------|--------|----------|-----|
-| Listado página 1 | 20.3 | 31.4 | 32.1 | p95 ≤ 1000 | ✓ |
-| Página con cursor | 9.7 | 22.4 | 28.6 | p95 ≤ 800 | ✓ |
-| Búsqueda serial pos 800 | 18.8 | 35.9 | 42.8 | p95 ≤ 500 | ✓ |
+| Despachos seed (`DSP-SCALE-*`) | p50 ms | p95 ms | Objetivo p95 ≤ 1000 ms |
+|-------------------------------|--------|--------|-------------------------|
+| 1 000 | 59.6 | 167.4 | ✓ |
+| 10 000 | 39.4 | 64.2 | ✓ |
+| 50 000 | 172.0 | 191.6 | ✓ |
 
-## Funcional (T03–T05 extracto)
+## Concurrencia (20 conexiones PG, mismo RPC)
 
-- Grupos únicos recorridos keyset: **122** (5 páginas)
-- Guía antigua DSP-PERF-OLD-001: **1** hit(s)
-- Serial equipo #800: **1** hit(s); SQL equipos mega: **800** (esperado 800)
+| Usuarios paralelos | p95 ms | Objetivo p95 ≤ 1500 ms |
+|--------------------|--------|-------------------------|
+| 5 | 285.8 | ✓ |
+| 10 | 583.9 | ✓ |
+| 20 | **2169.6** | ✗ |
 
-## EXPLAIN list (primeras líneas)
+## EXPLAIN (50k, cabeceras por `guide_key`)
 
-```
-Result  (cost=0.00..0.26 rows=1 width=32) (actual time=42.478..42.480 rows=1 loops=1)
-  Buffers: shared hit=731
-Planning Time: 0.026 ms
-Execution Time: 42.508 ms
-```
+- Check `EXPLAIN-GROUP-GUIDE-KEY-50K`: **ExecutionTime ≈ 212 ms** (conteo sobre `dispatch_history_group_heads` filtrado por `DSP-SCALE-%`).
 
-JSON completo: `artifacts/dsp-perf-001-isolated.json`
+## API JWT / reimpresión
+
+- `T01-API-LIST-JWT`: HTTP 200 (~2.0 s con datos mega en DB).
+- Reimpresión 800 / 1000 equipos: conteos correctos, orden estable (`series_id` ASC), p95 reprint ≤ 3 s.
+
+## Histórico mutable (DSP-HIST-001)
+
+- `T19-HIST-MUTABLE`: material en reimpresión sigue **serie viva** (`PLASTIC` → `MUTATED-HIST` tras `UPDATE series`).
+
+## Dictamen cert
+
+**FAIL** — único fallo de umbral medido: **CONCURRENCY-20** (p95 2169 ms > 1500 ms). Rollback 503 verificado; restore en suite corregido (limpieza SCALE + índice migraciones); re-ejecución completa pendiente de DB sin carga SCALE bloqueante.

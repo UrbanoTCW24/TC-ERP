@@ -18,7 +18,7 @@ import { getSupabaseUserServerClient } from '@/lib/supabase/server-user';
  * const auth = await requireApiUser(req);
  * if (auth instanceof NextResponse) return auth; // 401
  * const user = auth.user;
- * const supabase = auth.supabase; // cliente con RLS (puede ser null si vino por Bearer)
+ * const supabase = auth.supabase; // cliente con RLS (cookies o Bearer)
  * ```
  */
 export type ApiAuthResult = {
@@ -62,7 +62,11 @@ export async function requireApiUser(req: Request): Promise<ApiAuthResult | Next
     const supabase = getAuthVerificationClient();
     const { data, error } = await supabase.auth.getUser(token);
     if (!error && data?.user) {
-      return { user: data.user, token, supabase: null };
+      const userClient = createClient(appConfig.supabase.url, appConfig.supabase.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      return { user: data.user, token, supabase: userClient };
     }
   }
 
