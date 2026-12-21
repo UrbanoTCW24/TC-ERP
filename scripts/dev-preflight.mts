@@ -9,8 +9,7 @@ if (!devStartAllowed(r.effectiveTarget)) {
   console.error('');
   console.error(' Opciones:');
   console.error('   • Certificación / PX / QA UI  →  npm run dev:isolated   (:3001, 54331)');
-  console.error('   • Supabase local día a día    →  npx supabase start');
-  console.error('       copie claves a .env.development.local (.env.development.local.example)');
+  console.error('   • Recuperar DEV local (recomendado)  →  npm run dev:setup');
   console.error('   • Diagnóstico                 →  npm run dev:doctor');
   console.error('================================================================');
   console.error('');

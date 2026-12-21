@@ -6,6 +6,8 @@
     "dev": "npx --yes tsx scripts/dev.mts",
     "dev:next": "next dev --webpack",
     "dev:doctor": "npx --yes tsx scripts/dev-env-doctor.mts",
+    "dev:setup": "npx --yes tsx scripts/dev-setup.mts",
+    "test:qa:dev-local:smoke": "npx --yes tsx scripts/qa/dev-local-smoke-playwright.mts",
     "dev:isolated": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-isolated.ps1",
     "dev:cac-isolated": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-cac-isolated.ps1",
     "test:integration:lab-gate-jwt": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-lab-gate-jwt-isolated.ps1",
