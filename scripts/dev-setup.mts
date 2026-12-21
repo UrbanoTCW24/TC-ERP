@@ -38,6 +38,15 @@ async function main() {
   const envPath = writeDevelopmentLocalEnv(cwd, status);
   assertEffectiveDevIsLocal(cwd);
 
+  const seedRef = spawnSync('npx', ['--yes', 'tsx', join(cwd, 'scripts', 'dev-local-seed-reference.mts')], {
+    cwd,
+    stdio: 'inherit',
+    shell: true,
+  });
+  if (seedRef.status !== 0) {
+    console.warn('Aviso: seed de referencia falló (catálogos pueden estar vacíos).');
+  }
+
   const provision = spawnSync('npx', ['--yes', 'tsx', join(cwd, 'scripts', 'provision-local-dev-login.mts')], {
     cwd,
     stdio: 'inherit',
@@ -57,6 +66,17 @@ async function main() {
     ts: new Date().toISOString(),
   };
   writeFileSync(join(cwd, 'artifacts', 'dev-local-setup.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+
+  const audit = spawnSync('npx', ['--yes', 'tsx', join(cwd, 'scripts', 'dev-local-audit.mts')], {
+    cwd,
+    stdio: 'inherit',
+    shell: true,
+  });
+  if (audit.status !== 0) {
+    console.warn(
+      '\n*** Auditoría: esquema/migraciones incompletos. Ver artifacts/dev-local-audit.json y docs/audits/DEV-LOCAL-RECOVERY-P0.md',
+    );
+  }
 
   console.log('\nTC-ERP dev local listo. Ejecute: npm run dev → http://127.0.0.1:3000');
   console.log(`Credenciales en .local/dev-login.credentials (no se imprimen en consola).`);
