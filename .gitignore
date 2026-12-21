@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.development.local.example
 
+# dev local secrets (login provision)
+.local/
+
 # vercel
 .vercel
 
