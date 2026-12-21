@@ -35,7 +35,20 @@ function loadKeys() {
   return { anon, service, email, password };
 }
 
+async function assertIsolatedStack() {
+  try {
+    const res = await fetch(`${SUPA_URL}/auth/v1/health`, { method: 'GET' });
+    if (!res.ok) throw new Error(`health ${res.status}`);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(
+      `Stack aislado no disponible en ${SUPA_URL} (${msg}). Encienda Docker, ejecute npm run supabase:isolated:reset y npm run dev:doctor`,
+    );
+  }
+}
+
 async function main() {
+  await assertIsolatedStack();
   mkdirSync(join(process.cwd(), 'artifacts'), { recursive: true });
   const { anon, service, email, password } = loadKeys();
   const auth = createClient(SUPA_URL, anon, { auth: { persistSession: false } });
