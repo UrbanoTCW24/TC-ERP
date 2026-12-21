@@ -1,6 +1,7 @@
 # DEV-STARTUP-001 — Arranque, detención y reinicio de TC-ERP
 
 **Rama:** `fix/dev-env-001`  
+**Commit:** `5f40437` — `fix(dev): release port 3000 when the local server stops`  
 **Fecha:** 2026-12-21 (America/Mexico_City)  
 **Puerto:** 3000, sin cambio  
 **Supabase Cloud, autenticación, variables de entorno y migraciones:** no modificados
