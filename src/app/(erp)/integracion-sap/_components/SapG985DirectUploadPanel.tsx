@@ -26,6 +26,11 @@ type JobSnapshot = {
   usuario_nombre: string;
   updated_at: string;
   error_message: string | null;
+  total_rows?: number;
+  unique_serials?: number;
+  matched_series_count?: number;
+  validados_count?: number;
+  unmatched_series_count?: number;
 };
 
 type Props = {
@@ -96,8 +101,33 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
     }
     setJob(confirmJson.job);
     clearSapG985UploadResumeHint();
+    onLog('Transferencia registrada (UPLOADED). Iniciando ETL en servidor…');
+    return confirmJson.job;
+  };
+
+  const runProcessEtl = async (jobId: string) => {
+    const processRes = await apiFetch(`/api/sap/import-jobs/${jobId}/process`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const processJson = (await processRes.json().catch(() => ({}))) as {
+      success?: boolean;
+      error?: string;
+      job?: JobSnapshot & { serials?: unknown };
+    };
+    if (processJson.serials !== undefined) {
+      throw new Error('El ETL no debe devolver series al navegador.');
+    }
+    if (!processRes.ok || !processJson.success || !processJson.job) {
+      throw new Error(processJson.error || `ETL falló (HTTP ${processRes.status})`);
+    }
+    if (processJson.job.status !== 'completed') {
+      throw new Error(`ETL terminó en estado ${processJson.job.status}`);
+    }
+    setJob(processJson.job);
     onLog(
-      'Transferencia registrada (UPLOADED). Contenido sin validar en G1 · el catálogo no se publica en este gate'
+      `ETL completado · filas ${processJson.job.total_rows ?? '—'} · series únicas ${processJson.job.unique_serials ?? '—'} · matches ${processJson.job.matched_series_count ?? '—'} · validados ${processJson.job.validados_count ?? '—'}`
     );
   };
 
@@ -181,8 +211,9 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
       });
       setProgress(100);
       onLog('Transferencia completa. Confirmando metadatos en servidor…');
-      await confirmUpload(jobId);
-      notify.success('Archivo G985 transferido. La validación del contenido queda para G2/G3.');
+      const uploaded = await confirmUpload(jobId);
+      await runProcessEtl(uploaded.id);
+      notify.success('Importación G985 procesada en servidor (sin cruce en el navegador).');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Error al transferir el archivo';
       setErrorMsg(message);
@@ -243,11 +274,19 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
         </div>
       )}
 
-      {job?.status === 'uploaded' && (
+      {job?.status === 'completed' && (
         <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl ${erpSoftStat.success}`}>
           <CheckCircle2 className="w-5 h-5" />
           <span className="text-xs font-black uppercase tracking-widest">
-            UPLOADED · {job.file_name}
+            COMPLETED · {job.file_name}
+          </span>
+        </div>
+      )}
+      {job?.status === 'uploaded' && (
+        <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl ${erpSoftStat.warning}`}>
+          <AlertTriangle className="w-5 h-5" />
+          <span className="text-xs font-black uppercase tracking-widest">
+            UPLOADED · pendiente ETL
           </span>
         </div>
       )}

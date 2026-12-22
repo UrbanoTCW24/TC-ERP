@@ -2,7 +2,8 @@
 
 **Fecha G0:** 2026-12-21  
 **Fecha G1:** 2026-12-22  
-**Rama G1:** `feature/sap-g985-import-001` en worktree `C:\Users\Usuario01\TC-ERP-SAP`, base `e27e4cd`.  
+**Fecha MVP-ETL-001:** 2026-12-22  
+**Rama G1:** `feature/sap-g985-import-001` en worktree `C:\Users\Usuario01\TC-ERP-SAP`, base `d290878` (G1-REWORK-001).  
 **Árbol original:** `fix/dev-env-001` conserva los cambios ajenos sin commit.  
 **DEV-STARTUP-001:** preservado. `npm run dev` no se modificó.  
 **Producción:** solo lectura de esquema vía Supabase MCP (2026-12-22). Sin `apply_migration`, sin RPC mutantes, sin escrituras, sin push, sin deploy.
@@ -14,9 +15,10 @@
 | G0 | **APPROVED_WITH_CONDITIONS** | Diagnóstico aceptado 2026-12-22 |
 | G0.1 Git | **PASS** | Worktree `TC-ERP-SAP` @ `e27e4cd`; sin reset/clean/stash |
 | G0.1 Esquema | **DRIFT — BLOCKED para G2+ ETL/publicación en prod** | Prod solo tiene SAP `290` + `307`; faltan `319`/`325`/`333` y tablas/RPC PX |
-| G1 (G1-REWORK-001) | **FUNCTIONAL_BLOCKED** | Código realineado; QA aislado no recuperado (Docker/54332) en esta sesión |
+| G1 (G1-REWORK-001) | **PASS_WITH_OBSERVATIONS** (18/20) | Cert `artifacts/sap-g985-import-001-g1-cert.json`; fallan **G1-T10**, **G1-T15** (Storage aislado) |
+| MVP-ETL-001 | **FUNCTIONAL_PASS** | E2E 149 159 filas + cruce 400 series sembradas; ver sección MVP |
 
-No iniciar G2 ni conectar la UI a `process` hasta cerrar brechas G0.1 (prod) y realinear G1.
+G2–G8 siguen sin autorización explícita. MVP-ETL-001 no sustituye G0.1 ni despliegue en prod.
 
 ## Dictamen G0
 
@@ -52,7 +54,7 @@ La aplicación que corre es la raíz del repo (`src/`), no `web/`.
 5. El navegador cruza en lotes de 600–800 series contra `/api/sap/match-batch` y luego `/api/sap/sync-matches`.
 6. El checkpoint vive en `sessionStorage`. Recargar la pestaña no recupera el job desde `sap_import_jobs`.
 
-`processSapImportJobEtl` y `POST .../process` existen y no son llamados por la página.
+En el flujo **legacy**, la página sigue sin llamar `process`. En **G985 v1** (`SapG985DirectUploadPanel`), tras `confirm-upload` se invoca `POST .../process` y el navegador no recibe las series.
 
 ## Causa raíz del fallo de carga
 
@@ -280,3 +282,80 @@ SQL propuesto policy Storage UPDATE — **no aplicado:** [SAP-G985-IMPORT-001-G1
 4. `npx tsx scripts/qa/sap-g985-import-001-g1-cert.mts`.
 
 G2–G8 no autorizados. Sin escrituras ni migraciones en producción.
+
+---
+
+## MVP-ETL-001 — Importación funcional G985 (~150k)
+
+**Dictamen:** `FUNCTIONAL_PASS` (QA aislado `tc-erp-isolated-verify`, 2026-12-22).  
+**Alcance:** reutilizar motor ETL existente (`processSapImportJobEtl`, `sap_job_stage_batch`, `sap_job_finalize_etl`); sin segundo motor, sin cola nueva, sin Redis, sin deploy/push/flag prod.
+
+### Flujo v1 certificado
+
+| Paso | Implementación |
+|------|----------------|
+| Selección XLSX | UI `SapG985DirectUploadPanel` |
+| `prepare` | Job + token Storage |
+| Transferencia | TUS resumable (script E2E) / `uploadSapFileToStorage` en UI |
+| `confirm-upload` | Solo metadatos (G1) |
+| `POST .../process` | Parseo servidor + SHA-256 + staging 10 000 + finalize |
+| Respuesta HTTP | Solo métricas del job; **sin** array `serials` |
+| Legacy | `page.tsx` sigue en `parse-upload` + `match-batch` |
+
+### Archivos tocados (MVP)
+
+| Archivo | Cambio |
+|---------|--------|
+| `src/app/api/sap/import-jobs/[jobId]/process/route.ts` | Puerto desde repo principal; gate `SAP_G985_IMPORT_V1`, auth SAP, audit |
+| `src/lib/sap/assertSapServerServiceRole.ts`, `sapImportAudit.ts` | Soporte servidor |
+| `src/lib/sap/parseSapUploadFile.ts` | `assertSapSerialIndexConsistency` — bloquea material/valoración contradictoria por serie |
+| `src/lib/sap/parseSapUploadFile.conflict.test.ts` | Regresión conflictos |
+| `src/lib/sap/sapEtlJobService.ts` | Conserva objeto Storage post-ETL |
+| `src/app/(erp)/integracion-sap/_components/SapG985DirectUploadPanel.tsx` | Tras confirm → `process`; estado COMPLETED |
+| `scripts/qa/sap-g985-mvp-etl-001-e2e.mts` | Cert E2E + benchmark |
+| `supabase/migrations/337_sap_g985_publish_snapshot_no_stg_id.sql` | Corrige `ORDER BY stg.id` inexistente (regresión `333` en esquema candidato) |
+
+### Certificación E2E (representativo 149 159 filas)
+
+**Artefacto:** `artifacts/sap-g985-mvp-etl-001-e2e.json` (corrida completa 2026-12-22T23:22:16Z).
+
+| Métrica | Valor |
+|---------|-------|
+| Filas / series únicas | 149 159 / 149 159 (0 duplicados exactos en sintético) |
+| Tamaño archivo | 16 867 056 B (~16.1 MiB) |
+| Generación XLSX (QA) | 27 816 ms |
+| `prepare` | 1 099 ms |
+| Transferencia TUS | 3 735 ms (3 fragmentos 6 MiB) |
+| `confirm-upload` | 1 060 ms |
+| `process` (total HTTP) | 92 365 ms |
+| Parseo + staging (log job) | ~63 s (15 lotes × `sap_job_stage_batch`) |
+| Finalize SQL (`sap_job_finalize_etl`) | ~15.8 s |
+| Tiempo E2E script | 160 879 ms |
+| Series TC sembradas / validadas | 400 / 400 (`sap_status = Validado`, material `1005749`) |
+| Sin coincidencia (equipos activos) | 0 (esperado: sin OS fuera del seed) |
+| SHA-256 | `5cf653a4600d6861ad736a5a8d8fdda157127aa083a607f318777fa8ce748ede` |
+| Respuesta con `serials` | No |
+
+**Conciliación:** `matched_series_count` = `validados_count` = 400; `staged_serials` = `unique_serials` = 149 159; job `completed`; integración reflejada en `series` (no solo flag de job).
+
+**Pruebas unitarias:** `parseSapUploadFile.conflict.test.ts` + `sapEtlJobService.test.ts` — 6/6 PASS.
+
+### Esquema A vs B (comportamiento cruce clásico)
+
+| Perfil | Migraciones | Cruce clásico Integración SAP | Notas MVP |
+|--------|-------------|-------------------------------|-----------|
+| **A — prod actual** | `290` + `307` | `sap_job_finalize_etl` sin snapshot PX (`325`/`333` ausentes) | Migraciones extra **no** requeridas para el cruce serie/OS/material/valoración |
+| **B — candidato Git completo** | hasta `333`+ | Finalize llama `sap_g985_publish_inventory_snapshot` | **333** referenciaba `stg.id` (tabla sin `id`) → finalize fallaba; **`337`** corrige ORDER BY. Timeout finalize: `325` fija 300s en función (prod sin `319` usa timeout sesión 2 min — riesgo SAP-02 en prod grande) |
+
+No se aplicaron migraciones en producción. QA aislado recibió `337` vía SQL directo en la corrida; `supabase:isolated:reset` futuro debe incluir el archivo en `supabase/migrations/`.
+
+### Bloqueos residuales (fuera de MVP funcional)
+
+| Ítem | Estado |
+|------|--------|
+| G1-T10 / G1-T15 | Siguen fallando en Storage aislado |
+| `dev:isolated` | Sobrescribe `.env.isolated.qa` sin `SAP_G985_IMPORT_V1`; exportar variable antes de arrancar Next |
+| Memoria pico Vercel/local | No instrumentado en esta corrida (medir en G2 si se exige) |
+| Flag prod / deploy | No habilitado (restricción cumplida) |
+
+**Optimización:** detenida aquí hasta nueva autorización (dictamen MVP cumplido).

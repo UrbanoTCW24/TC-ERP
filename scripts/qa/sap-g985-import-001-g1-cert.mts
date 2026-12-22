@@ -4,10 +4,16 @@
  * No parsea el catálogo, no publica y no toca producción.
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { writeFileSync, mkdirSync, statSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { config as loadDotenv } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+
+const isolatedEnv = join(process.cwd(), '.env.isolated.qa');
+if (existsSync(isolatedEnv)) {
+  loadDotenv({ path: isolatedEnv, override: true });
+}
 import { Client } from 'pg';
 import * as XLSX from 'xlsx';
 

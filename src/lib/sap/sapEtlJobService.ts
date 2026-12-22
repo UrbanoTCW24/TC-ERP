@@ -616,11 +616,10 @@ export async function processSapImportJobEtl(
       }
     );
 
-    // Limpieza best-effort del archivo en Supabase Storage una vez procesado
-    await supabase.storage
-      .from(job.storage_bucket)
-      .remove([job.storage_path])
-      .catch(() => {});
+    // MVP-ETL-001: conservar el objeto original en Storage (evidencia / reintentos).
+    await appendJobLogs(supabase, jobId, job.log_entries, [
+      'Archivo original conservado en Supabase Storage (sin borrado post-ETL).',
+    ]).catch(() => {});
 
     return job;
   } catch (err) {
