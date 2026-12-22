@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 import { fetchEnPlantaSeriesExportRows } from '@/lib/sap/fetchEnPlantaSeriesExportRows';
 
 export const dynamic = 'force-dynamic';
@@ -55,14 +54,8 @@ function excelResponse(
  * Exporta todas las series de OS en planta (universo KPI «En planta»).
  */
 export async function GET(request: Request) {
-  const auth = await requireApiUser(request);
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'en_planta_series_export',
-  });
-  if (denied) return denied;
 
   const { searchParams } = new URL(request.url);
   const format = (searchParams.get('format') || 'xlsx').toLowerCase();

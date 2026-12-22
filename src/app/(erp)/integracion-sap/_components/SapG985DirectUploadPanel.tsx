@@ -1,0 +1,263 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Loader2, UploadCloud } from 'lucide-react';
+import { Button, notify } from '@/components/ui';
+import { erpSoftStat } from '@/lib/design/tokens';
+import { apiFetch } from '@/lib/http/apiFetch';
+import {
+  SAP_G985_STORAGE_MAX_BYTES,
+  SAP_G985_STORAGE_MAX_MB,
+} from '@/lib/sap/sapUploadLimits';
+import { uploadSapFileToStorage } from '@/lib/sap/sapStorageUpload';
+import {
+  clearSapG985UploadResumeHint,
+  readSapG985UploadResumeHint,
+  writeSapG985UploadResumeHint,
+} from '@/lib/sap/sapG985UploadResume';
+
+type JobSnapshot = {
+  id: string;
+  status: string;
+  stage?: string;
+  file_name: string;
+  file_size: number;
+  file_hash: string | null;
+  usuario_nombre: string;
+  updated_at: string;
+  error_message: string | null;
+};
+
+type Props = {
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  onLog: (msg: string) => void;
+};
+
+export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [job, setJob] = useState<JobSnapshot | null>(null);
+  const [resumeHint, setResumeHint] = useState<string | null>(null);
+  const onLogRef = useRef(onLog);
+
+  useEffect(() => {
+    onLogRef.current = onLog;
+  }, [onLog]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const hint = readSapG985UploadResumeHint();
+      const res = await apiFetch(
+        hint?.jobId ? `/api/sap/import-jobs/${hint.jobId}` : '/api/sap/import-jobs/active'
+      );
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        job?: JobSnapshot | null;
+      };
+      if (cancelled || !res.ok || !json.success || !json.job) return;
+      setJob(json.job);
+      if (json.job.status === 'uploading') {
+        setResumeHint(
+          `Transferencia pendiente de ${json.job.file_name}. Vuelva a seleccionar el mismo archivo para reanudar.`
+        );
+        onLogRef.current(`Estado recuperado: job ${json.job.id.slice(0, 8)} en ${json.job.status}`);
+      } else if (json.job.status === 'uploaded') {
+        onLogRef.current(`Estado recuperado: ${json.job.file_name} registrado como UPLOADED`);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const confirmUpload = async (jobId: string) => {
+    const confirmRes = await apiFetch(`/api/sap/import-jobs/${jobId}/confirm-upload`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const confirmJson = (await confirmRes.json().catch(() => ({}))) as {
+      success?: boolean;
+      error?: string;
+      content_validated?: boolean;
+      job?: JobSnapshot;
+      serials?: unknown;
+    };
+    if (!confirmRes.ok || !confirmJson.success || !confirmJson.job) {
+      throw new Error(confirmJson.error || `No se pudo confirmar la transferencia (HTTP ${confirmRes.status})`);
+    }
+    if (confirmJson.content_validated === true) {
+      throw new Error('La confirmación G1 no debe marcar contenido como validado.');
+    }
+    if (confirmJson.serials !== undefined) {
+      throw new Error('La confirmación G1 no debe devolver series al navegador.');
+    }
+    setJob(confirmJson.job);
+    clearSapG985UploadResumeHint();
+    onLog(
+      'Transferencia registrada (UPLOADED). Contenido sin validar en G1 · el catálogo no se publica en este gate'
+    );
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg(null);
+    setBusy(true);
+    setProgress(0);
+    const sizeMb = file.size / 1024 / 1024;
+    onLog(`Archivo seleccionado: ${file.name} (${sizeMb.toFixed(2)} MB)`);
+
+    try {
+      if (!file.name.toLowerCase().endsWith('.xlsx')) {
+        throw new Error('El flujo G985 v1 acepta únicamente archivos .xlsx.');
+      }
+      if (file.size > SAP_G985_STORAGE_MAX_BYTES) {
+        throw new Error(`Archivo demasiado grande. Máximo ${SAP_G985_STORAGE_MAX_MB} MB.`);
+      }
+
+      let jobId = job?.status === 'uploading' ? job.id : '';
+      let upload: { bucket: string; path: string; token: string; signedUrl?: string } | null = null;
+
+      if (jobId && job && job.file_name === file.name && job.file_size === file.size) {
+        onLog(`Reanudando transferencia del job ${jobId.slice(0, 8)}…`);
+        const resumeRes = await apiFetch(`/api/sap/import-jobs/${jobId}/resume-upload`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const resumeJson = (await resumeRes.json().catch(() => ({}))) as {
+          success?: boolean;
+          error?: string;
+          job?: { id: string };
+          upload?: { bucket: string; path: string; token: string; signedUrl?: string };
+        };
+        if (!resumeRes.ok || !resumeJson.success || !resumeJson.job?.id || !resumeJson.upload) {
+          throw new Error(resumeJson.error || 'No se pudo reautorizar la subida.');
+        }
+        jobId = resumeJson.job.id;
+        upload = resumeJson.upload;
+      } else {
+        const prepRes = await apiFetch('/api/sap/import-jobs/prepare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: file.name, fileSize: file.size }),
+        });
+        const prepJson = (await prepRes.json().catch(() => ({}))) as {
+          success?: boolean;
+          error?: string;
+          job?: { id: string };
+          upload?: { bucket: string; path: string; token: string; signedUrl?: string };
+        };
+        if (!prepRes.ok || !prepJson.success || !prepJson.job?.id || !prepJson.upload) {
+          throw new Error(prepJson.error || `No se pudo preparar Storage (HTTP ${prepRes.status})`);
+        }
+        jobId = prepJson.job.id;
+        upload = prepJson.upload;
+      }
+
+      if (!upload) {
+        throw new Error('No se recibió autorización de Storage.');
+      }
+
+      writeSapG985UploadResumeHint({
+        jobId,
+        fileName: file.name,
+        fileSize: file.size,
+        updatedAt: new Date().toISOString(),
+      });
+
+      onLog('Cargando XLSX directo a Supabase Storage (TUS)…');
+      await uploadSapFileToStorage({
+        file,
+        bucket: upload.bucket,
+        path: upload.path,
+        token: upload.token,
+        signedUrl: upload.signedUrl,
+        allowUpsert: false,
+        onProgress: (p) => setProgress(p.percentage),
+      });
+      setProgress(100);
+      onLog('Transferencia completa. Confirmando metadatos en servidor…');
+      await confirmUpload(jobId);
+      notify.success('Archivo G985 transferido. La validación del contenido queda para G2/G3.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Error al transferir el archivo';
+      setErrorMsg(message);
+      onLog(`ERROR: ${message}`);
+      notify.error(message);
+    } finally {
+      setBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <>
+      <input
+        type="file"
+        accept=".xlsx"
+        className="hidden"
+        ref={fileInputRef}
+        onChange={handleFileSelect}
+      />
+      {busy ? (
+        <div className="flex flex-col items-center justify-center space-y-6 w-full">
+          <Loader2 className="w-10 h-10 text-[var(--accent)] animate-spin" />
+          <div className="w-full max-w-sm">
+            <p className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mb-2">
+              Transferencia {progress}%
+            </p>
+            <div className="h-2 rounded-full bg-[var(--surface-hover)] overflow-hidden">
+              <div
+                className="h-full bg-[var(--accent)] transition-all"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <UploadCloud className="w-16 h-16 text-[var(--muted)]/40 mb-4" />
+          <h3 className="text-xl font-black text-[var(--heading)] uppercase tracking-tight mb-2">
+            Cargar Archivo G985
+          </h3>
+          <p className="text-sm font-bold text-[var(--muted)] max-w-sm mb-8">
+            El Excel se transfiere directo a Storage. Vercel solo autoriza y confirma metadatos.
+          </p>
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white rounded-xl font-black uppercase text-xs tracking-widest px-8 py-6"
+          >
+            Seleccionar Excel G985
+          </Button>
+        </>
+      )}
+
+      {resumeHint && (
+        <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-left ${erpSoftStat.warning}`}>
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span className="text-xs font-bold">{resumeHint}</span>
+        </div>
+      )}
+
+      {job?.status === 'uploaded' && (
+        <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl ${erpSoftStat.success}`}>
+          <CheckCircle2 className="w-5 h-5" />
+          <span className="text-xs font-black uppercase tracking-widest">
+            UPLOADED · {job.file_name}
+          </span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl text-left ${erpSoftStat.danger}`}>
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span className="text-xs font-bold">{errorMsg}</span>
+        </div>
+      )}
+    </>
+  );
+}

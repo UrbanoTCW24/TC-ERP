@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createSapImportJob } from '@/lib/sap/sapEtlJobService';
+import { isSapG985ImportV1Enabled } from '@/lib/sap/sapG985ImportFlag';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 import { ValidationException } from '@/shared/errors/Exceptions';
 
 export const dynamic = 'force-dynamic';
@@ -14,13 +14,9 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const auth = await requireApiUser(request);
+  const v1 = isSapG985ImportV1Enabled();
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'import-jobs-prepare',
-  });
-  if (denied) return denied;
 
   const supabase = getSupabaseServerClient();
 
@@ -50,6 +46,7 @@ export async function POST(request: Request) {
       userName,
       fileName: parsed.data.fileName,
       fileSize: parsed.data.fileSize,
+      mode: v1 ? 'g985-v1' : 'legacy',
     });
     return NextResponse.json({
       success: true,
