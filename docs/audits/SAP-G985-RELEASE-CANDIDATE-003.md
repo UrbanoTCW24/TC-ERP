@@ -12,12 +12,31 @@
 
 | Dictamen | Resultado |
 |----------|-----------|
-| **RELEASE-CANDIDATE-003 (QA local)** | **PASS** — bloqueos `rc003Blockers` de HARDENING-002 cerrados en aislado salvo Preview Vercel |
-| **READY_FOR_PRODUCTION_APPROVAL** | **No** — requiere importación ~150k en **Vercel Preview** con Supabase no productiva |
-| **PREVIEW_BLOCKED** | **Sí** — no hay evidencia de proyecto Supabase QA dedicado cableado en variables Preview de Vercel (ver §9) |
+| **RELEASE-CANDIDATE-003 (QA local)** | **PASS** — perfil A/B y build (rama histórica); generador de tamaño corregido (UNBLOCK-001) |
+| **READY_FOR_PRODUCTION_APPROVAL** | **No** — sin E2E ~150k en Vercel Preview + Supabase QA Cloud |
+| **PREVIEW_BLOCKED** | **Sí** — ver [SAP-G985-SUPABASE-QA-PREVIEW-REQ.md](./SAP-G985-SUPABASE-QA-PREVIEW-REQ.md) |
+| **Git push** | **BLOCKED** — `UrbanoTCW24` solo `pull` en `jayurbano24/TC-ERP`; cuenta `jayurbano24` sin token `gh` válido |
 | **FAIL** | **No** |
 
-**Siguiente gate explícito:** `PRODUCTION-RELEASE-004` (aprobar Preview + plan migraciones prod + ventana).
+**Rama candidata limpia (push):** `release/sap-g985-rc003-clean` desde `origin/main` + cherry-pick SAP (`7fe4f82`…`59d3785` → ver JSON `git.cleanBranch`).
+
+**Siguiente gate explícito:** `PRODUCTION-RELEASE-004` (auth GitHub + Supabase QA + Preview PASS + estrés E2E tras reinicio Next).
+
+## RC003-UNBLOCK-001 (2026-12-23)
+
+| Fase | Estado |
+|------|--------|
+| 1 GitHub 403 | Diagnosticado: `gh` activo **UrbanoTCW24** (`push: false`); **jayurbano24** token inválido. Intervención: `gh auth login -h github.com` con cuenta con push |
+| 2 Rama limpia | **`release/sap-g985-rc003-clean`** — 5 cherry-picks SAP sin taller/CAC/PX |
+| 3 Supabase QA | No hay proyecto TC-ERP dedicado en Cloud; requisitos en doc enlazado |
+| 4 Estrés / Next | Matriz tamaños `artifacts/sap-g985-rc003-size-matrix.json` (~50 MiB @ **463k filas**). Scripts: `sap-g985-rc003-next-stability.mts`, benchmark `growG985XlsxToTargetBytes`. Estabilidad 3× E2E **pendiente** (reiniciar `dev:isolated`) |
+| 5–6 Push/Preview | Bloqueados por fases 1 y 3 |
+
+### Migraciones mínimas prod (alcance G985 clásico únicamente)
+
+**A — Importación G985 v1:** `290`, `307` (ya), **`338` (obligatorio Storage)**. No requiere `325`/`333`/`335`/`337` para cruce Integración SAP v1.  
+**B — PX-OBS / publish:** `325` → `333` → `335` → `337` solo con gate PX-OBS explícito.  
+**319:** no existe en repo; timeout cubierto por `325` si se adopta cadena B.
 
 Evidencia consolidada: `artifacts/sap-g985-release-candidate-003.json`.
 

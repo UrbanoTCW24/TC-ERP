@@ -1,0 +1,64 @@
+{
+  "at": "2026-12-23T05:47:35.618Z",
+  "reference": {
+    "rows": 149159,
+    "fileBytes": 16867056
+  },
+  "note": "Una pasada de escritura por muestra; filas escaladas linealmente desde referencia real.",
+  "samples": [
+    {
+      "targetMiB": 10,
+      "targetBytes": 10485760,
+      "rows": 92727,
+      "fileBytes": 10427975,
+      "fileMiB": 9.94,
+      "estimatedUncompressedBytes": 16690860
+    },
+    {
+      "targetMiB": 20,
+      "targetBytes": 20971520,
+      "rows": 185455,
+      "fileBytes": 20911688,
+      "fileMiB": 19.94,
+      "estimatedUncompressedBytes": 33381900
+    },
+    {
+      "targetMiB": 30,
+      "targetBytes": 31457280,
+      "rows": 278183,
+      "fileBytes": 31396407,
+      "fileMiB": 29.94,
+      "estimatedUncompressedBytes": 50072940
+    },
+    {
+      "targetMiB": 40,
+      "targetBytes": 41943040,
+      "rows": 370911,
+      "fileBytes": 41882037,
+      "fileMiB": 39.94,
+      "estimatedUncompressedBytes": 66763980
+    },
+    {
+      "targetMiB": 48,
+      "targetBytes": 50331648,
+      "rows": 445093,
+      "fileBytes": 50270160,
+      "fileMiB": 47.94,
+      "estimatedUncompressedBytes": 80116740
+    },
+    {
+      "targetMiB": 49,
+      "targetBytes": 51380224,
+      "rows": 454366,
+      "fileBytes": 51318543,
+      "fileMiB": 48.94,
+      "estimatedUncompressedBytes": 81785880
+    }
+  ],
+  "bucketCap50MiB": {
+    "rows": 463196,
+    "fileBytes": 52316983,
+    "fileMiB": 49.89,
+    "estimatedUncompressedBytes": 83375280
+  }
+}

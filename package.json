@@ -8,6 +8,7 @@
     "dev:cac-isolated": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-cac-isolated.ps1",
     "test:integration:lab-gate-jwt": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-lab-gate-jwt-isolated.ps1",
     "build": "npm run download:insightface && next build",
+    "build:isolated": "powershell -NoProfile -Command \"$env:DOTENV_CONFIG_PATH='.env.isolated.qa'; $env:DOTENV_CONFIG_OVERRIDE='true'; $env:NEXT_DIST_DIR='.next-isolated'; npx next build\"",
     "start": "next start",
     "lint": "eslint",
     "test": "npm run test:unit",

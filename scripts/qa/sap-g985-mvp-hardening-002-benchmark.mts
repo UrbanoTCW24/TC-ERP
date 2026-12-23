@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { config as loadDotenv } from 'dotenv';
 import { Client } from 'pg';
-import * as XLSX from 'xlsx';
+import { growG985XlsxToTargetBytes, writeG985Xlsx } from './sap-g985-g985-xlsx-size.ts';
 
 const isolatedEnv = join(process.cwd(), '.env.isolated.qa');
 if (existsSync(isolatedEnv)) loadDotenv({ path: isolatedEnv, override: true });
@@ -29,47 +29,6 @@ const RUNS = Number(process.env.HARDENING_BENCHMARK_RUNS ?? '3');
 const ROW_COUNT = Number(process.env.HARDENING_BENCHMARK_ROWS ?? '149159');
 const STRESS_50 = process.env.HARDENING_STRESS_50MB === '1';
 const TUS_CHUNK = 6 * 1024 * 1024;
-
-function serialAt(i: number): string {
-  return String(13_000_000_000 + i);
-}
-
-function buildRow(i: number, pad: number) {
-  return {
-    Material: '1005749',
-    'Texto breve de material': 'BENCH '.padEnd(pad, 'X'),
-    'Número de serie': serialAt(i),
-    Centro: 'G985',
-    Almacén: 'G000',
-    Lote: 'VALORADO',
-    'Status del sistema': 'ALMA',
-    'Modificado el': '2026-12-07',
-    'Modificado por': 'QA',
-    'Creado el': '2026-12-01',
-    Autor: 'QA',
-    'Lote de stock': 'VALORADO',
-  };
-}
-
-function writeXlsx(path: string, rows: number, pad: number): number {
-  const data = Array.from({ length: rows }, (_, i) => buildRow(i, pad));
-  const ws = XLSX.utils.json_to_sheet(data);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'G985');
-  XLSX.writeFile(wb, path, { bookType: 'xlsx', compression: true });
-  return statSync(path).size;
-}
-
-function growToMin(path: string, minBytes: number): { rows: number; bytes: number } {
-  let rows = ROW_COUNT;
-  let pad = 20;
-  let bytes = writeXlsx(path, rows, pad);
-  while (bytes < minBytes && pad < 200) {
-    pad += 10;
-    bytes = writeXlsx(path, rows, pad);
-  }
-  return { rows, bytes };
-}
 
 async function supervisor(): Promise<string> {
   const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
@@ -109,7 +68,7 @@ type RunStats = {
   lockWaits?: number;
 };
 
-async function oneRun(token: string, runIndex: number, rowCount: number, pad: number): Promise<RunStats> {
+async function oneRun(token: string, runIndex: number, rowCount: number): Promise<RunStats> {
   let heapMax = 0;
   const bumpHeap = () => {
     const h = process.memoryUsage().heapUsed;
@@ -120,7 +79,7 @@ async function oneRun(token: string, runIndex: number, rowCount: number, pad: nu
   mkdirSync(dir, { recursive: true });
   const xlsxPath = join(dir, `bench-${runIndex}-${rowCount}.xlsx`);
   const gen0 = Date.now();
-  const fileBytes = writeXlsx(xlsxPath, rowCount, pad);
+  const fileBytes = writeG985Xlsx(xlsxPath, rowCount);
   bumpHeap();
   const bytes = readFileSync(xlsxPath);
   const prepRes = await fetch(`${BASE}/api/sap/import-jobs/prepare`, {
@@ -205,14 +164,16 @@ async function main() {
   const token = await supervisor();
   const runs: RunStats[] = [];
   for (let i = 1; i <= RUNS; i++) {
-    runs.push(await oneRun(token, i, ROW_COUNT, 12));
+    runs.push(await oneRun(token, i, ROW_COUNT));
   }
   let stress: RunStats | null = null;
   if (STRESS_50) {
     const path = join(tmpdir(), 'sap-bench-stress.xlsx');
-    const { rows, bytes } = growToMin(path, 50 * 1024 * 1024 - 100_000);
-    stress = await oneRun(token, 99, rows, 80);
-    stress.fileBytes = bytes;
+    const grown = growG985XlsxToTargetBytes(path, 50 * 1024 * 1024 - 100_000);
+    stress = await oneRun(token, 99, grown.rows);
+    stress.fileBytes = grown.fileBytes;
+    (stress as RunStats & { estimatedUncompressedBytes?: number }).estimatedUncompressedBytes =
+      grown.estimatedUncompressedBytes;
   }
   const evidence = {
     at: new Date().toISOString(),
