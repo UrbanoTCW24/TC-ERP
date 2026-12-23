@@ -1,0 +1,63 @@
+---
+description: MDM presentación — React/Next/Tailwind, capa UI enterprise (scoped src/ y web/src)
+globs:
+  - src/**/*.tsx
+  - src/**/*.ts
+  - src/**/*.css
+  - web/src/**/*.tsx
+  - web/src/**/*.ts
+  - web/src/**/*.css
+alwaysApply: false
+---
+
+# Master Data Memo (MDM): Enterprise UI/UX Architecture
+
+Este documento constituye la única fuente de verdad (SSOT) para las reglas de diseño, estándares de código, estructuración de carpetas y convenciones arquitectónicas de la capa de presentación (Presentation Layer). El agente de Cursor debe seguir estas directrices de forma estricta e innegociable.
+
+---
+
+## 1. Declaración de Misión y Filosofía de Diseño
+
+El objetivo principal es construir y mantener una interfaz de nivel **Enterprise SaaS / ERP** de alta densidad, caracterizada por la homogeneidad visual, la velocidad de ejecución y la escalabilidad modular. 
+
+### Principios Fundamentales:
+1. **Presentation Layer Pura:** Los componentes de UI son estructuras presentacionales puras. Reciben datos y callbacks mediante `props`, delegando cualquier efecto secundario, cálculo complejo o mutación a hooks contenedores independientes.
+2. **Densidad de Información Enterprise:** A diferencia de las aplicaciones de consumo masivo (B2C), las interfaces ERP requieren una alta densidad de datos por pantalla. El espacio en blanco excesivo es ineficiente; se priorizan estructuras compactas, tablas detalladas y layouts optimizados.
+3. **Composición sobre Herencia:** Maximizar el uso del patrón de composición de React utilizando `children` o slots reactivos bien definidos, evitando flags booleanas infinitas (`isBlue`, `hasHeader`, `withSpecialPadding`).
+4. **Cero Tolerancia a la Evasión de Tipos:** Queda estrictamente prohibido el uso de `any`, cierres implícitos no tipados o tipado laxo. Si un tipo es complejo, se modela explícitamente a través de genéricos (`<T>`).
+
+---
+
+## 2. Stack Tecnológico Estricto (Definiciones de Versión)
+
+El agente debe asumir siempre y sin excepciones el siguiente entorno tecnológico:
+
+- **React 19:** Uso nativo de la directiva `'use client'` / `'use server'`, soporte para la firma nativa de `ref` como prop (sin requerir obligatoriamente `forwardRef` en componentes comunes si se explota la nueva firma), y manejo eficiente de estados de transición con `useTransition`.
+- **Next.js 16 (App Router):** Enrutamiento basado en archivos, segmentación estricta de `layout.tsx`, `page.tsx`, `loading.tsx` y `error.tsx`. Cero uso de páginas dinámicas fuera del directorio `app/`.
+- **TailwindCSS v4:** Uso exclusivo del motor v4 basado en directivas CSS nativas (`@theme`). Toda la configuración del sistema de diseño se realiza mediante variables CSS en el archivo de entrada principal, no en archivos `tailwind.config.js` obsoletos.
+- **TypeScript 5.x Strict:** Configuración con `noImplicitAny: true`, `strictNullChecks: true` y `strictPropertyInitialization: true`.
+- **Primitivos de Componentes:** shadcn/ui combinados con primitivos sin estilo de Radix UI para garantizar accesibilidad nativa.
+- **Gestión de Datos y Formularios:** 
+  - **Tablas:** TanStack Table v8 (React Table) para control declarativo de datos masivos.
+  - **Formularios:** React Hook Form integrado con validación de esquemas mediante Zod.
+- **Feedback y Micro-interacciones:** Sonner para notificaciones reactivas de tipo Toast y Framer Motion para transiciones fluidas de estados.
+
+---
+
+## 3. Arquitectura de Archivos y Carpetas (Estructura de Trabajo)
+
+El proyecto sigue una arquitectura híbrida que combina **Atomic Design** en los componentes globales con una estrategia **Feature-First** para los módulos del negocio:
+
+```text
+src/  (y espejo web/src/ cuando aplique)
+├── app/                      # Next.js App Router
+│   ├── (auth)/
+│   └── (erp)/                # Consola ERP
+├── components/
+├── hooks/
+├── lib/
+├── modules/
+└── types/
+```
+
+Si esta regla no está activa, abre un `.tsx` bajo `src/` o `web/src/`, o @-mention `.cursor/rules/UIX-UI.mdc`. MCP: `tc-erp://rules/ui-ux`.

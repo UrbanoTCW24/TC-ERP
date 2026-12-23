@@ -1,5 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap');
 @import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * Design tokens expuestos como utilidades Tailwind v4.
+ * `inline` hace que las utilidades emitan `var(--token)` para que respeten el
+ * cambio de tema en runtime (light/dark). Uso recomendado en lugar de hex:
+ *   bg-[#181c3a]  → bg-primary
+ *   text-[#2ec4f1]→ text-accent
+ *   border-[...]  → border-border
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-heading: var(--heading);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
 
 :root {
   --background: #f1f3f6;
@@ -10,7 +36,15 @@
   --primary: #181c3a;
   --primary-foreground: #ffffff;
   --accent: #2ec4f1;
+  --accent-foreground: #0a0e17;
   --muted: #475569;
+  --heading: #181c3a;
+  --sidebar: #181c3a;
+  --sidebar-foreground: #f8fafc;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #f43f5e;
   --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
 }
 
@@ -20,17 +54,31 @@
   --surface: #111827;
   --surface-hover: #1f2937;
   --border: #1f2937;
-  --primary: #2ec4f1;
-  --primary-foreground: #0a0e17;
+  --primary: #0f172a;
+  --primary-foreground: #f8fafc;
   --accent: #2ec4f1;
+  --accent-foreground: #0a0e17;
   --muted: #94a3b8;
+  --heading: #f1f5f9;
+  --sidebar: #030712;
+  --sidebar-foreground: #f1f5f9;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
   --card-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+}
+
+/* Evita heredar color del body sobre tarjetas con fondo propio */
+.erp-themed-surface {
+  background: var(--surface);
+  color: var(--foreground);
+  border-color: var(--border);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
   margin: 0;
   min-height: 100vh;
   transition: background-color 0.3s, color 0.3s;
@@ -217,8 +265,8 @@ body {
 }
 
 ::selection {
-  background: rgba(114, 241, 255, 0.28);
-  color: white;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--foreground);
 }
 
 .surface-panel {
@@ -266,6 +314,29 @@ body {
   40%, 60% { transform: translate3d(3px, 0, 0); }
 }
 
+/* --- Centro de mensajería (toasts + diálogos) --- */
+.msg-toast-in {
+  animation: msgToastIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes msgToastIn {
+  from { opacity: 0; transform: translateX(24px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.msg-overlay-in {
+  animation: msgOverlayIn 0.18s ease-out both;
+}
+@keyframes msgOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.msg-dialog-in {
+  animation: msgDialogIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes msgDialogIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
@@ -278,4 +349,37 @@ body {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+/* --- ERP design utilities (todos los módulos) --- */
+.erp-table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+
+.erp-label {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+@media (min-width: 640px) {
+  .erp-label {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise-in,
+  .animate-shake,
+  .msg-toast-in,
+  .msg-overlay-in,
+  .msg-dialog-in {
+    animation: none !important;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
 }

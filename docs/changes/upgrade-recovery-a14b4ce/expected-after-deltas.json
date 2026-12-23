@@ -1,0 +1,10 @@
+{
+  "description": "Claves que PUEDEN cambiar tras migration up a14b4ce. Cualquier otra diferencia falla.",
+  "allowedChangedKeys": ["rls_policies", "sequences", "routines_public", "table_owners"],
+  "explicitNotes": {
+    "serviceOrderIds": "Debe ser idéntico salvo migración de datos documentada (no aprobada por defecto)",
+    "seriesIds": "Debe ser idéntico salvo migración de datos documentada",
+    "identity": "Debe ser idéntico — regresión classify",
+    "cycles": "Puede cambiar solo si delta documentado en acta (vacío = no cambio)"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "rewrites": [
+    {
+      "source": "/iclock/:path*",
+      "destination": "/api/iclock/:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/internal/outbox-publish",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/internal/kpi-sync?tier=critical",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/internal/kpi-sync?tier=standard",
+      "schedule": "*/7 * * * *"
+    },
+    {
+      "path": "/api/internal/refresh-summary-views",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/internal/attendance-close-open?graceMin=30",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/internal/session-idle-cleanup",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

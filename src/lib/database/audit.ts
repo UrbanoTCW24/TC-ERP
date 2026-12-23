@@ -1,4 +1,9 @@
+import { ERP_AUDIT_LOG_SELECT } from '@/shared/constants/dbProjections';
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { apiFetch } from "@/lib/http/apiFetch";
+import { fetchSeriesHistoryViaApi } from '@/lib/api/seriesHistory';
+import { fetchProfileDisplayNames } from '@/lib/api/profileDisplayNames';
+import { deduplicateSeriesHistory } from '@/shared/infrastructure/audit/seriesHistoryDedup';
 
 export type AuditSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
@@ -49,7 +54,7 @@ export async function logAdvancedAudit(params: AdvancedAuditPayload) {
     const baseUrl = isServer ? (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000') : '';
 
     // Use the server-side API route to bypass RLS on erp_audit_logs
-    const response = await fetch(`${baseUrl}/api/audit`, {
+    const response = await apiFetch(`${baseUrl}/api/audit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -83,6 +88,12 @@ export async function logAdvancedAudit(params: AdvancedAuditPayload) {
 
 
 export async function getSeriesHistory(recordIds: string | string[]) {
+  try {
+    return await fetchSeriesHistoryViaApi(recordIds);
+  } catch (apiErr) {
+    console.warn('[audit] GET /api/v1/audit/series-history failed:', apiErr);
+  }
+
   const ids = Array.isArray(recordIds) ? recordIds : [recordIds];
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return [];
@@ -110,29 +121,27 @@ export async function getSeriesHistory(recordIds: string | string[]) {
   
   let profiles: Record<string, string> = {};
   if (userIds.length > 0) {
-    const { data: profilesData } = await supabase
-      .from('profiles')
-      .select('id, full_name')
-      .in('id', userIds);
-      
-    if (profilesData) {
-      profiles = profilesData.reduce((acc: any, p: any) => {
-        acc[p.id] = p.full_name;
-        return acc;
-      }, {});
+    try {
+      profiles = await fetchProfileDisplayNames(userIds);
+    } catch {
+      profiles = {};
     }
   }
 
-  return data.map((d: any) => ({
-    ...d,
-    profiles: d.changed_by ? { full_name: profiles[d.changed_by] || 'SISTEMA' } : null
-  }));
+  return deduplicateSeriesHistory(
+    data.map((d: any) => ({
+      ...d,
+      profiles: d.changed_by ? { full_name: profiles[d.changed_by] || 'SISTEMA' } : null,
+    })),
+    { multiSeries: ids.length > 1 }
+  );
 }
 
 export async function getAdvancedAuditLogs(filters?: {
   module?: string;
   severity?: string;
   action?: string;
+  search?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
@@ -143,13 +152,22 @@ export async function getAdvancedAuditLogs(filters?: {
 
   let query = supabase
     .from('erp_audit_logs')
-    .select('*', { count: 'exact' });
+    .select(ERP_AUDIT_LOG_SELECT, { count: 'exact' });
 
   if (filters?.module) query = query.eq('module', filters.module);
   if (filters?.severity) query = query.eq('severity', filters.severity);
   if (filters?.action) query = query.eq('action', filters.action);
   if (filters?.startDate) query = query.gte('created_at', filters.startDate);
   if (filters?.endDate) query = query.lte('created_at', filters.endDate);
+
+  // C5: búsqueda server-side por tabla / ID de registro (.ilike). Se sanitiza
+  // para no romper la sintaxis de PostgREST .or() ni inyectar comodines.
+  if (filters?.search) {
+    const safe = filters.search.replace(/[%,()*]/g, '').trim();
+    if (safe) {
+      query = query.or(`table_name.ilike.%${safe}%,record_id.ilike.%${safe}%`);
+    }
+  }
 
   const limit = filters?.limit || 100;
   const offset = filters?.offset || 0;
@@ -175,8 +193,29 @@ export async function getAdvancedAuditLogs(filters?: {
       .in('id', userIds);
       
     if (profilesData) {
+      const emailsToSearch = profilesData.map(p => p.full_name).filter(n => n?.includes('@'));
+      let empMap: Record<string, string> = {};
+      
+      if (emailsToSearch.length > 0) {
+         const { data: emps } = await supabase.from('employees').select('email, nombre_completo').in('email', emailsToSearch);
+         if (emps) {
+            empMap = emps.reduce((acc: any, e: any) => {
+               if (e.email && e.nombre_completo) acc[e.email] = e.nombre_completo;
+               return acc;
+            }, {});
+         }
+      }
+
       profiles = profilesData.reduce((acc: any, p: any) => {
-        acc[p.id] = p.full_name;
+        let name = p.full_name;
+        if (name && name.includes('@')) {
+           if (empMap[name]) {
+              name = empMap[name];
+           } else {
+              name = name.split('@')[0];
+           }
+        }
+        acc[p.id] = name;
         return acc;
       }, {});
     }

@@ -1,30 +1,165 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef, useCallback, startTransition } from 'react';
 import { ModulePage } from "@/components/module-page";
-import { Card, Button, Badge } from "@/components/ui";
-import { Wrench, Stethoscope, Search, Filter, Box, Plus, Activity, AlertCircle, ArrowRight, CheckCircle2, XCircle, Clock, ChevronLeft, ChevronRight, ChevronDown, User, CheckSquare, ServerCrash, RefreshCw, Zap, Trash2, Loader2, RotateCcw, History, ClipboardList, Package, Send, ScanLine, X, BarChart3, Layers, Edit2, Eye, Printer } from 'lucide-react';
-import { getWorkshopTasks, saveDiagnostic } from '@/lib/database/workshop';
-import { getTechnologies, getBrands, getModels, getDiagnostics, getRepairs, getReacondicionadoTests } from '@/lib/database/config';
-import { getSeriesHistory } from '@/lib/database/audit';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { Card, Button, Badge, notify, confirmDialog, DataTable, HorizontalScrollArea, TablePagination } from "@/components/ui";
+import { Wrench, Stethoscope, Search, Filter, Box, Plus, Activity, AlertCircle, ArrowRight, XCircle, Clock, ChevronLeft, ChevronRight, ChevronDown, User, CheckSquare, ServerCrash, RefreshCw, Zap, Trash2, Loader2, RotateCcw, History, ClipboardList, Package, Send, ScanLine, X, BarChart3, Layers, Edit2, Eye, Printer, Download, MessageSquare, PackagePlus, Hourglass } from 'lucide-react';
+import { type WorkshopTabId } from '@/modules/workshop/client/workshop';
+import { locateWorkshopEquipmentViaApi, addWorkshopCommentViaApi, fetchWorkshopTabDatasetViaApi, type WorkshopLocateResult } from '@/lib/api/workshopTasks';
+import { BATCH_LIMITS } from '@/shared/constants/batchLimits';
+import { parseWorkshopSearchTokens } from '@/modules/workshop/shared/workshopSearch';
+import { formatWorkshopStageHistoryLabel } from '@/modules/workshop/shared/workshopSeriesDisplay';
+import {
+  entrySourceLabel,
+  normalizeEntrySource,
+  resolveEntrySource,
+} from '@/modules/workshop/shared/entrySource';
+import {
+  operateWorkshopInBatches,
+  countSeriesInSelection,
+  countEquipmentsInSelection,
+  validateWorkshopOperateSelection,
+  formatWorkshopSelectionLabel,
+  resolveOperateAttemptKeys,
+} from '@/lib/api/workshopOperate';
+import {
+  formatWorkshopActionStageMismatchMessage,
+  isWorkshopStageMismatchErrorMessage,
+  selectionMatchesWorkshopTab,
+  workshopStageLabelForStatus,
+} from '@/modules/workshop/shared/workshopTabStatus';
+import { useWorkshopOperateSubmitLock } from '@/modules/workshop/client/useWorkshopOperateSubmitLock';
+import {
+  returnWorkshopInBatches,
+} from '@/lib/api/workshopReturn';
+import { exportWorkshopScrapsReportToExcel, exportWorkshopTabToExcel } from '@/lib/api/workshopExport';
+import {
+  validateWorkshopPrerequisitesViaApi,
+  actionNameForTab,
+} from '@/lib/api/workshopPrerequisites';
+import {
+  fetchWorkshopOperationCatalogsViaApi,
+  WORKSHOP_OPERATION_CATALOGS_QUERY_KEY,
+} from '@/lib/api/referenceCatalogs';
+import { useReferenceCatalogs } from '@/hooks/useReferenceCatalogs';
+import { getSeriesHistory } from '@/modules/platform/client/audit';
 import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useWorkshopTabCounts } from '@/hooks/useWorkshopTabCounts';
+import { isHexagonalProductionOrderEnabled } from '@/modules/production-order';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { ProductionOrderPanel } from '@/modules/production-order/components/ProductionOrderPanel';
+import {
+  catalogLabelKey,
+  normalizeCatalogLabel,
+} from '@/shared/catalogs/normalizeCatalogName';
+import { ItemDetailModal } from './components/ItemDetailModal';
+import { WorkshopHistoryRecordBody } from './components/WorkshopHistoryRecordBody';
+import { WorkshopAuditHumanBody } from './components/WorkshopAuditHumanBody';
+import { ReturnStageModal } from './components/ReturnStageModal';
+import { ScrapDispatchModal } from './components/ScrapDispatchModal';
+import { ScrapCommentModal } from './components/ScrapCommentModal';
+import { DespachoView } from './components/DespachoView';
+import { OperationDrawer } from './components/OperationDrawer';
+import {
+  canPrintClaroQcLoteFromQueueRow,
+  claroQcLoteInputFromQueueRow,
+  explainClaroLotePrintBlock,
+  printClaroQcLoteLabel,
+  resolveClaroLoteTreatment,
+  resolveSapBarcodeSerial,
+} from './printClaroQcLoteLabel';
+import { printClaroManualBatchLabels } from './printClaroManualBatchLabel';
+import {
+  type ClaroTscLabelKind,
+  explainManualLoteInvalid,
+  isValidManualLoteCode,
+} from './claroTscLabelCatalog';
+import { ClaroTscPrintControls } from './components/ClaroTscPrintControls';
+import { RequestPartModal } from './components/RequestPartModal';
+import { fetchDispatchedSkusByOsApi } from '@/lib/api/parts';
+import { buildWorkshopQueueColumns } from './components/workshopQueueTableColumns';
+import type { ExcelFilterSelection } from '@/components/molecules/ExcelColumnFilter';
+import { enrichWorkshopTaskDisplayLabels } from '@/modules/workshop/shared/workshopTaskLabels';
+import {
+  validateDiagnosticOutcome,
+  validateRepairsAgainstDiagnostics,
+} from '@/modules/workshop/shared/workshopDiagnosticRepairPolicy';
+import {
+  workshopQueueIsCompactTab,
+  workshopQueueTableClassName,
+  workshopQueueTableMaxBodyHeight,
+  workshopQueueTableMinWidth,
+  workshopQueueTableRowHeight,
+  workshopQueueUsesTopScroll,
+  WORKSHOP_QUEUE_PAGE_SIZE,
+  type WorkshopQueueTabId,
+} from '@/modules/workshop/shared/workshopQueueTablePolicy';
+import {
+  createEmptyWorkshopQueueExcelFilters,
+  hasActiveWorkshopQueueExcelFilters,
+  matchesWorkshopQueueExcelFilters,
+  workshopQueueCellValue,
+  workshopQueueFilterColumnsForTab,
+  workshopQueueUniqueValues,
+  type WorkshopQueueExcelFilters,
+  type WorkshopQueueFilterCol,
+  type WorkshopQueueRow,
+} from '@/modules/workshop/shared/workshopQueueColumnFilters';
+import {
+  useWorkshopTabDataset,
+  useWorkshopTabSearch,
+  workshopTabDatasetQueryKey,
+} from '@/modules/workshop/client/useWorkshopTabDataset';
+import {
+  useWorkshopTabPagedQueue,
+  workshopTabPagedQueryKey,
+} from '@/modules/workshop/client/useWorkshopTabPagedQueue';
+import { useAuthz } from '@/components/authz';
+import {
+  canAccessWorkshopTab,
+  resolveWorkshopTab,
+  type WorkshopPermissionTab,
+} from '@/shared/authz/workshopTabPermissions';
 
-type TabType = 'diagnostico' | 'reparacion' | 'reacondicionado' | 'qc' | 'l3' | 'scraps' | 'listo' | 'despacho';
+type TabType = 'diagnostico' | 'reparacion' | 'esperando_partes' | 'reacondicionado' | 'qc' | 'l3' | 'scraps' | 'listo' | 'despacho' | 'po';
+
+const TALLER_TABLE_HEADER = 'bg-[var(--primary)]';
+const TALLER_TABLE_HEADER_TEXT = 'text-[var(--primary-foreground)]';
 
 export default function TallerPage() {
+  const queryClient = useQueryClient();
+  const { snapshot, can } = useAuthz();
   const [activeTab, setActiveTab] = useState<TabType>('diagnostico');
+  const useProductionOrderHex = isHexagonalProductionOrderEnabled();
   const [selectedForOperation, setSelectedForOperation] = useState<any | null>(null);
+  const [showRequestPart, setShowRequestPart] = useState(false);
+  const [requestPartTarget, setRequestPartTarget] = useState<any | null>(null);
   
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 25;
-
   // Selection State
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [qcTscLabelKind, setQcTscLabelKind] = useState<ClaroTscLabelKind>('equipo');
+  const [qcManualLote, setQcManualLote] = useState('');
 
   // Search State
   const [searchTerm, setSearchTerm] = useState('');
+  // C5: el filtrado se hace contra el término debounced (no recalcula la cola en
+  // cada tecla). El input sigue ligado a searchTerm para que se sienta fluido.
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 300);
+  /** Filtro por tecnología + modelo (cascada; nombres normalizados sin duplicados). */
+  const [techFilter, setTechFilter] = useState('');
+  const [modelFilter, setModelFilter] = useState('');
+
+  // CQRS Dashboard State (Strangler Fig) — desactivado en cliente hasta que
+  // USE_NEW_PROD_DASHBOARD esté activo en prod. Evita 403 ruidosos en consola
+  // cuando el flag/authz no permiten el endpoint opcional.
+  const useNewDashboard = false;
+  const dashboardKpis: {
+    diagnosticosPendientes: number;
+    diagnosticosEnProceso: number;
+    reparacionesEnEspera: number;
+    reparacionesActivas: number;
+  } | null = null;
 
   // Diagnostic Modal State
   const [isFunctionalChecklistOpen, setIsFunctionalChecklistOpen] = useState(false);
@@ -46,8 +181,14 @@ export default function TallerPage() {
   const [lockedRepairs, setLockedRepairs] = useState<string[]>([]);
   const [lockedDiagProfile, setLockedDiagProfile] = useState<string | null>(null);
   const [lockedRepProfile, setLockedRepProfile] = useState<string | null>(null);
+  const qcRepairSeedKeyRef = useRef<string | null>(null);
   const [returnModalOpen, setReturnModalOpen] = useState<{isOpen: boolean, item: any | null}>({isOpen: false, item: null});
   const [returnTargetStage, setReturnTargetStage] = useState<string>('in_workshop');
+  const [commentModalOpen, setCommentModalOpen] = useState<{ isOpen: boolean; item: any | null }>({
+    isOpen: false,
+    item: null,
+  });
+  const [commentSaving, setCommentSaving] = useState(false);
 
   // SCRAP Dispatch Modal State
   const [scrapDispatchModal, setScrapDispatchModal] = useState<{isOpen: boolean, item: any | null}>({isOpen: false, item: null});
@@ -77,7 +218,7 @@ export default function TallerPage() {
   const [scrapBoxTecnologia, setScrapBoxTecnologia] = useState('');
   const [scrapBoxCantidad, setScrapBoxCantidad] = useState<number | ''>('');
 
-  // ── Despacho Taller ──────────────────────────────────────────────────────
+  // ── Retornar a Bodega (antes Despacho Taller) ─────────────────────────────
   type DespachoMovement = {
     id: string;
     origen: string;
@@ -152,51 +293,513 @@ export default function TallerPage() {
   // Reacondicionado specific state
   const [reacondTests, setReacondTests] = useState<string[]>([]);
 
-  const [tasks, setTasks] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [tasksPage, setTasksPage] = useState(1);
+  const [excelFilters, setExcelFilters] = useState<WorkshopQueueExcelFilters>(() =>
+    createEmptyWorkshopQueueExcelFilters('diagnostico'),
+  );
+  const [sortCol, setSortCol] = useState<WorkshopQueueFilterCol | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc' | null>(null);
+  const [skuLabelsByOs, setSkuLabelsByOs] = useState<Record<string, string>>({});
+  const [despachoTasks, setDespachoTasks] = useState<any[]>([]);
+  const [despachoTasksLoading, setDespachoTasksLoading] = useState(false);
+  /** Evita que una respuesta lenta de locate pise un hint más reciente. */
+  const locateSeqRef = useRef(0);
+  const [locateHint, setLocateHint] = useState<WorkshopLocateResult | null>(null);
+  const [operateProgress, setOperateProgress] = useState<{
+    processedSeries: number;
+    totalSeries: number;
+    equipmentCount: number;
+  } | null>(null);
+  const [operateAttemptKeys, setOperateAttemptKeys] = useState<string[] | null>(null);
+  const operateSubmitLock = useWorkshopOperateSubmitLock();
+  const [exportingReport, setExportingReport] = useState(false);
   const [showItemDetail, setShowItemDetail] = useState<any | null>(null);
-
-  const [catMarcas, setCatMarcas] = useState<any[]>([]);
-  const [catModelos, setCatModelos] = useState<any[]>([]);
-  const [catTecnologias, setCatTecnologias] = useState<any[]>([]);
-  const [catDiagnosticos, setCatDiagnosticos] = useState<any[]>([]);
-  const [catReparaciones, setCatReparaciones] = useState<any[]>([]);
-  const [catReacondicionadoTests, setCatReacondicionadoTests] = useState<any[]>([]);
+  const [hideTechCol, setHideTechCol] = useState(false);
+  const [responsableOverrides, setResponsableOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    loadCatalogs();
+    const mq = window.matchMedia('(max-width: 1400px)');
+    const update = () => setHideTechCol(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
   }, []);
 
-  const loadCatalogs = async () => {
-    const [techs, brands, models, diag, reps, rTests] = await Promise.all([
-      getTechnologies(), getBrands(), getModels(), getDiagnostics(), getRepairs(), getReacondicionadoTests()
-    ]);
-    setCatTecnologias(techs);
-    setCatMarcas(brands);
-    setCatModelos(models);
-    setCatDiagnosticos(diag);
-    setCatReparaciones(reps.map((r: any) => ({ id: r.id, nombre: r.name })));
-    setCatReacondicionadoTests(rTests);
+  const tabCountsQuery = useWorkshopTabCounts();
+  const tabCounts = tabCountsQuery.data ?? {};
+
+  const {
+    technologies: catTecnologias,
+    brands: catMarcas,
+    models: catModelos,
+    techName,
+    brandName,
+    modelName,
+  } = useReferenceCatalogs();
+  const [catDiagnosticos, setCatDiagnosticos] = useState<any[]>([]);
+  const [catReparaciones, setCatReparaciones] = useState<any[]>([]);
+  const [catalogNamesById, setCatalogNamesById] = useState<Record<string, string>>({});
+  const [catReacondicionadoTests, setCatReacondicionadoTests] = useState<any[]>([]);
+
+  const workshopCatalogsQuery = useQuery({
+    queryKey: [...WORKSHOP_OPERATION_CATALOGS_QUERY_KEY],
+    queryFn: fetchWorkshopOperationCatalogsViaApi,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: true,
+  });
+
+  useEffect(() => {
+    if (!workshopCatalogsQuery.data) return;
+    setCatDiagnosticos(workshopCatalogsQuery.data.diagnostics);
+    setCatReparaciones(workshopCatalogsQuery.data.repairs);
+    setCatalogNamesById(workshopCatalogsQuery.data.catalogNamesById ?? {});
+    setCatReacondicionadoTests(workshopCatalogsQuery.data.reacondicionadoTests);
+  }, [workshopCatalogsQuery.data]);
+
+  const workshopTab = activeTab as WorkshopTabId;
+  const queueTabEnabled = activeTab !== 'po' && activeTab !== 'despacho';
+  const hasActiveExcelFilters = useMemo(
+    () => hasActiveWorkshopQueueExcelFilters(excelFilters),
+    [excelFilters],
+  );
+  const searchTokensParsed = useMemo(
+    () => (debouncedSearchTerm.trim() ? parseWorkshopSearchTokens(debouncedSearchTerm) : null),
+    [debouncedSearchTerm],
+  );
+  const hasServerSearch = Boolean(
+    queueTabEnabled && searchTokensParsed && searchTokensParsed.tokens.length > 0,
+  );
+  /** SCRAPS: paginar por cursor en servidor (1386+ OS); filtros locales requieren dataset completo. */
+  const scrapsServerPaging =
+    activeTab === 'scraps' &&
+    !hasServerSearch &&
+    !hasActiveExcelFilters &&
+    !techFilter &&
+    !modelFilter &&
+    !sortCol;
+  const workshopDatasetQuery = useWorkshopTabDataset(
+    workshopTab,
+    queueTabEnabled && !scrapsServerPaging,
+  );
+  const workshopPagedQuery = useWorkshopTabPagedQueue(
+    workshopTab,
+    tasksPage,
+    queueTabEnabled && scrapsServerPaging,
+  );
+  const workshopSearchQuery = useWorkshopTabSearch(
+    workshopTab,
+    debouncedSearchTerm,
+    hasServerSearch,
+  );
+  const loading =
+    (scrapsServerPaging
+      ? workshopPagedQuery.isLoading
+      : workshopDatasetQuery.isLoading) ||
+    (hasServerSearch && workshopSearchQuery.isLoading);
+  const isRefreshing =
+    (scrapsServerPaging
+      ? workshopPagedQuery.isFetching && !workshopPagedQuery.isLoading
+      : workshopDatasetQuery.isFetching && !workshopDatasetQuery.isLoading) ||
+    (hasServerSearch &&
+      workshopSearchQuery.isFetching &&
+      !workshopSearchQuery.isLoading);
+
+  useEffect(() => {
+    if (activeTab === 'po' || activeTab === 'despacho') {
+      setSelectedRows([]);
+      return;
+    }
+    setTasksPage(1);
+    setExcelFilters(createEmptyWorkshopQueueExcelFilters(activeTab as WorkshopQueueTabId));
+    setSortCol(null);
+    setSortDir(null);
+    setSkuLabelsByOs({});
+    setTechFilter('');
+    setModelFilter('');
+    setSelectedRows([]);
+    setLocateHint(null);
+    setResponsableOverrides({});
+  }, [activeTab]);
+
+  useEffect(() => {
+    startTransition(() => setTasksPage(1));
+    setLocateHint(null);
+  }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    if (
+      (activeTab !== 'reparacion' && activeTab !== 'l3') ||
+      !workshopDatasetQuery.data?.items.length
+    ) {
+      return;
+    }
+    let cancelled = false;
+    const osIds = workshopDatasetQuery.data.items
+      .map((row) => String(row.service_order_id || row.id || ''))
+      .filter(Boolean);
+    void fetchDispatchedSkusByOsApi(osIds).then((rows) => {
+      if (cancelled) return;
+      const map: Record<string, string> = {};
+      for (const row of rows) map[row.serviceOrderId] = row.label;
+      setSkuLabelsByOs(map);
+    }).catch(() => {
+      if (!cancelled) setSkuLabelsByOs({});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, workshopDatasetQuery.data?.items]);
+
+  const WORKSHOP_SERIES_SLOTS = 4;
+
+  const seriesAt = (item: { all_sns?: string[]; sn?: string }, index: number): string | null => {
+    const sns = item.all_sns?.length ? item.all_sns : item.sn ? [item.sn] : [];
+    return sns[index] ?? null;
+  };
+
+  const ingressLabel = (count: number) => {
+    if (count === 1) return 'Primer ingreso';
+    if (count === 2) return '2° ingreso';
+    return `${count}° ingreso`;
+  };
+
+  const adaptWorkshopRow = (t: any) => {
+    const modelRow = catModelos.find((m: any) => m.id === t.model_id);
+    let techId =
+      t.models?.technology_id ||
+      modelRow?.technology_id ||
+      '';
+
+    let brandId = t.brand_id || '';
+    let modelId = t.model_id || '';
+    const reception = Array.isArray(t.receptions) ? t.receptions[0] : t.receptions;
+    let courierStr = reception?.carrier || 'Desconocido';
+    const seriesEntryMap: Record<string, 'CAC' | 'PX'> = {};
+    const rawMap = t.series_entry_map || {};
+    for (const [sn, src] of Object.entries(rawMap)) {
+      const label = entrySourceLabel(normalizeEntrySource(src));
+      if (label) seriesEntryMap[sn] = label;
+    }
+    const resolvedSource = resolveEntrySource({
+      entry_source: t.entry_source,
+      receptions: reception,
+      series_entry_map: rawMap,
+      guide: reception?.guide_number,
+      serial: t.all_sns?.[0] || t.serial_number,
+    });
+    const tipoIngreso = entrySourceLabel(resolvedSource);
+    const sourceStr = tipoIngreso || '—';
+    let agenciaStr = 'N/A';
+
+    const notes = (reception?.notes || '').replace(/\\n/g, '\n');
+    const receptionGuide = (reception?.reception_guides || []).find(
+      (rg: any) => rg.guide_number === reception?.guide_number
+    );
+    const soGuide = t.service_orders?.reception_guides;
+    const sapAgency = t.service_orders?.sap_transfer_documents?.agency;
+
+    if (notes) {
+      try {
+        const parsed = JSON.parse(notes);
+        if (parsed.courier && courierStr === 'Desconocido') courierStr = parsed.courier;
+        if (parsed.agencia) agenciaStr = parsed.agencia;
+      } catch {
+        /* not JSON */
+      }
+
+      const techFromNotes = notes.split('Backoffice_Tech: ')[1]?.split('\n')[0]?.trim() || '';
+      if (!techId && techFromNotes && !/^cajas:/i.test(techFromNotes)) {
+        techId = techFromNotes;
+      }
+
+      const brandFromNotes = notes.split('Backoffice_Brand: ')[1]?.split('\n')[0]?.trim() || '';
+      if (!brandId && brandFromNotes) brandId = brandFromNotes;
+
+      const modelFromNotes = notes.split('Backoffice_Model: ')[1]?.split('\n')[0]?.trim() || '';
+      if (!modelId && modelFromNotes) modelId = modelFromNotes;
+
+      const agenciaFromNotes =
+        notes.split('Agencia: ')[1]?.split('\n')[0]?.trim() ||
+        notes.split('Backoffice_Agency: ')[1]?.split('\n')[0]?.trim() ||
+        notes.split('Proveedor PX: ')[1]?.split('\n')[0]?.trim() ||
+        '';
+      if (agenciaFromNotes) agenciaStr = agenciaFromNotes;
+    }
+
+    if (agenciaStr === 'N/A') {
+      agenciaStr =
+        receptionGuide?.agency ||
+        soGuide?.agency ||
+        sapAgency ||
+        (sourceStr === 'PX' ? courierStr : 'N/A');
+    }
+
+    const tecnologiaName = normalizeCatalogLabel(
+      t.models?.technologies?.name ||
+        techName(techId) ||
+        (techId && !/^cajas:/i.test(techId) ? techId : null) ||
+        'EQUIPO'
+    );
+    const marcaName = normalizeCatalogLabel(
+      t.brands?.name || brandName(brandId) || brandId || 'Desconocida'
+    );
+    const modeloName = normalizeCatalogLabel(
+      t.models?.name || modelName(modelId) || modelId || 'S/N'
+    );
+
+    const stageRaw = t.current_status === 'in_workshop' ? 'PARA DIAGNOSTICAR'
+      : t.current_status === 'in_qc' ? 'REPARACION'
+      : t.current_status === 'waiting_parts' ? 'ESPERANDO PARTES'
+      : t.current_status === 'in_validation' ? 'CONTROL DE CALIDAD'
+      : t.current_status === 'in_control_warehouse' ? 'L3'
+      : t.current_status === 'ready_to_dispatch' ? 'REACONDICIONADO'
+      : t.current_status === 'irreparable' || t.current_status === 'scrapped' ? 'SCRAPS'
+      : t.current_status === 'in_central_warehouse' ? 'EQUIPO LISTO'
+      : t.current_status.toUpperCase();
+    let responsableName = 'ADMIN USER';
+    if (notes) {
+      const respMatch = notes.match(/Por:\s*([^\n]+)/i);
+      if (respMatch) responsableName = respMatch[1].trim().toUpperCase();
+    }
+
+    const displayAt = t.stage_entered_at || t.updated_at;
+    const catalogLabels = enrichWorkshopTaskDisplayLabels(t, {
+      diagnostics: catDiagnosticos,
+      repairs: catReparaciones,
+      reacondicionadoTests: catReacondicionadoTests,
+      catalogNamesById,
+    });
+
+    return {
+      id: t.service_orders?.os_label || `S/OS`,
+      groupId: t.service_order_id || t.id,
+      sn: t.all_sns?.[0] || t.serial_number || 'S/N',
+      all_sns: t.all_sns?.length ? t.all_sns : [t.serial_number].filter(Boolean),
+      total_series: t.all_sns?.length || 1,
+      tecnologia: tecnologiaName,
+      marca: marcaName,
+      modelo: modeloName,
+      boxCode: t.source_box_code || t.boxes?.box_code || '—',
+      // FECHA = envío a Diagnóstico (dispersión/auditoría), no updated_at del sync SAP.
+      updatedAt: displayAt ? new Date(displayAt).toLocaleString() : 'Desconocida',
+      fecha: displayAt
+        ? new Date(displayAt).toLocaleDateString('es-GT', { day: 'numeric', month: 'numeric', year: 'numeric' })
+        : '—',
+      hora: displayAt
+        ? new Date(displayAt).toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' })
+        : '',
+      etapa: stageRaw,
+      responsable: responsableName,
+      dbId: t.service_order_id || t.id,
+      all_dbIds: t.all_dbIds?.length ? t.all_dbIds : [t.id],
+      tipo_ingreso: sourceStr,
+      courier_name: courierStr,
+      courier: `${sourceStr} – ${courierStr}`,
+      series_entry_map: seriesEntryMap,
+      agencia: agenciaStr,
+      guide: reception?.guide_number || 'S/G',
+      ingress_count: t.ingress_count || 1,
+      passed_repair: Boolean(t.passed_repair),
+      passed_reacond: Boolean(t.passed_reacond),
+      series_sap_by_sn: (t.series_sap_by_sn as Record<string, string | null> | undefined) ?? {},
+      current_diagnostics: Array.isArray(t.current_diagnostics)
+        ? t.current_diagnostics.map(String).filter(Boolean)
+        : [],
+      current_repairs: Array.isArray(t.current_repairs)
+        ? t.current_repairs.map(String).filter(Boolean)
+        : [],
+      current_reacondicionado: Array.isArray(t.current_reacondicionado)
+        ? t.current_reacondicionado.map(String).filter(Boolean)
+        : [],
+      ...catalogLabels,
+      scrapResponsableLabel: String(t.scrap_marked_by_name || '').trim() || '—',
+      brandId: t.brand_id || brandId || null,
+      modelId: t.model_id || modelId || null,
+      techId: t.models?.technologies?.id || techId || null,
+      seriesId: t.all_dbIds?.[0] || t.id || null,
+      dispatchedSkuLabel:
+        skuLabelsByOs[String(t.service_order_id || t.id || '')] || '',
+    };
+  };
+
+  const filterHelpers = useMemo(
+    () => ({ seriesAt, ingressLabel }),
+    [seriesAt, ingressLabel],
+  );
+
+  const allTabRows = useMemo(() => {
+    const raw = scrapsServerPaging
+      ? (workshopPagedQuery.data?.items ?? [])
+      : (workshopDatasetQuery.data?.items ?? []);
+    return raw.map(adaptWorkshopRow).map((row) =>
+      responsableOverrides[row.dbId]
+        ? { ...row, responsable: responsableOverrides[row.dbId] }
+        : row,
+    );
+  }, [
+    scrapsServerPaging,
+    workshopPagedQuery.data?.items,
+    workshopDatasetQuery.data?.items,
+    catModelos,
+    catDiagnosticos,
+    catReparaciones,
+    catReacondicionadoTests,
+    catalogNamesById,
+    skuLabelsByOs,
+    responsableOverrides,
+  ]);
+
+  const searchTabRows = useMemo(() => {
+    const raw = workshopSearchQuery.data ?? [];
+    return raw.map(adaptWorkshopRow).map((row) =>
+      responsableOverrides[row.dbId]
+        ? { ...row, responsable: responsableOverrides[row.dbId] }
+        : row,
+    );
+  }, [workshopSearchQuery.data, catModelos, catDiagnosticos, catReparaciones, catReacondicionadoTests, catalogNamesById, skuLabelsByOs, responsableOverrides]);
+
+  const setColFilter = useCallback((col: WorkshopQueueFilterCol, next: ExcelFilterSelection) => {
+    setExcelFilters((prev) => ({ ...prev, [col]: next }));
+    startTransition(() => setTasksPage(1));
+  }, []);
+
+  const setColSort = useCallback((col: WorkshopQueueFilterCol, dir: 'asc' | 'desc' | null) => {
+    if (dir == null) {
+      setSortCol(null);
+      setSortDir(null);
+      return;
+    }
+    setSortCol(col);
+    setSortDir(dir);
+    startTransition(() => setTasksPage(1));
+  }, []);
+
+  const refetchWorkshopQueue = useCallback(async () => {
+    setTasksPage(1);
+    await queryClient.invalidateQueries({ queryKey: workshopTabDatasetQueryKey(workshopTab) });
+    await queryClient.invalidateQueries({ queryKey: workshopTabPagedQueryKey(workshopTab, 1) });
+    await queryClient.invalidateQueries({ queryKey: ['workshop-tab-paged', workshopTab] });
+    await queryClient.invalidateQueries({ queryKey: ['workshop-tab-search', workshopTab] });
+    void tabCountsQuery.refetch();
+  }, [queryClient, workshopTab, tabCountsQuery]);
+
+  const fetchTasks = refetchWorkshopQueue;
+
+  const refetchDespachoTasks = async () => {
+    setDespachoTasksLoading(true);
+    try {
+      const tabs: WorkshopTabId[] = [
+        'diagnostico',
+        'reparacion',
+        'esperando_partes',
+        'reacondicionado',
+        'qc',
+        'l3',
+        'scraps',
+      ];
+      const results = await Promise.all(tabs.map((tab) => fetchWorkshopTabDatasetViaApi(tab, 500)));
+      setDespachoTasks(results.flatMap((r) => r.items).map(adaptWorkshopRow));
+    } catch (err) {
+      console.error('Error loading despacho pool:', err);
+      notify.error('No se pudo cargar equipos para despacho');
+      setDespachoTasks([]);
+    } finally {
+      setDespachoTasksLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (catMarcas.length > 0) {
-      fetchTasks();
+    if (activeTab !== 'despacho') return;
+    void refetchDespachoTasks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
+  const collectSeriesIdsFromSelection = (selection: any | any[]): string[] => {
+    const items = Array.isArray(selection) ? selection : [selection];
+    const ids: string[] = [];
+    for (const item of items) {
+      if (item.all_dbIds?.length) ids.push(...item.all_dbIds);
+      else if (item.dbId) ids.push(item.dbId);
     }
-  }, [activeTab, catMarcas]);
+    return [...new Set(ids)];
+  };
+
+  const validateStagePrerequisites = async (selection: any | any[], tab: TabType) => {
+    if (tab === 'diagnostico') return true;
+
+    const actionName = actionNameForTab(tab);
+    const seriesIds = collectSeriesIdsFromSelection(selection);
+    if (seriesIds.length === 0) {
+      notify.warning('No hay series en la selección.');
+      return false;
+    }
+    try {
+      const prereq = await validateWorkshopPrerequisitesViaApi(seriesIds, actionName);
+      if (!prereq.ok) {
+        notify.warning(prereq.message);
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      notify.error('No se pudo validar requisitos de etapa', { description: err?.message });
+      return false;
+    }
+  };
+
+  const openOperationForSelection = async (selection: any | any[]) => {
+    if (
+      activeTab !== 'po' &&
+      !canAccessWorkshopTab(snapshot, activeTab as WorkshopPermissionTab, 'edit')
+    ) {
+      notify.warning('No tiene permiso para operar esta pestaña de Taller.');
+      return;
+    }
+    if (activeTab === 'esperando_partes') {
+      notify.info('Esta OS espera piezas. Usa Bodega de Partes para despachar, o abre en Reparación tras el despacho.');
+      return;
+    }
+    const items = Array.isArray(selection) ? selection : [selection];
+    const equipmentCount = countEquipmentsInSelection(items);
+    const seriesCount = countSeriesInSelection(items);
+    const check = validateWorkshopOperateSelection(equipmentCount, seriesCount);
+    if (!check.ok) {
+      notify.warning(check.message);
+      return;
+    }
+    const canProceed = await validateStagePrerequisites(selection, activeTab);
+    if (!canProceed) return;
+    qcRepairSeedKeyRef.current = null;
+    setSelectedDiagnostics([]);
+    setDiagnosticResult(null);
+    setSelectedForOperation(selection);
+  };
+
+  const seriesIdsForHistory = (item: any): string[] => {
+    if (item.all_dbIds?.length) {
+      return [...new Set(item.all_dbIds.map((id: string) => String(id)))];
+    }
+    if (item.dbId) return [String(item.dbId)];
+    return [];
+  };
 
   useEffect(() => {
     const fetchHistory = async () => {
       if (historyModalOpen.isOpen && historyModalOpen.item) {
         setLoadingHistory(true);
-        const data = await getSeriesHistory(historyModalOpen.item.dbId);
-        setHistoryItems(data || []);
-        setLoadingHistory(false);
+        try {
+          const ids = seriesIdsForHistory(historyModalOpen.item);
+          const data = ids.length > 0 ? await getSeriesHistory(ids) : [];
+          setHistoryItems(data || []);
+        } catch {
+          setHistoryItems([]);
+        } finally {
+          setLoadingHistory(false);
+        }
       } else {
         setHistoryItems([]);
       }
     };
-    fetchHistory();
+    void fetchHistory();
   }, [historyModalOpen]);
 
   useEffect(() => {
@@ -224,21 +827,43 @@ export default function TallerPage() {
          }
 
          const repLog = data.find((l: any) => l.action === 'REPARACIÓN COMPLETADA');
+         let repairsFromAudit: string[] = [];
          if (repLog) {
             if (repLog.profiles?.full_name) {
               setLockedRepProfile(repLog.profiles.full_name);
             }
             if (repLog.payload) {
               if (repLog.payload.repairs) {
-                setLockedRepairs(repLog.payload.repairs);
+                repairsFromAudit = repLog.payload.repairs;
               } else if (repLog.payload.items) {
-                setLockedRepairs(repLog.payload.items);
+                repairsFromAudit = repLog.payload.items;
               }
+              setLockedRepairs(repairsFromAudit);
             }
+         }
+
+         if (activeTab === 'qc') {
+           const qcItem = Array.isArray(selectedForOperation)
+             ? selectedForOperation[0]
+             : selectedForOperation;
+           const seedKey = String(
+             qcItem?.dbId || qcItem?.groupId || qcItem?.id || dbId || 'qc',
+           );
+           if (qcRepairSeedKeyRef.current !== seedKey) {
+             qcRepairSeedKeyRef.current = seedKey;
+             const fromRow = Array.isArray(qcItem?.current_repairs)
+               ? qcItem.current_repairs.map(String).filter(Boolean)
+               : [];
+             const seed = repairsFromAudit.length > 0 ? repairsFromAudit : fromRow;
+             if (seed.length > 0) {
+               setSelectedDiagnostics(seed);
+             }
+           }
          }
       };
       fetchHistoryForLockedCosmetic();
     } else {
+      qcRepairSeedKeyRef.current = null;
       setLockedCosmetic(null);
       setLockedDiagnostics([]);
       setLockedRepairs([]);
@@ -247,109 +872,168 @@ export default function TallerPage() {
     }
   }, [selectedForOperation, activeTab]);
 
-  const fetchTasks = async () => {
-    setLoading(true);
-    const data = await getWorkshopTasks();
-    
-    // Agrupar por Orden de Servicio y Caja para mostrar 1 sola fila por equipo
-    const groupedMap = new Map();
-    data.forEach((t: any) => {
-      const groupKey = `${t.service_orders?.os_label || 'S/OS'}-${t.boxes?.box_code || 'S/C'}`;
-      if (!groupedMap.has(groupKey)) {
-        groupedMap.set(groupKey, { ...t, all_dbIds: [t.id], all_sns: [t.serial_number] });
-      } else {
-        const existing = groupedMap.get(groupKey);
-        if (!existing.all_dbIds.includes(t.id)) existing.all_dbIds.push(t.id);
-        if (t.serial_number && !existing.all_sns.includes(t.serial_number)) existing.all_sns.push(t.serial_number);
+  const rowMatchesSearch = useCallback((row: WorkshopQueueRow, rawSearch: string): boolean => {
+    const parsed = rawSearch.trim() ? parseWorkshopSearchTokens(rawSearch) : null;
+    if (!parsed || parsed.tokens.length === 0) return true;
+    const blob = [
+      row.id,
+      row.dbId,
+      row.sn,
+      ...(row.all_sns ?? []),
+      row.tecnologia,
+      row.marca,
+      row.modelo,
+      row.boxCode,
+      row.diagnosticoLabel,
+      row.diagnosticoDetalleLabel,
+      row.scrapReasonLabel,
+      row.scrapResponsableLabel,
+      row.reparacionLabel,
+      row.reacondicionadoLabel,
+      row.dispatchedSkuLabel,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toUpperCase();
+    return parsed.tokens.some((tok) => blob.includes(tok));
+  }, []);
+
+  const handleExportTabReport = async () => {
+    if (activeTab === 'po' || activeTab === 'despacho' || activeTab === 'listo') {
+      notify.warning('Exportación disponible en pestañas operativas de Taller.');
+      return;
+    }
+    setExportingReport(true);
+    try {
+      if (activeTab === 'scraps') {
+        await exportWorkshopScrapsReportToExcel({
+          diagnostics: catDiagnosticos,
+          repairs: catReparaciones,
+          reacondicionadoTests: catReacondicionadoTests,
+          catalogNamesById,
+        });
+        notify.success('Reporte SCRAPS exportado');
+        return;
       }
-    });
-    
-    const groupedData = Array.from(groupedMap.values());
-
-    const adapted = groupedData.map((t: any) => {
-      const notes = t.receptions?.notes || '';
-      
-      let techId = t.technology_id || '';
-      let brandId = t.brand_id || '';
-      let modelId = t.model_id || '';
-      let courierStr = t.receptions?.carrier || 'Desconocido';
-      let sourceStr = t.receptions?.source?.toUpperCase() || 'CAC';
-      let agenciaStr = 'N/A';
-
-      if (notes) {
-         try {
-           const parsed = JSON.parse(notes);
-           if (parsed.courier && courierStr === 'Desconocido') courierStr = parsed.courier;
-           if (parsed.agencia) agenciaStr = parsed.agencia;
-         } catch(e) {}
-
-         const tMatch = notes.match(/Backoffice_Tech:\s*([^\s]+)/);
-         if (tMatch && !techId) techId = tMatch[1];
-         
-         const bMatch = notes.match(/Backoffice_Brand:\s*([^\s]+)/);
-         if (bMatch && !brandId) brandId = bMatch[1];
-         
-         const mMatch = notes.match(/Backoffice_Model:\s*([^\s]+)/);
-         if (mMatch && !modelId) modelId = mMatch[1];
-      }
-
-      const tecnologiaName = catTecnologias.find(tech => tech.id === techId)?.name || techId || 'EQUIPO';
-      const marcaName = catMarcas.find(b => b.id === brandId)?.name || brandId || 'Desconocida';
-      const modeloName = catModelos.find(m => m.id === modelId)?.name || modelId || 'S/N';
-
-        const stageRaw = t.current_status === 'in_workshop' ? 'PARA DIAGNOSTICAR' 
-          : t.current_status === 'in_qc' ? 'REPARACION'
-          : t.current_status === 'in_validation' ? 'CONTROL DE CALIDAD'
-          : t.current_status === 'in_control_warehouse' ? 'L3'
-          : t.current_status === 'ready_to_dispatch' ? 'REACONDICIONADO'
-          : t.current_status === 'irreparable' || t.current_status === 'scrapped' ? 'SCRAPS'
-          : t.current_status === 'in_central_warehouse' ? 'EQUIPO LISTO'
-          : t.current_status.toUpperCase();
-        let responsableName = 'ADMIN USER';
-        if (notes) {
-          const respMatch = notes.match(/Por:\s*([^\n]+)/i);
-          if (respMatch) responsableName = respMatch[1].trim().toUpperCase();
-        }
-
+      await exportWorkshopTabToExcel(activeTab as WorkshopTabId, (raw) => {
+        const a = adaptWorkshopRow(raw);
         return {
-          id: t.service_orders?.os_label || `S/OS`,
-          sn: t.all_sns[0] || 'S/N', // Only show primary SN
-          all_sns: t.all_sns,
-          total_series: t.all_sns.length,
-          tecnologia: tecnologiaName,
-          marca: marcaName,
-          modelo: modeloName,
-          boxCode: t.boxes?.box_code || 'S/C',
-          updatedAt: t.updated_at ? new Date(t.updated_at).toLocaleString() : 'Desconocida',
-          etapa: stageRaw,
-          responsable: responsableName,
-          dbId: t.id, // ID representativo para UI (checkboxes)
-          all_dbIds: t.all_dbIds, // Todos los IDs reales en BD para actualizar
-          courier: `${sourceStr} - ${courierStr}`,
-          agencia: agenciaStr,
-          guide: t.receptions?.guide_number || 'S/G',
-          ingress_count: t.ingress_count || 1,
-          current_diagnostics: t.current_diagnostics || []
+          os: a.id,
+          serie_principal: a.sn,
+          s1: seriesAt(a, 0) ?? '',
+          s2: seriesAt(a, 1) ?? '',
+          s3: seriesAt(a, 2) ?? '',
+          s4: seriesAt(a, 3) ?? '',
+          series: (a.all_sns || []).join(', '),
+          cantidad_series: a.total_series,
+          tecnologia: a.tecnologia,
+          marca: a.marca,
+          modelo: a.modelo,
+          diagnostico: a.diagnosticoLabel || '',
+          detalle_diagnostico: a.diagnosticoDetalleLabel || '',
+          razon_scrap: a.scrapReasonLabel || '',
+          reparacion: a.reparacionLabel || '',
+          reacondicionado: a.reacondicionadoLabel || '',
+          fecha: a.fecha,
+          hora: a.hora,
+          ingresos: ingressLabel(a.ingress_count),
+          historial: formatWorkshopStageHistoryLabel(a),
+          ingreso: a.updatedAt,
+          etapa: a.etapa,
+          responsable: a.responsable,
+          guia: a.guide,
+          agencia: a.agencia,
+          courier: a.courier,
         };
-    });
-    setTasks(adapted);
-    setLoading(false);
+      });
+      notify.success('Reporte exportado');
+    } catch (err: any) {
+      notify.error('No se pudo exportar', { description: err?.message });
+    } finally {
+      setExportingReport(false);
+    }
   };
 
   const handleCompleteOperation = async () => {
     if (!selectedForOperation) return;
+    if (
+      activeTab !== 'po' &&
+      !canAccessWorkshopTab(snapshot, activeTab as WorkshopPermissionTab, 'edit')
+    ) {
+      notify.warning('No tiene permiso para operar esta pestaña de Taller.');
+      return;
+    }
     if (!diagnosticResult) {
-      alert("Por favor selecciona un resultado de evaluación antes de continuar.");
+      notify.warning("Por favor selecciona un resultado de evaluación antes de continuar.");
       return;
     }
 
-    if (activeTab === 'reacondicionado' && diagnosticResult === 'reparacion') {
-      const confirmed = window.confirm("¿Está seguro que desea enviar el equipo a Requiere Reparación (L1/L2)?");
-      if (!confirmed) return;
+    if (activeTab === 'diagnostico' && diagnosticResult === 'scraps') {
+      notify.warning('No se puede enviar a SCRAP desde Diagnóstico. Derive a Reparación, Reacondicionado o L3.');
+      return;
     }
 
-    setLoading(true);
-    
+    if (diagnosticResult === 'l3') {
+      const priorDiags = Array.isArray(selectedForOperation.current_diagnostics)
+        ? selectedForOperation.current_diagnostics
+        : [];
+      const hasCatalogDiag =
+        (activeTab === 'diagnostico' && selectedDiagnostics.length > 0) ||
+        lockedDiagnostics.length > 0 ||
+        priorDiags.length > 0;
+      const hasNotes = diagnosticNotes.trim().length > 0;
+      if (!hasCatalogDiag && !hasNotes) {
+        notify.warning('Para enviar a L3 indique el diagnóstico del catálogo o un motivo en observaciones.');
+        return;
+      }
+    }
+
+    if (activeTab === 'diagnostico' && diagnosticResult) {
+      const outcomeCheck = validateDiagnosticOutcome(
+        selectedDiagnostics,
+        diagnosticResult,
+        catDiagnosticos,
+      );
+      if (!outcomeCheck.ok) {
+        notify.warning(outcomeCheck.message);
+        return;
+      }
+    }
+
+    if (activeTab === 'reparacion' || activeTab === 'l3') {
+      if (selectedDiagnostics.length === 0) {
+        notify.warning('Seleccione al menos una reparación del catálogo antes de guardar.');
+        return;
+      }
+    }
+
+    if (activeTab === 'reparacion' || activeTab === 'l3' || activeTab === 'qc') {
+      if (activeTab === 'qc' && selectedDiagnostics.length === 0) {
+        // QC puede aprobar/rechazar sin corregir reparación.
+      } else if (selectedDiagnostics.length > 0) {
+        const items = Array.isArray(selectedForOperation)
+          ? selectedForOperation
+          : [selectedForOperation];
+        for (const item of items) {
+          const diagIds = Array.isArray(item?.current_diagnostics)
+            ? item.current_diagnostics.map(String).filter(Boolean)
+            : lockedDiagnostics;
+          const check = validateRepairsAgainstDiagnostics(
+            diagIds,
+            selectedDiagnostics,
+            catDiagnosticos,
+            catReparaciones,
+          );
+          if (!check.ok) {
+            notify.warning(check.message, {
+              description: item?.id ? `OS ${item.id}` : undefined,
+            });
+            return;
+          }
+        }
+      }
+    }
+
     let finalNotes = `[Evaluación Taller - ${activeTab.toUpperCase()}]\n`;
     
     if (activeTab === 'diagnostico') {
@@ -361,15 +1045,24 @@ ${funcNotes || 'Ninguno evaluado'}
 
 `;
     } else if (activeTab === 'qc') {
+      const repairCorrectionChanged =
+        selectedDiagnostics.length > 0 &&
+        (lockedRepairs.length === 0 ||
+          selectedDiagnostics.length !== lockedRepairs.length ||
+          selectedDiagnostics.some((id, idx) => String(id) !== String(lockedRepairs[idx])));
       finalNotes += `Controles de Calidad:
 - Cambio de Etiqueta: ${qcEtiqueta || 'No evaluado'}
 - Sello de Seguridad: ${qcSello || 'No evaluado'}
 - Check List Funcional: ${qcChecklist || 'No evaluado'}
 - Datos Legibles: ${qcLegible || 'No evaluado'}
-
+${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostics.length} ítem(s)\n` : ''}
 `;
     } else if (activeTab === 'reacondicionado') {
       finalNotes += `Pruebas de Reacondicionado Realizadas:\n${reacondTests.length > 0 ? reacondTests.map(t => `- ${t}`).join('\n') : 'Ninguna'}\n\n`;
+    }
+
+    if (diagnosticResult === 'l3' && diagnosticNotes.trim()) {
+      finalNotes += `Motivo L3: ${diagnosticNotes.trim()}\n\n`;
     }
     
     finalNotes += `Notas adicionales: ${diagnosticNotes || 'Sin notas adicionales'}`;
@@ -378,33 +1071,116 @@ ${funcNotes || 'Ninguno evaluado'}
       : activeTab === 'reparacion' ? 'REPARACIÓN COMPLETADA'
       : activeTab === 'qc' ? 'CONTROL DE CALIDAD COMPLETADO'
       : activeTab === 'reacondicionado' ? 'REACONDICIONADO COMPLETADO'
+      : activeTab === 'l3' ? 'REPARACIÓN L3 COMPLETADA'
       : 'OPERACIÓN COMPLETADA';
-    
+
+    const seriesIds = collectSeriesIdsFromSelection(selectedForOperation);
+    const equipmentCount = Array.isArray(selectedForOperation)
+      ? selectedForOperation.length
+      : 1;
+    const check = validateWorkshopOperateSelection(equipmentCount, seriesIds.length);
+    if (!check.ok) {
+      notify.warning(check.message);
+      return;
+    }
+
+    if (!operateSubmitLock.tryAcquire()) {
+      return;
+    }
+
     try {
-      if (Array.isArray(selectedForOperation)) {
-        // Massive
-        for (const item of selectedForOperation) {
-          if (item.all_dbIds) {
-            for (const realId of item.all_dbIds) {
-              await saveDiagnostic(realId, diagnosticResult, finalNotes, selectedDiagnostics, actionName);
-            }
-          } else {
-            await saveDiagnostic(item.dbId, diagnosticResult, finalNotes, selectedDiagnostics, actionName);
+      if (activeTab === 'reacondicionado' && diagnosticResult === 'reparacion') {
+        const confirmed = await confirmDialog({
+          title: 'Enviar a reparación',
+          message:
+            '¿Está seguro que desea enviar el equipo a Requiere Reparación (L1/L2)?',
+          confirmText: 'Enviar',
+        });
+        if (!confirmed) return;
+      }
+
+      if (
+        activeTab !== 'po' &&
+        activeTab !== 'despacho' &&
+        !selectionMatchesWorkshopTab(workshopTab, selectedForOperation)
+      ) {
+        const sample = Array.isArray(selectedForOperation)
+          ? selectedForOperation[0]
+          : selectedForOperation;
+        const currentStatus = String(sample?.current_status || '');
+        notify.warning(
+          formatWorkshopActionStageMismatchMessage({
+            currentStatus: currentStatus || 'desconocido',
+            expectedStatus:
+              workshopTab === 'diagnostico'
+                ? 'in_workshop'
+                : workshopTab === 'reparacion'
+                  ? 'in_qc'
+                  : workshopTab === 'reacondicionado'
+                    ? 'ready_to_dispatch'
+                    : workshopTab === 'qc'
+                      ? 'in_validation'
+                      : workshopTab === 'l3'
+                        ? 'in_control_warehouse'
+                        : 'in_workshop',
+          }),
+          {
+            description: currentStatus
+              ? `Estado actual: ${workshopStageLabelForStatus(currentStatus)}`
+              : undefined,
           }
-        }
-      } else {
-        // Single
-        if (selectedForOperation.all_dbIds) {
-          for (const realId of selectedForOperation.all_dbIds) {
-            await saveDiagnostic(realId, diagnosticResult, finalNotes, selectedDiagnostics, actionName);
-          }
-        } else {
-          await saveDiagnostic(selectedForOperation.dbId, diagnosticResult, finalNotes, selectedDiagnostics, actionName);
+        );
+        setSelectedForOperation(null);
+        setSelectedRows([]);
+        setOperateAttemptKeys(null);
+        void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+        void fetchTasks();
+        return;
+      }
+
+      if (activeTab !== 'diagnostico') {
+        const prereq = await validateWorkshopPrerequisitesViaApi(seriesIds, actionName);
+        if (!prereq.ok) {
+          notify.warning(prereq.message);
+          return;
         }
       }
-      
-      alert("Diagnóstico guardado exitosamente.");
+
+      setOperateProgress({
+        processedSeries: 0,
+        totalSeries: seriesIds.length,
+        equipmentCount,
+      });
+
+      const attemptKeys = resolveOperateAttemptKeys(seriesIds.length, operateAttemptKeys);
+      setOperateAttemptKeys(attemptKeys);
+
+      const movement = await operateWorkshopInBatches(
+        {
+          seriesIds,
+          equipmentCount,
+          result: diagnosticResult,
+          notes: finalNotes,
+          selectedDiagnostics,
+          actionName,
+          idempotencyKeys: attemptKeys,
+        },
+        (p) =>
+          setOperateProgress({
+            processedSeries: p.processedSeries,
+            totalSeries: Math.max(p.totalSeries, p.processedSeries),
+            equipmentCount: p.equipmentCount,
+          })
+      );
+
+      notify.success(
+        Array.isArray(selectedForOperation)
+          ? `${equipmentCount} equipo${equipmentCount !== 1 ? 's' : ''} trasladados (${movement.processed} series).`
+          : `Equipo trasladado completo (${movement.processed} serie${movement.processed !== 1 ? 's' : ''}).`
+      );
+      setOperateAttemptKeys(null);
       setSelectedForOperation(null);
+      setSelectedRows([]);
       setDiagnosticResult(null);
       setDiagnosticNotes('');
       setFunctionalChecks({});
@@ -416,100 +1192,457 @@ ${funcNotes || 'Ninguno evaluado'}
       setQcChecklist(null);
       setQcLegible(null);
       setReacondTests([]);
-      fetchTasks();
-    } catch (error: any) {
-      alert(`Error: ${error.message || 'Error guardando diagnóstico'}`);
+      setOperateProgress(null);
+      void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+      void fetchTasks();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Error en operación de Taller';
+      notify.error('Error guardando operación', { description: message });
+      if (isWorkshopStageMismatchErrorMessage(message)) {
+        setSelectedForOperation(null);
+        setSelectedRows([]);
+        setOperateAttemptKeys(null);
+        void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+        void fetchTasks();
+      }
+    } finally {
+      operateSubmitLock.release();
+      setOperateProgress(null);
     }
-    
-    setLoading(false);
   };
 
   const handleReturnToStage = async () => {
     const item = returnModalOpen.item;
     if (!item || !returnTargetStage) return;
 
-    setLoading(true);
     try {
-      const { updateSeriesStatus } = await import('@/lib/database/workshop');
-      const { logAudit } = await import('@/lib/database/audit');
+      const seriesIds = item.all_dbIds?.length ? item.all_dbIds : [item.dbId];
+      await returnWorkshopInBatches(seriesIds, {
+        targetStatus: returnTargetStage,
+        reason:
+          activeTab === 'scraps'
+            ? 'Regreso desde cola SCRAPS'
+            : 'Movido manualmente desde Taller',
+        clearBoxId: activeTab === 'scraps',
+      });
       const stageLabels: Record<string, string> = {
-        'in_workshop': 'DIAGNÓSTICO',
-        'in_repair': 'REPARACIÓN',
-        'in_refurbish': 'REACONDICIONADO',
-        'in_l3': 'L3',
-        'scrap': 'SCRAPS'
+        in_workshop: 'DIAGNÓSTICO',
+        in_qc: 'REPARACIÓN',
+        in_refurbish: 'REACONDICIONADO',
+        in_l3: 'L3',
+        scrap: 'SCRAPS',
+        irreparable: 'SCRAPS',
       };
       const label = stageLabels[returnTargetStage] || 'OTRA ETAPA';
-      
-      if (item.all_dbIds) {
-        for (const realId of item.all_dbIds) {
-          await updateSeriesStatus(realId, returnTargetStage);
-          await logAudit('series', realId, `TRASLADO A ${label}`, { reason: 'Movido manualmente desde Taller', status: returnTargetStage });
-        }
-      } else {
-        await updateSeriesStatus(item.dbId, returnTargetStage);
-        await logAudit('series', item.dbId, `TRASLADO A ${label}`, { reason: 'Movido manualmente desde Taller', status: returnTargetStage });
-      }
-      alert(`Equipo movido a ${label}`);
-      setReturnModalOpen({isOpen: false, item: null});
-      fetchTasks();
-    } catch (error) {
+      notify.success(`Equipo movido a ${label}`);
+      setReturnModalOpen({ isOpen: false, item: null });
+      await queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+      await fetchTasks();
+    } catch (error: unknown) {
       console.error(error);
-      alert('Error moviendo equipo');
+      notify.error('Error moviendo equipo', {
+        description: error instanceof Error ? error.message : undefined,
+      });
     }
-    setLoading(false);
   };
 
-  const tabs = [
+  const handleSaveScrapComment = async (comment: string) => {
+    const item = commentModalOpen.item;
+    if (!item) return;
+    setCommentSaving(true);
+    try {
+      const seriesIds = item.all_dbIds?.length ? item.all_dbIds : [item.dbId];
+      await addWorkshopCommentViaApi({
+        seriesIds,
+        comment,
+        tab: activeTab,
+      });
+      notify.success('Comentario guardado', {
+        description: `OS ${item.os || item.id || ''} — visible en historial`,
+      });
+      setCommentModalOpen({ isOpen: false, item: null });
+    } catch (error: unknown) {
+      notify.error('No se pudo guardar el comentario', {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setCommentSaving(false);
+    }
+  };
+
+  const allTabs = [
+    ...(useProductionOrderHex
+      ? [{ id: 'po', label: 'PO Taller', icon: ClipboardList, color: 'text-cyan-600', bg: 'bg-cyan-50' }]
+      : []),
     { id: 'diagnostico', label: 'Diagnóstico', icon: Stethoscope, color: 'text-amber-500', bg: 'bg-amber-50' },
     { id: 'reparacion', label: 'Reparación', icon: Wrench, color: 'text-blue-500', bg: 'bg-blue-50' },
+    { id: 'esperando_partes', label: 'Esperando Partes', icon: Hourglass, color: 'text-sky-600', bg: 'bg-sky-50' },
     { id: 'reacondicionado', label: 'Reacondicionado', icon: RefreshCw, color: 'text-emerald-500', bg: 'bg-emerald-50' },
     { id: 'qc', label: 'Control de Calidad', icon: CheckSquare, color: 'text-purple-500', bg: 'bg-purple-50' },
     { id: 'l3', label: 'L3 (Avanzado)', icon: Zap, color: 'text-orange-500', bg: 'bg-orange-50' },
     { id: 'scraps', label: 'SCRAPS', icon: Trash2, color: 'text-rose-500', bg: 'bg-rose-50' },
-    { id: 'listo', label: 'Equipo Listo', icon: CheckCircle2, color: 'text-teal-500', bg: 'bg-teal-50' },
-    { id: 'despacho', label: 'Despacho Taller', icon: Send, color: 'text-indigo-500', bg: 'bg-indigo-50' },
+    // Equipo Listo no es pestaña: solo destino "Aceptado → Listo" en Control de Calidad.
+    { id: 'despacho', label: 'Retornar a Bodega', icon: Send, color: 'text-indigo-500', bg: 'bg-indigo-50' },
   ];
 
-  const filteredTasks = tasks.filter(t => {
-    let matchesTab = false;
-    if (activeTab === 'diagnostico') matchesTab = t.etapa === 'PARA DIAGNOSTICAR';
-    else if (activeTab === 'reparacion') matchesTab = t.etapa === 'REPARACION';
-    else if (activeTab === 'reacondicionado') matchesTab = t.etapa === 'REACONDICIONADO';
-    else if (activeTab === 'qc') matchesTab = t.etapa === 'CONTROL DE CALIDAD';
-    else if (activeTab === 'l3') matchesTab = t.etapa === 'L3';
-    else if (activeTab === 'scraps') matchesTab = t.etapa === 'SCRAPS';
-    else if (activeTab === 'listo') matchesTab = t.etapa === 'EQUIPO LISTO';
-    
-    if (!matchesTab) return false;
-    
-    if (searchTerm) {
-      const searchTokens = searchTerm.toUpperCase().split(/[\s,]+/).filter(Boolean);
-      if (searchTokens.length > 0) {
-        const itemSN = (t.sn || '').toUpperCase();
-        return searchTokens.some(token => itemSN.includes(token));
+  const tabs = allTabs.filter((tab) =>
+    tab.id === 'po'
+      ? can('Taller', 'view')
+      : canAccessWorkshopTab(snapshot, tab.id as WorkshopPermissionTab, 'view'),
+  );
+  const allowedTabIds = tabs.map((tab) => tab.id).join('|');
+
+  useEffect(() => {
+    const allowed = allowedTabIds.split('|').filter(Boolean) as TabType[];
+    if (allowed.includes(activeTab)) return;
+    const firstAllowedTab = allowed[0];
+    if (firstAllowedTab) startTransition(() => setActiveTab(firstAllowedTab));
+  }, [activeTab, allowedTabIds]);
+
+  // Cola por pestaña; búsqueda server-side cuando hay serie/OS en el buscador.
+  const tabTasks = hasServerSearch ? searchTabRows : allTabRows;
+
+  const filterOptionsByCol = useMemo(() => {
+    const cols = workshopQueueFilterColumnsForTab(activeTab as WorkshopQueueTabId);
+    const searchPool = hasServerSearch
+      ? tabTasks
+      : tabTasks.filter((row) => rowMatchesSearch(row, debouncedSearchTerm));
+    const map = {} as Record<WorkshopQueueFilterCol, string[]>;
+    for (const col of cols) {
+      const pool = searchPool.filter((row) =>
+        matchesWorkshopQueueExcelFilters(row, excelFilters, filterHelpers, col),
+      );
+      map[col] = workshopQueueUniqueValues(pool, col, filterHelpers);
+    }
+    return map;
+  }, [tabTasks, debouncedSearchTerm, excelFilters, filterHelpers, activeTab, hasServerSearch, rowMatchesSearch]);
+
+  const techFilterOptions = useMemo(() => {
+    const byKey = new Map<string, string>();
+    for (const t of tabTasks) {
+      const name = normalizeCatalogLabel(t.tecnologia);
+      const key = catalogLabelKey(name);
+      if (!key || key === 'EQUIPO') continue;
+      if (!byKey.has(key)) byKey.set(key, name);
+    }
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [tabTasks]);
+
+  const modelFilterOptions = useMemo(() => {
+    const techKey = catalogLabelKey(techFilter);
+    const byKey = new Map<string, string>();
+    for (const t of tabTasks) {
+      if (techKey && catalogLabelKey(t.tecnologia) !== techKey) continue;
+      const name = normalizeCatalogLabel(t.modelo);
+      const key = catalogLabelKey(name);
+      if (!key || key === 'S/N' || key === 'DESCONOCIDA') continue;
+      if (!byKey.has(key)) byKey.set(key, name);
+    }
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [tabTasks, techFilter]);
+
+  const filteredTasks = useMemo(() => {
+    const techKey = catalogLabelKey(techFilter);
+    const modelKey = catalogLabelKey(modelFilter);
+    let list = tabTasks.filter((row) => {
+      if (!hasServerSearch && !rowMatchesSearch(row, debouncedSearchTerm)) return false;
+      if (techKey && catalogLabelKey(row.tecnologia) !== techKey) return false;
+      if (modelKey && catalogLabelKey(row.modelo) !== modelKey) return false;
+      return matchesWorkshopQueueExcelFilters(row, excelFilters, filterHelpers);
+    });
+
+    if (sortCol && sortDir) {
+      list = [...list].sort((a, b) => {
+        const av = workshopQueueCellValue(a, sortCol, filterHelpers);
+        const bv = workshopQueueCellValue(b, sortCol, filterHelpers);
+        const cmp = av.localeCompare(bv, 'es', { sensitivity: 'base', numeric: true });
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+    }
+
+    return list;
+  }, [
+    tabTasks,
+    debouncedSearchTerm,
+    hasServerSearch,
+    techFilter,
+    modelFilter,
+    excelFilters,
+    filterHelpers,
+    sortCol,
+    sortDir,
+    rowMatchesSearch,
+  ]);
+
+  useEffect(() => {
+    const parsed = debouncedSearchTerm.trim()
+      ? parseWorkshopSearchTokens(debouncedSearchTerm)
+      : null;
+    if (parsed?.truncated) {
+      notify.warning(
+        `Solo se buscan las primeras ${BATCH_LIMITS.WORKSHOP_SEARCH_MAX_SERIALS} series`,
+        { description: `Pegaste ${parsed.total}; el resto se omite.` },
+      );
+    }
+  }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    const parsed = debouncedSearchTerm.trim()
+      ? parseWorkshopSearchTokens(debouncedSearchTerm)
+      : null;
+    const singleToken =
+      parsed && parsed.tokens.length === 1 ? parsed.tokens[0] : null;
+    if (!singleToken || filteredTasks.length > 0 || activeTab === 'po' || activeTab === 'despacho') {
+      if (!singleToken) setLocateHint(null);
+      return;
+    }
+    if (hasServerSearch && workshopSearchQuery.isLoading) return;
+
+    const seq = ++locateSeqRef.current;
+    void locateWorkshopEquipmentViaApi(singleToken)
+      .then((loc) => {
+        if (seq !== locateSeqRef.current) return;
+        if (!loc.found) {
+          setLocateHint(null);
+          return;
+        }
+        if (loc.outsideWorkshop) {
+          setLocateHint(loc);
+          return;
+        }
+        if (loc.tab && loc.tab !== (activeTab as WorkshopTabId)) {
+          setLocateHint(loc);
+          return;
+        }
+        if (hasServerSearch && loc.tab === (activeTab as WorkshopTabId)) {
+          setLocateHint({
+            ...loc,
+            message:
+              'está en esta etapa pero no coincide con los filtros activos. Limpie tecnología, modelo o filtros Excel.',
+          });
+          return;
+        }
+        setLocateHint(null);
+      })
+      .catch(() => {
+        if (seq === locateSeqRef.current) setLocateHint(null);
+      });
+  }, [
+    debouncedSearchTerm,
+    filteredTasks.length,
+    activeTab,
+    hasServerSearch,
+    workshopSearchQuery.isLoading,
+  ]);
+
+  // Cascada: limpiar filtros inválidos al cambiar pestaña / tech.
+  useEffect(() => {
+    if (techFilter && !techFilterOptions.some((n) => catalogLabelKey(n) === catalogLabelKey(techFilter))) {
+      setTechFilter('');
+    }
+  }, [techFilter, techFilterOptions]);
+
+  useEffect(() => {
+    if (modelFilter && !modelFilterOptions.some((n) => catalogLabelKey(n) === catalogLabelKey(modelFilter))) {
+      setModelFilter('');
+    }
+  }, [modelFilter, modelFilterOptions]);
+
+  const scrapsTotalOs = scrapsServerPaging
+    ? (workshopPagedQuery.data?.totalOs ??
+      (typeof tabCounts.scraps === 'number' ? tabCounts.scraps : null))
+    : null;
+  const queueTotalCount =
+    scrapsServerPaging && scrapsTotalOs != null ? scrapsTotalOs : filteredTasks.length;
+  const queueTotalPages = Math.max(1, Math.ceil(queueTotalCount / WORKSHOP_QUEUE_PAGE_SIZE));
+  const safeQueuePage = Math.min(Math.max(1, tasksPage), queueTotalPages);
+  const queueStartItem =
+    queueTotalCount === 0 ? 0 : (safeQueuePage - 1) * WORKSHOP_QUEUE_PAGE_SIZE + 1;
+  const queueEndItem =
+    queueTotalCount === 0
+      ? 0
+      : Math.min(safeQueuePage * WORKSHOP_QUEUE_PAGE_SIZE, queueTotalCount);
+
+  useEffect(() => {
+    if (tasksPage > queueTotalPages) {
+      startTransition(() => setTasksPage(queueTotalPages));
+    }
+  }, [tasksPage, queueTotalPages]);
+
+  const pageItems = useMemo(() => {
+    if (scrapsServerPaging) return filteredTasks;
+    const start = (safeQueuePage - 1) * WORKSHOP_QUEUE_PAGE_SIZE;
+    return filteredTasks.slice(start, start + WORKSHOP_QUEUE_PAGE_SIZE);
+  }, [filteredTasks, safeQueuePage, scrapsServerPaging]);
+
+  const handleQueuePageChange: React.Dispatch<React.SetStateAction<number>> = (next) => {
+    const resolved = typeof next === 'function' ? next(safeQueuePage) : next;
+    const clamped = Math.min(Math.max(1, resolved), queueTotalPages);
+    startTransition(() => setTasksPage(clamped));
+  };
+
+  const openMassOperation = () => {
+    const selectedItems = filteredTasks.filter((t) => selectedRows.includes(t.dbId));
+    void openOperationForSelection(selectedItems);
+  };
+
+  const qcSelectedItems = useMemo(() => {
+    if (activeTab !== 'qc' || selectedRows.length === 0) return [];
+    return filteredTasks.filter((t) => selectedRows.includes(t.dbId));
+  }, [activeTab, filteredTasks, selectedRows]);
+
+  const qcLotePrintableItems = useMemo(
+    () => qcSelectedItems.filter((row) => canPrintClaroQcLoteFromQueueRow(row)),
+    [qcSelectedItems],
+  );
+
+  const qcLotePrintBlockReason = useMemo(() => {
+    if (activeTab !== 'qc' || qcSelectedItems.length !== 1) return null;
+    const row = qcSelectedItems[0];
+    const input = claroQcLoteInputFromQueueRow(row);
+    return explainClaroLotePrintBlock({
+      treatment: resolveClaroLoteTreatment(input),
+      serial: resolveSapBarcodeSerial(input),
+    });
+  }, [activeTab, qcSelectedItems]);
+
+  const qcTscPrintBlockReason = useMemo(() => {
+    if (activeTab !== 'qc' || qcSelectedItems.length === 0) return null;
+    if (qcTscLabelKind === 'lote_manual') {
+      return explainManualLoteInvalid(qcManualLote);
+    }
+    if (qcLotePrintableItems.length === 0) {
+      return (
+        qcLotePrintBlockReason ||
+        'Ningún equipo de la selección tiene RP/RC y serie para la etiqueta de equipo.'
+      );
+    }
+    return null;
+  }, [
+    activeTab,
+    qcLotePrintBlockReason,
+    qcLotePrintableItems.length,
+    qcManualLote,
+    qcSelectedItems.length,
+    qcTscLabelKind,
+  ]);
+
+  const qcTscCanPrint = useMemo(() => {
+    if (activeTab !== 'qc' || qcSelectedItems.length === 0) return false;
+    if (qcTscLabelKind === 'lote_manual') return isValidManualLoteCode(qcManualLote);
+    return qcLotePrintableItems.length > 0;
+  }, [
+    activeTab,
+    qcLotePrintableItems.length,
+    qcManualLote,
+    qcSelectedItems.length,
+    qcTscLabelKind,
+  ]);
+
+  const qcTscPrintCount = useMemo(() => {
+    if (qcTscLabelKind === 'lote_manual') return qcSelectedItems.length;
+    return qcLotePrintableItems.length;
+  }, [qcLotePrintableItems.length, qcSelectedItems.length, qcTscLabelKind]);
+
+  const handleQcTscPrint = useCallback(async () => {
+    if (!qcTscCanPrint) {
+      notify.warning('No se puede imprimir', {
+        description: qcTscPrintBlockReason || 'Revise la selección y los datos de la etiqueta.',
+      });
+      return;
+    }
+
+    if (qcTscLabelKind === 'lote_manual') {
+      const printed = await printClaroManualBatchLabels(qcManualLote, qcSelectedItems.length, {
+        onInvalid: (msg) =>
+          notify.warning('Lote inválido', { description: msg }),
+        onBarcodeError: () => notify.error('No se pudo generar el código de barras.'),
+      });
+      if (printed > 0) {
+        notify.success(
+          printed === 1
+            ? 'Etiqueta ST-CLARO enviada a impresión'
+            : `${printed} etiquetas ST-CLARO enviadas a impresión`,
+        );
+      }
+      return;
+    }
+
+    let printed = 0;
+    for (const row of qcLotePrintableItems) {
+      const input = claroQcLoteInputFromQueueRow(row);
+      await printClaroQcLoteLabel(input, {
+        onEmpty: () =>
+          notify.warning(`Sin serie (${row.id || row.sn || 'equipo'})`, {
+            description: 'Omitido en el lote de impresión.',
+          }),
+        onMissingTreatment: () =>
+          notify.warning(`Sin RP/RC (${row.id || row.sn || 'equipo'})`, {
+            description: 'Omitido en el lote de impresión.',
+          }),
+        onMissingSapSerial: () => undefined,
+        onBarcodeError: () => notify.error('No se pudo generar código de barras.'),
+      });
+      printed += 1;
+      if (qcLotePrintableItems.length > 1 && printed < qcLotePrintableItems.length) {
+        await new Promise((r) => setTimeout(r, 400));
       }
     }
-    
-    return true;
-  });
+    if (printed > 0) {
+      notify.success(
+        printed === 1 ? 'Etiqueta de equipo enviada a impresión' : `${printed} etiquetas de equipo enviadas`,
+      );
+    }
+  }, [
+    qcLotePrintableItems,
+    qcManualLote,
+    qcSelectedItems.length,
+    qcTscCanPrint,
+    qcTscLabelKind,
+    qcTscPrintBlockReason,
+  ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / itemsPerPage));
-  const tabCounts = tasks.reduce((acc: Record<string, number>, t: any) => {
-    let key = '';
-    if (t.etapa === 'PARA DIAGNOSTICAR') key = 'diagnostico';
-    else if (t.etapa === 'REPARACION') key = 'reparacion';
-    else if (t.etapa === 'REACONDICIONADO') key = 'reacondicionado';
-    else if (t.etapa === 'CONTROL DE CALIDAD') key = 'qc';
-    else if (t.etapa === 'L3') key = 'l3';
-    else if (t.etapa === 'SCRAPS') key = 'scraps';
-    else if (t.etapa === 'EQUIPO LISTO') key = 'listo';
-    
-    if (key) acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
+  const clearExcelFilters = useCallback(() => {
+    setExcelFilters(createEmptyWorkshopQueueExcelFilters(activeTab as WorkshopQueueTabId));
+    setSortCol(null);
+    setSortDir(null);
+    startTransition(() => setTasksPage(1));
+  }, [activeTab]);
 
-  const currentTasks = filteredTasks.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const resetQueueViewFilters = useCallback(() => {
+    setSearchTerm('');
+    setTechFilter('');
+    setModelFilter('');
+    clearExcelFilters();
+    setLocateHint(null);
+    startTransition(() => setTasksPage(1));
+  }, [clearExcelFilters]);
+
+  const queueLoadError = scrapsServerPaging
+    ? workshopPagedQuery.error
+  : workshopDatasetQuery.error;
+
+  const queueHiddenByFilters =
+    !loading &&
+    !hasServerSearch &&
+    tabTasks.length > 0 &&
+    filteredTasks.length === 0;
+
+  const queueEmptyFromSearch =
+    !loading &&
+    hasServerSearch &&
+    !workshopSearchQuery.isLoading &&
+    tabTasks.length === 0;
+
+  const queueEmptyWithTabCount =
+    !loading &&
+    !hasServerSearch &&
+    tabTasks.length === 0 &&
+    !queueLoadError &&
+    (typeof tabCounts[activeTab as keyof typeof tabCounts] === 'number'
+      ? Number(tabCounts[activeTab as keyof typeof tabCounts]) > 0
+      : false);
 
   return (
     <ModulePage
@@ -517,15 +1650,39 @@ ${funcNotes || 'Ninguno evaluado'}
       title="Taller & Operación Técnica"
       subtitle=""
       actions={
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           <Button variant="outline" leftIcon={<Activity className="w-4 h-4" />}>Reporte de Fallas</Button>
           <Button variant="primary" leftIcon={<ClipboardList className="w-4 h-4" />}>Mis Tareas</Button>
         </div>
       }
     >
-      <div className="space-y-8">
-        {/* Navigation Tabs - High Contrast & Premium */}
-        <div className="flex flex-wrap gap-2 p-2 bg-slate-100/50 rounded-3xl border border-slate-100">
+      <div className="space-y-6 sm:space-y-8 min-w-0">
+        
+        {/* NEW CQRS DASHBOARD (Strangler Fig) */}
+        {useNewDashboard && dashboardKpis && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-rise-in">
+            <Card className="rounded-2xl border-2 border-[var(--accent)] bg-[var(--primary)] p-4 text-[var(--primary-foreground)]">
+              <h3 className="text-[10px] font-black tracking-widest uppercase opacity-80">Diagnósticos Pendientes</h3>
+              <p className="mt-2 text-3xl font-black text-[var(--accent)]">{dashboardKpis.diagnosticosPendientes}</p>
+            </Card>
+            <Card className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <h3 className="text-[10px] font-black tracking-widest text-[var(--muted)] uppercase">Diag. En Proceso</h3>
+              <p className="mt-2 text-3xl font-black text-amber-500">{dashboardKpis.diagnosticosEnProceso}</p>
+            </Card>
+            <Card className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <h3 className="text-[10px] font-black tracking-widest text-[var(--muted)] uppercase">Reparaciones en Espera</h3>
+              <p className="mt-2 text-3xl font-black text-blue-500">{dashboardKpis.reparacionesEnEspera}</p>
+            </Card>
+            <Card className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <h3 className="text-[10px] font-black tracking-widest text-[var(--muted)] uppercase">Reparaciones Activas</h3>
+              <p className="mt-2 text-3xl font-black text-emerald-500">{dashboardKpis.reparacionesActivas}</p>
+            </Card>
+          </div>
+        )}
+
+        {/* Navigation Tabs - scroll horizontal en pantallas medianas */}
+        <div className="custom-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
+          <div className="flex w-full min-w-0 flex-wrap gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-hover)] p-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -533,1516 +1690,779 @@ ${funcNotes || 'Ninguno evaluado'}
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center gap-3 px-6 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${
-                  isActive 
-                  ? 'bg-[#181c3a] text-white shadow-xl scale-105' 
-                  : 'text-slate-400 hover:bg-white hover:text-slate-600'
+                className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-3 text-[9px] font-black tracking-widest uppercase transition-all sm:gap-3 sm:px-4 sm:text-[10px] lg:px-5 sm:py-3.5 ${
+                  isActive
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md'
+                    : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--heading)]'
                 }`}
               >
-                <Icon size={16} className={isActive ? 'text-[#2ec4f1]' : tab.color} />
-                <span className="flex items-center gap-2">
+                <Icon size={16} className={isActive ? 'text-[var(--accent)]' : tab.color} />
+                <span className="flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
                   {tab.label}
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${
-                    isActive ? 'bg-[#2ec4f1]/20 text-[#2ec4f1]' : 'bg-slate-200 text-slate-500'
-                  }`}>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[8px] font-black sm:px-2 sm:text-[9px] ${
+                      isActive
+                        ? 'bg-[var(--accent)]/20 text-[var(--accent)]'
+                        : 'bg-[var(--border)] text-[var(--muted)]'
+                    }`}
+                  >
                     {tabCounts[tab.id] || 0}
                   </span>
                 </span>
               </button>
             );
           })}
+          </div>
         </div>
 
         {/* Dynamic Content Area */}
         <div className="animate-rise-in">
-          {activeTab !== 'despacho' && (() => {
-            const currentTab = tabs.find(t => t.id === activeTab) || tabs[0];
+          {activeTab === 'po' && useProductionOrderHex ? (
+            <ProductionOrderPanel />
+          ) : activeTab !== 'despacho' && activeTab !== 'po' && (() => {
+            const currentTab = resolveWorkshopTab(tabs, activeTab);
+            if (!currentTab) return null;
             const TabIcon = currentTab.icon;
-            
+
+            const tallerColumns = buildWorkshopQueueColumns({
+              activeTab,
+              seriesSlots: WORKSHOP_SERIES_SLOTS,
+              hideTechCol,
+              tasks: pageItems,
+              selectedRows,
+              setSelectedRows,
+              seriesAt,
+              ingressLabel,
+              onShowItemDetail: setShowItemDetail,
+              onOpenOperation: (item) => void openOperationForSelection(item),
+              onRequestPart: (item) => {
+                setRequestPartTarget(item);
+                setShowRequestPart(true);
+              },
+              onReturnStage: (item) => {
+                setReturnModalOpen({ isOpen: true, item });
+                setReturnTargetStage(
+                  activeTab === 'qc'
+                    ? 'in_qc'
+                    : activeTab === 'reparacion'
+                      ? 'in_workshop'
+                      : activeTab === 'reacondicionado'
+                        ? 'in_qc'
+                        : activeTab === 'l3'
+                          ? 'in_qc'
+                          : 'in_workshop',
+                );
+              },
+              onOpenHistory: (item) => setHistoryModalOpen({ isOpen: true, item }),
+              onOpenComment: (item) => setCommentModalOpen({ isOpen: true, item }),
+              headerClassName: TALLER_TABLE_HEADER,
+              headerTextClassName: TALLER_TABLE_HEADER_TEXT,
+              excelFilters,
+              filterOptionsByCol,
+              onColFilterChange: setColFilter,
+              sortCol,
+              sortDir,
+              onColSort: setColSort,
+            });
+
+            const tallerTable = (
+              <DataTable
+                columns={tallerColumns}
+                data={pageItems}
+                getRowId={(item: any) => item.groupId || item.dbId}
+                rowHeight={workshopQueueTableRowHeight(activeTab)}
+                maxBodyHeight={workshopQueueTableMaxBodyHeight(activeTab)}
+                minWidth={workshopQueueTableMinWidth(activeTab)}
+                className={workshopQueueTableClassName(activeTab)}
+                compact
+                alignRows={workshopQueueIsCompactTab(activeTab) ? 'start' : 'center'}
+                headerClassName={TALLER_TABLE_HEADER}
+                headerTextClassName={TALLER_TABLE_HEADER_TEXT}
+                emptyMessage="No hay equipos en cola"
+                rowClassName={(item: any) => {
+                  if (selectedRows.includes(item.dbId)) {
+                    return 'bg-[var(--accent)]/10';
+                  }
+                  if (Number(item.ingress_count) >= 2) {
+                    return 'bg-violet-50/80';
+                  }
+                  return undefined;
+                }}
+              />
+            );
+
             return (
               <div className="space-y-6">
-                <div className="flex justify-between items-center bg-white p-8 rounded-3xl border-2 border-slate-100 shadow-sm">
-                  {/* Left: Search */}
-                  <div className="flex gap-4 items-center">
-                    <div className="relative">
-                      <Search className="absolute left-4 top-5 text-slate-400 w-4 h-4" />
+                {!loading &&
+                (queueEmptyFromSearch ||
+                  queueHiddenByFilters ||
+                  queueEmptyWithTabCount ||
+                  queueLoadError) ? (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm font-bold text-amber-950">
+                      {queueLoadError ? (
+                        <>
+                          No se pudo cargar la cola de esta pestaña.{' '}
+                          {queueLoadError instanceof Error
+                            ? queueLoadError.message
+                            : 'Error de red o sesión.'}
+                        </>
+                      ) : queueEmptyFromSearch ? (
+                        <>
+                          La búsqueda no devolvió equipos en{' '}
+                          <span className="text-purple-800">
+                            {tabs.find((t) => t.id === activeTab)?.label || 'esta etapa'}
+                          </span>
+                          . El contador de la pestaña incluye toda la cola.
+                        </>
+                      ) : queueHiddenByFilters ? (
+                        <>
+                          Hay {tabTasks.length} equipo{tabTasks.length === 1 ? '' : 's'} cargados,
+                          pero los filtros activos ocultan todos. Quite tecnología, modelo o filtros de
+                          columna.
+                        </>
+                      ) : (
+                        <>
+                          El contador muestra equipos en cola, pero no llegaron datos del servidor.
+                          Reintente sincronizar.
+                        </>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      {queueLoadError || queueEmptyWithTabCount ? (
+                        <Button
+                          variant="outline"
+                          className="border-amber-300 font-black text-amber-900"
+                          onClick={() => void refetchWorkshopQueue()}
+                        >
+                          Reintentar carga
+                        </Button>
+                      ) : null}
+                      {queueEmptyFromSearch || queueHiddenByFilters ? (
+                        <Button
+                          variant="primary"
+                          className="bg-amber-600 hover:bg-amber-700 text-white font-black"
+                          onClick={resetQueueViewFilters}
+                        >
+                          Restablecer vista
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+                {locateHint?.found &&
+                  (locateHint.outsideWorkshop ||
+                    locateHint.message ||
+                    (locateHint.tab && locateHint.tabLabel)) && (
+                  <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-6 py-4 sm:flex-row sm:items-center">
+                    <p className="text-sm font-bold text-[var(--heading)]">
+                      {locateHint.outsideWorkshop ? (
+                        <>
+                          {locateHint.osLabel || locateHint.serial}{' '}
+                          <span className="text-amber-600 dark:text-amber-400">
+                            {locateHint.message ||
+                              'está en Bodega Central; no ha sido despachado a Taller.'}
+                          </span>
+                          {locateHint.locationLabel ? (
+                            <span className="mt-1 block text-xs font-semibold text-[var(--muted)]">
+                              Ubicación: {locateHint.locationLabel}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : locateHint.tab === activeTab && locateHint.message ? (
+                        <>
+                          {locateHint.osLabel || locateHint.serial}{' '}
+                          <span className="text-amber-600 dark:text-amber-400">
+                            {locateHint.message}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          {locateHint.osLabel || locateHint.serial} está en{' '}
+                          <span className="text-amber-600 dark:text-amber-400">{locateHint.tabLabel}</span>
+                          {locateHint.tab !== activeTab && (
+                            <>
+                              , no en {tabs.find((t) => t.id === activeTab)?.label || 'esta pestaña'}.
+                              {' '}La cola de Taller es compartida — todos los operadores ven los mismos equipos.
+                            </>
+                          )}
+                        </>
+                      )}
+                    </p>
+                    {!locateHint.outsideWorkshop && locateHint.tab && locateHint.tab !== activeTab && (
+                      <Button
+                        variant="outline"
+                        className="border-amber-300 text-amber-800 font-black uppercase text-[10px] shrink-0"
+                        onClick={() => setActiveTab(locateHint.tab as TabType)}
+                      >
+                        Ir a {locateHint.tabLabel}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <div className="flex min-w-0 flex-col gap-3 border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+                  {/* Búsqueda + filtros tecnología → modelo */}
+                  <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-stretch xl:max-w-3xl xl:flex-1">
+                    <div className="relative min-w-0 flex-1">
+                      <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[var(--muted)]" />
                       <textarea
-                        placeholder="BUSCAR (ACEPTA VARIAS SERIES)..."
+                        placeholder={`Buscar serie u OS… (pegar hasta ${BATCH_LIMITS.WORKSHOP_SEARCH_MAX_SERIALS} series)`}
                         value={searchTerm}
                         onChange={(e) => {
                           setSearchTerm(e.target.value);
-                          setCurrentPage(1);
                         }}
                         rows={2}
-                        className="pl-12 pr-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-[10px] font-black uppercase outline-none focus:border-amber-400 w-64 min-w-[300px] transition-all resize-y custom-scrollbar"
+                        className="custom-scrollbar w-full min-w-0 resize-y rounded-md border border-[var(--border)] bg-[var(--surface)] py-2.5 pr-3 pl-10 text-xs font-medium text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
                       />
+                    </div>
+                    <div className="relative w-full shrink-0 sm:w-40">
+                      <Filter className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                      <select
+                        value={techFilter}
+                        onChange={(e) => {
+                          setTechFilter(e.target.value);
+                          setModelFilter('');
+                        }}
+                        aria-label="Filtrar por tecnología"
+                        className="h-full min-h-[42px] w-full appearance-none rounded-md border border-[var(--border)] bg-[var(--surface)] py-2 pr-8 pl-8 text-xs font-bold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--accent)]"
+                      >
+                        <option value="">Toda tecnología</option>
+                        {techFilterOptions.map((name) => (
+                          <option key={catalogLabelKey(name)} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      {techFilter ? (
+                        <button
+                          type="button"
+                          title="Quitar filtro de tecnología"
+                          onClick={() => {
+                            setTechFilter('');
+                            setModelFilter('');
+                          }}
+                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[var(--muted)] hover:text-[var(--heading)]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="relative w-full shrink-0 sm:w-44">
+                      <Filter className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                      <select
+                        value={modelFilter}
+                        onChange={(e) => setModelFilter(e.target.value)}
+                        aria-label="Filtrar por modelo"
+                        disabled={Boolean(techFilter) && modelFilterOptions.length === 0}
+                        className="h-full min-h-[42px] w-full appearance-none rounded-md border border-[var(--border)] bg-[var(--surface)] py-2 pr-8 pl-8 text-xs font-bold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--accent)] disabled:opacity-60"
+                      >
+                        <option value="">
+                          {techFilter ? 'Modelos de la tech' : 'Todos los modelos'}
+                        </option>
+                        {modelFilterOptions.map((name) => (
+                          <option key={catalogLabelKey(name)} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      {modelFilter ? (
+                        <button
+                          type="button"
+                          title="Quitar filtro de modelo"
+                          onClick={() => setModelFilter('')}
+                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[var(--muted)] hover:text-[var(--heading)]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
 
-                  {/* Right: Actions */}
-                  <div className="flex gap-3 items-center">
-                    {/* SCRAPS-specific: Create Dispatch Box button (always visible in SCRAPS) */}
-                    {activeTab === 'scraps' && (
+                  {/* Acciones — envuelven en varias filas si no caben */}
+                  <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 sm:gap-3 xl:w-auto xl:justify-end">
+                    {hasActiveExcelFilters ? (
                       <Button
-                        variant="primary"
-                        className="bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/20 font-black"
-                        leftIcon={<Package className="w-4 h-4" />}
-                        onClick={() => {
-                          setScrapDispatchModal({ isOpen: true, item: null });
-                          setScrapGuideNumber('');
-                          setScrapNotes('');
-                        }}
+                        variant="outline"
+                        className="border-[var(--border)] text-[10px] font-black tracking-widest text-[var(--foreground)] uppercase"
+                        leftIcon={<X className="w-4 h-4" />}
+                        onClick={clearExcelFilters}
                       >
-                        Crear Caja de Despacho SCRAP
+                        Limpiar filtros columnas
                       </Button>
-                    )}
+                    ) : null}
+                    <Button
+                      variant="outline"
+                      className="border-[var(--border)] text-[10px] font-black tracking-widest text-[var(--foreground)] uppercase"
+                      leftIcon={exportingReport ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                      disabled={exportingReport}
+                      onClick={() => void handleExportTabReport()}
+                    >
+                      {exportingReport ? 'Exportando…' : 'Exportar Reporte'}
+                    </Button>
 
-                    {selectedRows.length > 0 ? (
-                      <div className="flex gap-2 animate-rise-in">
-                        {activeTab !== 'scraps' && (
-                          <>
-                            <Button 
-                              variant="primary" 
-                              className="bg-[#181c3a] hover:bg-slate-800 text-white shadow-lg" 
-                              leftIcon={<Plus className="w-4 h-4" />}
-                              onClick={() => {
-                                setTasks(tasks.map(t => selectedRows.includes(t.dbId) ? { ...t, responsable: 'ASIGNADO' } : t));
-                                setSelectedRows([]);
-                              }}
-                            >
-                              Asignar a Mí ({selectedRows.length})
-                            </Button>
-                            <Button 
-                              variant="primary" 
-                              className="bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/20" 
-                              leftIcon={<Activity className="w-4 h-4" />}
-                              onClick={() => setSelectedForOperation(tasks.filter(t => selectedRows.includes(t.dbId)))}
-                            >
-                              {activeTab === 'diagnostico' ? 'Diagnóstico Masivo' : 'Operar Selección'}
-                            </Button>
-                          </>
-                        )}
-                        {activeTab === 'scraps' && (
+                    {activeTab === 'scraps' ? (
+                      <div className="flex flex-wrap gap-2 w-full xl:w-auto">
+                        <Button
+                          variant="primary"
+                          className="bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-500/20 font-black"
+                          leftIcon={<Package className="w-4 h-4" />}
+                          onClick={() => {
+                            setScrapScannedItems([]);
+                            setScrapScanError('');
+                            setScrapBoxStep('crear_caja');
+                            setScrapBoxMarca('');
+                            setScrapBoxModelo('');
+                            setScrapBoxTecnologia('');
+                            setScrapBoxCantidad('');
+                            setScrapGuideNumber('');
+                            setScrapNotes('');
+                            setScrapActiveView('pistolero');
+                            setScrapDispatchModal({ isOpen: true, item: null });
+                          }}
+                        >
+                          Crear Caja Bodega SCRAPS
+                        </Button>
+                        {selectedRows.length > 0 && (
                           <Button
-                            variant="primary"
-                            className="bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-500/20 font-black"
+                            variant="outline"
+                            className="border-rose-300 text-rose-700 hover:bg-rose-50 font-black"
                             leftIcon={<Send className="w-4 h-4" />}
                             onClick={() => {
-                              const selectedItems = filteredTasks.filter(t => selectedRows.includes(t.dbId));
+                              const selectedItems = filteredTasks.filter((t) =>
+                                selectedRows.includes(t.dbId)
+                              );
                               const combined = {
-                                id: selectedItems.map(i => i.id).join(', '),
+                                id: selectedItems.map((i) => i.id).join(', '),
                                 sn: selectedItems[0]?.sn,
                                 marca: selectedItems[0]?.marca,
                                 modelo: selectedItems[0]?.modelo,
                                 tecnologia: selectedItems[0]?.tecnologia,
-                                all_sns: selectedItems.flatMap(i => i.all_sns),
-                                all_dbIds: selectedItems.flatMap(i => i.all_dbIds || [i.dbId]),
+                                all_sns: selectedItems.flatMap((i) => i.all_sns),
+                                all_dbIds: selectedItems.flatMap(
+                                  (i) => i.all_dbIds || [i.dbId]
+                                ),
                               };
-                              setScrapDispatchModal({ isOpen: true, item: combined });
+                              setScrapScannedItems([]);
+                              setScrapScanError('');
+                              setScrapBoxStep('crear_caja');
                               setScrapGuideNumber('');
                               setScrapNotes('');
+                              setScrapActiveView('pistolero');
+                              setScrapDispatchModal({ isOpen: true, item: combined });
                             }}
                           >
                             Despachar Selección ({selectedRows.length})
                           </Button>
                         )}
                       </div>
-                    ) : activeTab !== 'scraps' ? (
-                      <Button variant="outline" className="border-slate-200 text-slate-400 hover:bg-slate-50 opacity-50 cursor-not-allowed">
-                        Selecciona equipos para acciones masivas
-                      </Button>
-                    ) : null}
+                    ) : selectedRows.length > 0 ? (
+                      <div className="flex w-full flex-col gap-3 animate-rise-in xl:w-auto">
+                        {activeTab === 'qc' ? (
+                          <ClaroTscPrintControls
+                            labelKind={qcTscLabelKind}
+                            onLabelKindChange={setQcTscLabelKind}
+                            manualLote={qcManualLote}
+                            onManualLoteChange={setQcManualLote}
+                            printCount={qcTscPrintCount}
+                            canPrint={qcTscCanPrint}
+                            blockReason={qcTscPrintBlockReason}
+                            onPrint={() => void handleQcTscPrint()}
+                            selectionCount={qcSelectedItems.length}
+                          />
+                        ) : null}
+                      <div className="flex flex-wrap gap-2">
+                            {(activeTab === 'reparacion' || activeTab === 'l3') &&
+                              selectedRows.length > 1 && (
+                              <Button
+                                variant="outline"
+                                className="border-sky-300 bg-sky-50 text-sky-800 font-black"
+                                leftIcon={<PackagePlus className="w-4 h-4" />}
+                                onClick={() => {
+                                  const selectedItems = filteredTasks.filter((task) =>
+                                    selectedRows.includes(task.dbId)
+                                  );
+                                  setRequestPartTarget(selectedItems);
+                                  setShowRequestPart(true);
+                                }}
+                              >
+                                Solicitar pieza por lote ({selectedRows.length} OS)
+                              </Button>
+                            )}
+                            <Button 
+                              variant="primary" 
+                              className="bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg hover:opacity-90" 
+                              leftIcon={<Plus className="w-4 h-4" />}
+                              onClick={() => {
+                                setResponsableOverrides((prev) => {
+                                  const next = { ...prev };
+                                  for (const id of selectedRows) next[id] = 'ASIGNADO';
+                                  return next;
+                                });
+                                setSelectedRows([]);
+                              }}
+                            >
+                              Asignar a Mí ({selectedRows.length} eq.)
+                            </Button>
+                            <Button 
+                              variant="primary" 
+                              className="bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/20" 
+                              leftIcon={<Activity className="w-4 h-4" />}
+                              onClick={openMassOperation}
+                            >
+                              {activeTab === 'diagnostico' ? 'Diagnóstico Masivo' : 'Operar Selección'}
+                              {' '}
+                              ({formatWorkshopSelectionLabel(filteredTasks.filter((t) => selectedRows.includes(t.dbId)))})
+                            </Button>
+                      </div>
+                      </div>
+                    ) : (
+                      <div className="w-full xl:w-auto xl:text-right">
+                        <Button
+                          variant="outline"
+                          className="w-full cursor-not-allowed whitespace-normal border-[var(--border)] text-center text-[var(--muted)] opacity-50 hover:bg-[var(--surface-hover)] sm:w-auto"
+                        >
+                          Selecciona equipos para acciones masivas
+                        </Button>
+                        <p className="mt-1 text-[9px] font-black text-[var(--muted)]">
+                          Máx. {BATCH_LIMITS.WORKSHOP_OPERATE_MAX_EQUIPMENTS} equipos / {BATCH_LIMITS.WORKSHOP_OPERATE_MAX_SERIES} series
+                        </p>
+                      </div>
+                    )}
 
                   </div>
                 </div>
 
-                <Card padding="none" className="overflow-x-auto custom-scrollbar border-2 border-slate-100 shadow-sm rounded-3xl">
-                  <table className="w-full text-left">
-                    <thead className={`${
-                      activeTab === 'diagnostico' ? 'bg-amber-500 border-b border-amber-600' :
-                      activeTab === 'reparacion' ? 'bg-blue-500 border-b border-blue-600' :
-                      activeTab === 'reacondicionado' ? 'bg-emerald-500 border-b border-emerald-600' :
-                      activeTab === 'qc' ? 'bg-purple-500 border-b border-purple-600' :
-                      activeTab === 'l3' ? 'bg-orange-500 border-b border-orange-600' :
-                      activeTab === 'scraps' ? 'bg-rose-500 border-b border-rose-600' :
-                      activeTab === 'listo' ? 'bg-teal-500 border-b border-teal-600' :
-                      'bg-amber-500 border-b border-amber-600'
-                    }`}>
-                      <tr>
-                        <th className="px-6 py-5 w-12 text-center">
-                          <input 
-                            type="checkbox" 
-                            className="w-4 h-4 rounded text-blue-500 focus:ring-blue-500 border-slate-300"
-                            checked={tasks.length > 0 && selectedRows.length === tasks.length}
-                            onChange={(e) => {
-                              if (e.target.checked) setSelectedRows(tasks.map(t => t.dbId));
-                              else setSelectedRows([]);
-                            }}
-                          />
-                        </th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Orden Servicio</th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Serie</th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Tecnología</th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Modelo</th>
-                        {activeTab === 'diagnostico' && <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Caja</th>}
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Ingreso</th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90">Etapa</th>
-                        <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-white/90 text-right">Acción</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                      {loading && (
-                        <tr>
-                          <td colSpan={10} className="py-20 text-center">
-                            <Loader2 className="w-8 h-8 text-[#2ec4f1] animate-spin mx-auto" />
-                            <p className="text-[10px] font-black text-slate-400 uppercase mt-4 tracking-widest">Sincronizando con Servidor...</p>
-                          </td>
-                        </tr>
-                      )}
-                      {!loading && currentTasks.map((item) => (
-                        <tr key={item.dbId} className={`hover:bg-slate-50/50 transition-colors group ${selectedRows.includes(item.dbId) ? 'bg-blue-50/30' : ''}`}>
-                          <td className="px-6 py-4 text-center">
-                            <input 
-                              type="checkbox" 
-                              className="w-4 h-4 rounded text-blue-500 focus:ring-blue-500 border-slate-300"
-                              checked={selectedRows.includes(item.dbId)}
-                              onChange={(e) => {
-                                if (e.target.checked) setSelectedRows([...selectedRows, item.dbId]);
-                                else setSelectedRows(selectedRows.filter(id => id !== item.dbId));
-                              }}
-                            />
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="text-[10px] font-black text-[#181c3a] bg-slate-100 px-2 py-1 rounded-md">{item.id}</span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <button 
-                              onClick={() => setShowItemDetail(item)}
-                              className="text-[11px] font-mono font-bold text-[#2ec4f1] uppercase hover:underline text-left focus:outline-none"
-                            >
-                              {item.sn}
-                            </button>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase">{item.tecnologia}</span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="text-[11px] font-black text-[#181c3a] uppercase">{item.marca} {item.modelo}</span>
-                          </td>
-                          {activeTab === 'diagnostico' && (
-                            <td className="px-6 py-4">
-                              <span className="text-[11px] font-black text-[#181c3a] uppercase">{item.boxCode}</span>
-                            </td>
-                          )}
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <span className="text-[10px] font-bold text-slate-400">{item.updatedAt}</span>
-                              <span className={`text-[9px] font-black uppercase px-2 py-1 rounded-md ${item.ingress_count > 1 ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-500'}`}>
-                                {item.ingress_count === 1 ? '1er Ingreso' : item.ingress_count === 2 ? '2do Ingreso' : `${item.ingress_count}° Ingreso`}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <Badge variant="purple" className="bg-purple-50 text-purple-600 border-none font-black text-[8px] tracking-tighter">{item.etapa}</Badge>
-                          </td>
-                          <td className="px-6 py-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {activeTab !== 'diagnostico' && activeTab !== 'scraps' && (
-                                <button 
-                                  onClick={() => { setReturnModalOpen({isOpen: true, item}); setReturnTargetStage('in_workshop'); }}
-                                  className="h-9 w-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-200 hover:bg-amber-50 transition-colors"
-                                  title="Mover a otra etapa"
-                                >
-                                  <RotateCcw size={14} />
-                                </button>
-                              )}
-                              <button 
-                                onClick={() => setHistoryModalOpen({isOpen: true, item})}
-                                className="h-9 w-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:text-blue-500 hover:border-blue-200 hover:bg-blue-50 transition-colors"
-                                title="Ver Historial"
-                              >
-                                <History size={14} />
-                              </button>
-                              {activeTab === 'scraps' ? (
-                                <Button 
-                                  variant="primary" 
-                                  className="bg-rose-500 hover:bg-rose-600 text-white rounded-xl shadow-lg shadow-rose-500/20 px-4 h-9 text-[9px] font-black uppercase tracking-widest"
-                                  rightIcon={<Send className="w-3 h-3" />}
-                                  onClick={() => {
-                                    setScrapDispatchModal({isOpen: true, item});
-                                    setScrapGuideNumber('');
-                                    setScrapNotes('');
-                                  }}
-                                >
-                                  DESPACHAR
-                                </Button>
-                              ) : (
-                                <Button 
-                                  variant="primary" 
-                                  className="bg-[#2ec4f1] hover:bg-[#2ec4f1]/80 text-[#181c3a] rounded-xl shadow-lg px-4 h-9 text-[9px] font-black uppercase tracking-widest"
-                                  rightIcon={<ArrowRight className="w-3 h-3" />}
-                                  onClick={() => setSelectedForOperation(item)}
-                                >
-                                  EVALUAR
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div className="p-4 border-t border-slate-50 flex items-center justify-between bg-slate-50/50">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                      MOSTRANDO {currentTasks.length} DE {filteredTasks.length} EQUIPOS EN COLA
-                    </span>
-                    <div className="flex gap-1">
-                      <button 
-                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                        disabled={currentPage === 1}
-                        className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors text-slate-400 disabled:opacity-30"
-                      >
-                        <ChevronLeft size={14} />
-                      </button>
-                      {Array.from({length: totalPages}, (_, i) => i + 1).map((page) => (
-                        <button 
-                          key={page}
-                          onClick={() => setCurrentPage(page)}
-                          className={`h-8 w-8 flex items-center justify-center rounded-lg text-xs font-black transition-all ${
-                            currentPage === page 
-                              ? 'bg-[#181c3a] text-white shadow-md' 
-                              : 'text-slate-500 hover:bg-slate-200'
-                          }`}
-                        >
-                          {page}
-                        </button>
-                      ))}
-                      <button
-                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                        disabled={currentPage === totalPages}
-                        className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors text-slate-400 disabled:opacity-30"
-                      >
-                        <ChevronRight size={14} />
-                      </button>
+                <Card padding="none" className="min-w-0 w-full border border-[var(--border)] bg-[var(--surface)] p-0 shadow-sm">
+                  {operateProgress ? (
+                    <div className="space-y-4 px-8 py-16 text-center">
+                      <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--muted)]" />
+                      <p className="text-xs font-semibold tracking-wide text-[var(--foreground)] uppercase">
+                        Traspasando {operateProgress.equipmentCount} equipo
+                        {operateProgress.equipmentCount !== 1 ? 's' : ''}…{' '}
+                        {operateProgress.processedSeries}/{operateProgress.totalSeries} series
+                      </p>
+                      <div className="mx-auto h-1.5 max-w-md overflow-hidden rounded-full bg-[var(--border)]">
+                        <div
+                          className="h-full bg-[var(--accent)] transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.round((operateProgress.processedSeries / operateProgress.totalSeries) * 100))}%`,
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  ) : loading && tabTasks.length === 0 ? (
+                    <div className="py-20 text-center">
+                      <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--muted)]" />
+                      <p className="mt-4 text-[10px] font-semibold tracking-widest text-[var(--muted)] uppercase">
+                        Sincronizando con servidor…
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      {isRefreshing ? (
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center bg-[var(--surface)]/70 py-2">
+                          <Loader2 className="h-5 w-5 animate-spin text-[var(--muted)]" />
+                        </div>
+                      ) : null}
+                      {workshopQueueUsesTopScroll(activeTab) ? (
+                        <HorizontalScrollArea
+                          className="border-b border-[var(--border)]"
+                          minContentWidth={workshopQueueTableMinWidth(activeTab)}
+                        >
+                          {tallerTable}
+                        </HorizontalScrollArea>
+                      ) : (
+                        tallerTable
+                      )}
+                      <TablePagination
+                        totalCount={queueTotalCount}
+                        page={safeQueuePage}
+                        totalPages={queueTotalPages}
+                        startItem={queueStartItem}
+                        endItem={queueEndItem}
+                        pageSize={WORKSHOP_QUEUE_PAGE_SIZE}
+                        onPageChange={handleQueuePageChange}
+                        itemLabel="equipos (OS)"
+                      />
+                    </div>
+                  )}
                 </Card>
               </div>
             );
           })()}
 
-          {/* ════════════ TAB: DESPACHO TALLER ════════════ */}
-          {activeTab === 'despacho' && (() => {
-            const origenDef = DESP_ORIGENES.find(o => o.id === despOrigen);
-            const destinoDef = DESP_DESTINOS.find(d => d.id === despDestino);
-            const despTasks = origenDef ? tasks.filter(t => t.etapa === origenDef.etapa) : [];
-            const colorMap: Record<string, string> = {
-              amber: 'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400',
-              blue: 'border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-400',
-              emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-400',
-              purple: 'border-purple-200 bg-purple-50 text-purple-700 hover:border-purple-400',
-              orange: 'border-orange-200 bg-orange-50 text-orange-700 hover:border-orange-400',
-              rose: 'border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-400',
-              teal: 'border-teal-200 bg-teal-50 text-teal-700 hover:border-teal-400',
-              indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:border-indigo-400',
-            };
-            const activeColorMap: Record<string, string> = {
-              amber: 'border-amber-500 bg-amber-500 text-white shadow-lg shadow-amber-500/30',
-              blue: 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-500/30',
-              emerald: 'border-emerald-500 bg-emerald-500 text-white shadow-lg shadow-emerald-500/30',
-              purple: 'border-purple-500 bg-purple-500 text-white shadow-lg shadow-purple-500/30',
-              orange: 'border-orange-500 bg-orange-500 text-white shadow-lg shadow-orange-500/30',
-              rose: 'border-rose-500 bg-rose-500 text-white shadow-lg shadow-rose-500/30',
-              teal: 'border-teal-500 bg-teal-500 text-white shadow-lg shadow-teal-500/30',
-              indigo: 'border-indigo-500 bg-indigo-500 text-white shadow-lg shadow-indigo-500/30',
-            };
-            return (
-              <div className="space-y-0">
-
-                {/* FASE: Dashboard */}
-                {despFase === 'dashboard' && (
-                  <div className="bg-white rounded-3xl border-2 border-slate-100 shadow-sm overflow-hidden">
-                    <div className="bg-gradient-to-r from-[#181c3a] to-indigo-900 p-8 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className="bg-white/15 p-3 rounded-2xl backdrop-blur-sm">
-                          <Send className="w-6 h-6 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60 mb-1">Taller · Producción</p>
-                          <h2 className="text-2xl font-black">Despacho Taller</h2>
-                          <p className="text-[11px] text-white/70 mt-0.5">Gestión de Movimientos y Cajas</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setDespBoxModalOpen(true);
-                          setDespEditingMovementId(null);
-                          setDespOrigen(null);
-                          setDespDestino(null);
-                          setDespBoxTecnologia('');
-                          setDespBoxMarca('');
-                          setDespBoxModelo('');
-                          setDespBoxCantidad('');
-                        }}
-                        className="bg-black hover:bg-slate-900 text-white font-black shadow-lg shadow-black/20 gap-2 flex items-center px-4 py-2.5 rounded-xl transition-all"
-                      >
-                        <Plus className="w-5 h-5" />
-                        Crear Movimiento
-                      </button>
-                    </div>
-                    
-                    <div className="p-8">
-                      {despActiveMovements.length === 0 ? (
-                        <div className="text-center py-16 px-4 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
-                          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                            <Package className="w-8 h-8 text-slate-300" />
-                          </div>
-                          <h3 className="text-lg font-black text-slate-800 mb-1">No hay movimientos activos</h3>
-                          <p className="text-sm font-bold text-slate-500">Haz clic en "Crear Movimiento" para iniciar un nuevo despacho.</p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                          {despActiveMovements.map(mov => {
-                            const origenInfo = DESP_ORIGENES.find(o => o.id === mov.origen);
-                            const destinoInfo = DESP_DESTINOS.find(d => d.id === mov.destino);
-                            const DestIcon = destinoInfo?.icon || Package;
-                            return (
-                              <div
-                                key={mov.id}
-                                className="group text-left bg-white border-2 border-slate-100 rounded-3xl p-6 hover:border-indigo-400 hover:shadow-xl hover:shadow-indigo-500/10 transition-all flex flex-col relative"
-                              >
-                                <div className="flex justify-between items-start mb-4">
-                                  <div className={`p-3 rounded-2xl ${destinoInfo?.id === 'salida' ? 'bg-indigo-50 text-indigo-600' : 'bg-teal-50 text-teal-600'} transition-colors`}>
-                                    <DestIcon className="w-6 h-6" />
-                                  </div>
-                                  <div className="flex flex-col items-end gap-2">
-                                    <Badge variant="slate" className="bg-slate-100 text-slate-600 font-black text-[9px] uppercase">
-                                      {mov.conduce}
-                                    </Badge>
-                                    <div className="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100">
-                                      <button onClick={(e) => {
-                                        e.stopPropagation();
-                                        alert('Visualizar detalle - Próximamente');
-                                      }} className="flex items-center gap-1.5 px-2 py-1.5 text-black hover:bg-slate-100 rounded-lg transition-colors text-[10px] font-bold" title="Visualizar">
-                                        <Eye className="w-4 h-4" /> Ver
-                                      </button>
-                                      <button onClick={(e) => {
-                                        e.stopPropagation();
-                                        alert('Imprimir conduce - Próximamente');
-                                      }} className="flex items-center gap-1.5 px-2 py-1.5 text-black hover:bg-slate-100 rounded-lg transition-colors text-[10px] font-bold" title="Imprimir Conduce">
-                                        <Printer className="w-4 h-4" /> Imprimir
-                                      </button>
-                                      <button onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDespEditingMovementId(mov.id);
-                                        setDespOrigen(mov.origen);
-                                        setDespDestino(mov.destino);
-                                        setDespBoxTecnologia(mov.tecnologia);
-                                        setDespBoxMarca(mov.marca);
-                                        setDespBoxModelo(mov.modelo);
-                                        setDespBoxCantidad(mov.cantidadEsperada);
-                                        setDespBoxModalOpen(true);
-                                      }} className="flex items-center gap-1.5 px-2 py-1.5 text-black hover:bg-slate-100 rounded-lg transition-colors text-[10px] font-bold" title="Editar / Actualizar">
-                                        <Edit2 className="w-4 h-4" /> Editar / Actualizar
-                                      </button>
-                                      <button onClick={(e) => {
-                                        e.stopPropagation();
-                                        if(confirm('¿Eliminar este movimiento?')) {
-                                          setDespActiveMovements(prev => prev.filter(m => m.id !== mov.id));
-                                        }
-                                      }} className="flex items-center gap-1.5 px-2 py-1.5 text-white bg-black hover:bg-rose-600 rounded-lg transition-colors text-[10px] font-bold ml-auto" title="Eliminar">
-                                        <Trash2 className="w-4 h-4" /> Eliminar
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                                <h3 className="text-lg font-black text-slate-800 mb-1 truncate pr-8" title={mov.id}>{mov.id}</h3>
-                                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-4">
-                                  {origenInfo?.label} → {destinoInfo?.label}
-                                </p>
-                                <div className="mt-auto pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">
-                                  <div>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Modelo</p>
-                                    <p className="text-xs font-bold text-slate-700 truncate">{mov.marca} {mov.modelo}</p>
-                                  </div>
-                                  <div>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Cantidad</p>
-                                    <p className="text-xs font-bold text-slate-700">{mov.cantidadEsperada} uds</p>
-                                  </div>
-                                </div>
-                                <button
-                                  onClick={() => {
-                                    setDespOrigen(mov.origen);
-                                    setDespDestino(mov.destino);
-                                    setDespBoxNumber(mov.id);
-                                    setDespGuideNumber(mov.conduce);
-                                    setDespFase('pistolero');
-                                  }}
-                                  className="w-full py-3 bg-[#181c3a] text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-indigo-600 transition-colors flex items-center justify-center gap-2"
-                                >
-                                  <ScanLine className="w-4 h-4" /> Abrir Escáner
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* MODAL CAJA DE SALIDA / BODEGA */}
-                {despBoxModalOpen && (
-                  <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#181c3a]/40 backdrop-blur-sm p-4 overflow-y-auto">
-                    <Card className="max-w-xl w-full shadow-2xl animate-rise-in p-0 overflow-hidden my-8">
-                      <div className="p-6 bg-indigo-600 text-white flex justify-between items-center">
-                        <div className="flex items-center gap-3">
-                          <Package className="w-5 h-5 text-indigo-200" />
-                          <div>
-                            <h3 className="font-black text-lg">Nuevo Movimiento</h3>
-                            <p className="text-[10px] font-bold text-indigo-200 uppercase tracking-widest mt-0.5">Define los detalles del despacho</p>
-                          </div>
-                        </div>
-                        <button onClick={() => setDespBoxModalOpen(false)} className="text-white/60 hover:text-white transition-colors">
-                          <X className="w-5 h-5" />
-                        </button>
-                      </div>
-                      <div className="p-6 space-y-6 bg-slate-50">
-                        {/* Origen y Destino in Modal */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Origen <span className="text-rose-500">*</span></label>
-                            <select value={despOrigen || ''} onChange={e => setDespOrigen(e.target.value)} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 transition-all">
-                              <option value="">Seleccionar Origen</option>
-                              {DESP_ORIGENES.map(o => (
-                                <option key={o.id} value={o.id}>{o.label} ({tasks.filter(t => t.etapa === o.etapa).length})</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Destino <span className="text-rose-500">*</span></label>
-                            <select value={despDestino || ''} onChange={e => setDespDestino(e.target.value)} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 transition-all">
-                              <option value="">Seleccionar Destino</option>
-                              {DESP_DESTINOS.map(d => (
-                                <option key={d.id} value={d.id}>{d.label}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                        
-                        <div className="border-t border-slate-200 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Tecnología <span className="text-rose-500">*</span></label>
-                            <select value={despBoxTecnologia} onChange={e => setDespBoxTecnologia(e.target.value)} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all">
-                              <option value="">Seleccionar Tecnología</option>
-                              {catTecnologias.map(t => (
-                                <option key={t.id} value={t.name}>{t.name}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Marca <span className="text-rose-500">*</span></label>
-                            <select value={despBoxMarca} onChange={e => { setDespBoxMarca(e.target.value); setDespBoxModelo(''); }} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 transition-all">
-                              <option value="">Seleccionar Marca</option>
-                              {catMarcas.map(m => (
-                                <option key={m.id} value={m.name}>{m.name}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Modelo <span className="text-rose-500">*</span></label>
-                            <select value={despBoxModelo} onChange={e => setDespBoxModelo(e.target.value)} disabled={!despBoxMarca} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 transition-all disabled:opacity-50 disabled:bg-slate-100">
-                              <option value="">{despBoxMarca ? 'Seleccionar Modelo' : 'Selecciona una marca primero'}</option>
-                              {catModelos
-                                .filter(m => !despBoxMarca || m.brand_id === catMarcas.find(b => b.name === despBoxMarca)?.id)
-                                .map(m => (
-                                  <option key={m.id} value={m.name}>{m.name}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Cantidad Esperada <span className="text-rose-500">*</span></label>
-                            <input type="number" min="1" value={despBoxCantidad} onChange={e => setDespBoxCantidad(e.target.value ? parseInt(e.target.value) : '')} placeholder="Cantidad de equipos" className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-indigo-400 transition-all" />
-                          </div>
-                        </div>
-                        <Button
-                          variant="primary"
-                          disabled={!despOrigen || !despDestino || !despBoxTecnologia || !despBoxMarca || !despBoxModelo || !despBoxCantidad}
-                          className="w-full bg-[#181c3a] hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-500 text-white shadow-lg py-4 font-black mt-2 disabled:shadow-none"
-                          onClick={async () => {
-                            if (!despOrigen || !despDestino || !despBoxTecnologia || !despBoxMarca || !despBoxModelo || !despBoxCantidad) {
-                              alert('Completa todos los campos para crear el lote.');
-                              return;
-                            }
-                            let boxId = despEditingMovementId;
-                            if (!boxId) {
-                              if (despDestino === 'bodega') {
-                                boxId = `PENDIENTE-BOD-${Date.now().toString().slice(-4)}`;
-                              } else {
-                                boxId = `SALIDA-${Date.now().toString().slice(-4)} OUT`;
-                              }
-                            }
-                              
-                            const newMovement: DespachoMovement = {
-                              id: boxId,
-                              origen: despOrigen,
-                              destino: despDestino,
-                              tecnologia: despBoxTecnologia,
-                              marca: despBoxMarca,
-                              modelo: despBoxModelo,
-                              cantidadEsperada: typeof despBoxCantidad === 'number' ? despBoxCantidad : 0,
-                              conduce: despEditingMovementId ? despActiveMovements.find(m => m.id === despEditingMovementId)?.conduce || generateDespConduce(despOrigen, despDestino) : generateDespConduce(despOrigen, despDestino),
-                              createdAt: despEditingMovementId ? despActiveMovements.find(m => m.id === despEditingMovementId)?.createdAt || new Date() : new Date()
-                            };
-                            
-                            // Because getSupabaseBrowserClient is async if we wait for it, we make the onClick async
-                            if (despEditingMovementId) {
-                              setDespActiveMovements(prev => prev.map(m => m.id === despEditingMovementId ? newMovement : m));
-                            } else {
-                              setDespActiveMovements([...despActiveMovements, newMovement as any]); // using any to bypass type issues
-                            }
-                            
-                            setDespBoxModalOpen(false);
-                            setDespEditingMovementId(null);
-                            // Limpiamos los inputs
-                            setDespOrigen(null);
-                            setDespDestino(null);
-                          }}
-                        >
-                          Crear Movimiento
-                        </Button>
-                      </div>
-                    </Card>
-                  </div>
-                )}
-
-                {/* FASE 2+3: Pistolero + Conduce */}
-                {despFase === 'pistolero' && origenDef && destinoDef && (
-                  <div className="bg-white rounded-3xl border-2 border-slate-100 shadow-sm overflow-hidden flex flex-col">
-                    {/* Header */}
-                    <div className="p-6 text-white flex items-center justify-between shrink-0 bg-gradient-to-r from-indigo-600 to-indigo-800">
-                      <div className="flex items-center gap-4">
-                        <div className="bg-white/15 p-2.5 rounded-xl">
-                          <Send className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Despacho Taller</p>
-                          <h2 className="text-xl font-black">{origenDef.label}<span className="mx-2 text-white/40">→</span>{destinoDef.label}</h2>
-                          <div className="flex items-center gap-3 mt-1">
-                            <p className="text-[10px] text-white/70">{despTasks.length} disponibles · {despScannedItems.length} seleccionado(s)</p>
-                            {despBoxNumber && (
-                              <Badge variant="slate" className="bg-white/20 text-white border-none font-black text-[9px] uppercase backdrop-blur-md">
-                                Caja: {despBoxNumber}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <button onClick={() => { setDespFase('dashboard'); despResetPistolero(); }}
-                        className="flex items-center gap-2 text-[10px] font-black text-white uppercase tracking-widest transition-colors bg-[#181c3a] hover:bg-black px-4 py-2.5 rounded-xl shadow-lg shadow-black/20"
-                      >
-                        <ChevronLeft className="w-4 h-4" /> Regresar
-                      </button>
-                    </div>
-
-                    {/* Body 2 cols */}
-                    <div className="p-6 grid grid-cols-2 gap-6">
-                      {/* LEFT */}
-                      <div className="space-y-5">
-                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-                          <h3 className="text-sm font-black text-[#181c3a]">Escáner de Series</h3>
-                          <div>
-                            <div className="flex justify-between mb-1">
-                              <label className="text-xs font-black text-slate-700">SN <span className="text-rose-500">*</span></label>
-                              <span className="text-[10px] font-bold text-slate-400">Max: 15</span>
-                            </div>
-                            <input
-                              id="desp-sn-input" autoFocus type="text" maxLength={15}
-                              value={despScanSN}
-                              onChange={e => { setDespScanSN(e.target.value.toUpperCase()); setDespScanError(''); }}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                  const snVal = despScanSN.trim().toUpperCase();
-                                  if (!snVal) { setDespScanError('El SN es obligatorio'); return; }
-                                  if (despScannedItems.find(i => i.sn === snVal)) { setDespScanError(`"${snVal}" ya fue registrado`); setDespScanSN(''); return; }
-                                  const found = despTasks.find(t => (t.all_sns || [t.sn]).map((s: string) => s.toUpperCase()).includes(snVal));
-                                  if (!found) { setDespScanError(`"${snVal}" no está en ${origenDef.label} — verifica su estatus`); return; }
-                                  const idx = despScannedItems.length;
-                                  setDespScannedItems(prev => [...prev, { num: idx+1, sn: snVal, os: found.id, marca: found.marca, modelo: found.modelo, dbId: found.dbId, all_dbIds: found.all_dbIds }]);
-                                  setDespScanSN(''); setDespScanError('');
-                                  document.getElementById('desp-sn-input')?.focus();
-                                }
-                              }}
-                              placeholder={`Escanear SN en ${origenDef.label}...`}
-                              className={`w-full px-4 py-3 border rounded-xl text-sm font-mono font-bold outline-none transition-colors ${despScanError ? 'border-rose-400 bg-rose-50' : 'border-slate-200 bg-white focus:border-indigo-400'}`}
-                            />
-                            <div className="flex justify-end mt-1">
-                              <span className="text-[10px] font-bold text-slate-400">{despScanSN.length} / 15</span>
-                            </div>
-                          </div>
-                          {despScanError && (
-                            <p className="text-[10px] font-black text-rose-500 flex items-center gap-1.5">
-                              <AlertCircle className="w-3.5 h-3.5" />{despScanError}
-                            </p>
-                          )}
-                          <button
-                            onClick={() => {
-                              const snVal = despScanSN.trim().toUpperCase();
-                              if (!snVal) { setDespScanError('El SN es obligatorio'); return; }
-                              if (despScannedItems.find(i => i.sn === snVal)) { setDespScanError(`"${snVal}" ya fue registrado`); setDespScanSN(''); return; }
-                              const found = despTasks.find(t => (t.all_sns || [t.sn]).map((s: string) => s.toUpperCase()).includes(snVal));
-                              if (!found) { setDespScanError(`"${snVal}" no está en ${origenDef.label}`); return; }
-                              const idx = despScannedItems.length;
-                              setDespScannedItems(prev => [...prev, { num: idx+1, sn: snVal, os: found.id, marca: found.marca, modelo: found.modelo, dbId: found.dbId, all_dbIds: found.all_dbIds }]);
-                              setDespScanSN(''); setDespScanError('');
-                              document.getElementById('desp-sn-input')?.focus();
-                            }}
-                            className="w-full py-3.5 bg-[#181c3a] hover:bg-[#232848] text-white font-black text-sm rounded-xl transition-all active:scale-[0.99] tracking-wider"
-                          >Registrar Equipo (Enter)</button>
-                        </div>
-                        {/* Progreso */}
-                        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                          <h3 className="text-sm font-black text-slate-500 mb-3">Progreso</h3>
-                          <div className="flex items-end gap-2 mb-3">
-                            <span className="text-4xl font-black text-[#181c3a]">{despScannedItems.length}</span>
-                            <span className="text-sm font-bold text-slate-400 mb-1">/ {despTasks.length} disponibles</span>
-                          </div>
-                          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500"
-                              style={{ width: despTasks.length > 0 ? `${Math.min(100,(despScannedItems.length/despTasks.length)*100)}%` : '0%', background: 'linear-gradient(90deg,#6366f1,#818cf8)' }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* RIGHT: Tabla */}
-                      <div className="flex flex-col">
-                        <h3 className="text-sm font-black text-[#181c3a] mb-3">Contenido del Despacho</h3>
-                        <div className="flex-1 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                          {despScannedItems.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-52 text-center">
-                              <ScanLine className="w-10 h-10 text-indigo-200 mb-3" />
-                              <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Registra equipos con el escáner</p>
-                            </div>
-                          ) : (
-                            <div className="overflow-x-auto overflow-y-auto max-h-[380px] custom-scrollbar">
-                              <table className="w-full text-xs">
-                                <thead className="sticky top-0 bg-white border-b border-slate-100 z-10">
-                                  <tr>
-                                    <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">#</th>
-                                    <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">OS</th>
-                                    <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">SN</th>
-                                    <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">Modelo</th>
-                                    <th className="w-8" />
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-50">
-                                  {[...despScannedItems].reverse().map((sc, i) => (
-                                    <tr key={i} className="hover:bg-slate-50 transition-colors">
-                                      <td className="px-3 py-3"><span className="text-[10px] font-black text-slate-400">{despScannedItems.length - i}</span></td>
-                                      <td className="px-3 py-3"><span className="text-[10px] font-black text-[#181c3a] bg-slate-100 px-1.5 py-0.5 rounded">{sc.os}</span></td>
-                                      <td className="px-3 py-3"><span className="text-xs font-black text-indigo-600 font-mono">{sc.sn}</span></td>
-                                      <td className="px-3 py-3"><span className="text-[10px] text-slate-500">{sc.marca} {sc.modelo}</span></td>
-                                      <td className="px-3 py-3">
-                                        <button onClick={() => setDespScannedItems(prev => prev.filter((_, idx) => idx !== (despScannedItems.length - 1 - i)))}
-                                          className="text-slate-300 hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-50">
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* FASE 3: Conduce + Confirmación */}
-                    <div className="px-6 pb-6 space-y-3 border-t border-slate-100 pt-5">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
-                              Conduce de Despacho <span className="text-rose-500">*</span>
-                            </label>
-                            <button onClick={() => setDespGuideNumber(generateDespConduce(despOrigen!, despDestino!))}
-                              className="text-[9px] font-black text-indigo-500 hover:text-indigo-700 uppercase tracking-widest flex items-center gap-1 transition-colors">
-                              <RotateCcw className="w-3 h-3" /> Regenerar
-                            </button>
-                          </div>
-                          <div className="relative">
-                            <input type="text" value={despGuideNumber} onChange={e => setDespGuideNumber(e.target.value)}
-                              placeholder="CD-ORIG-DEST-2026-0000"
-                              className="w-full pl-4 pr-24 py-3 bg-indigo-50 border-2 border-indigo-200 rounded-xl text-sm font-black text-indigo-700 outline-none focus:border-indigo-400 transition-colors font-mono tracking-wider"
-                            />
-                            {despGuideNumber && (
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[9px] font-black text-indigo-400">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Generado
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Notas</label>
-                          <textarea value={despNotes} onChange={e => setDespNotes(e.target.value)}
-                            placeholder="Observaciones del despacho..." rows={2}
-                            className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm text-[#181c3a] outline-none focus:border-indigo-400 transition-colors resize-none"
-                          />
-                        </div>
-                      </div>
-                      <Button
-                        variant="primary"
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 font-black py-4"
-                        rightIcon={despDispatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        onClick={async () => {
-                          if (despScannedItems.length === 0) { alert('Registra al menos un equipo antes de confirmar.'); return; }
-                          if (!despGuideNumber.trim()) { alert('El conduce es obligatorio.'); return; }
-                          try {
-                            setDespDispatching(true);
-                            
-                            // Aquí actualizamos las series en la base de datos
-                            const { logAdvancedAudit } = await import('@/lib/database/audit');
-                            const { updateSeriesStatus } = await import('@/lib/database/workshop');
-                            const groups = despScannedItems.reduce((acc: any, curr: any) => {
-                              const id = curr.dbId;
-                              if (!acc[id]) acc[id] = [];
-                              acc[id].push(curr);
-                              return acc;
-                            }, {});
-
-                            let finalBoxNumber = despBoxNumber;
-                            if (destinoDef.id === 'bodega') {
-                              const supabase = getSupabaseBrowserClient();
-                              if (supabase) {
-                                const { data, error } = await supabase.rpc('next_box_code');
-                                if (!error && data) {
-                                  finalBoxNumber = data;
-                                } else {
-                                  finalBoxNumber = `CAJA-BOD-${Date.now().toString().slice(-4)}`;
-                                }
-                              }
-                            }
-
-                            for (const id in groups) {
-                              const items = groups[id];
-                              await updateSeriesStatus(id, destinoDef.status);
-                              await logAdvancedAudit({ module: 'Taller', tableName: 'series', recordId: id, action: 'DESPACHO TALLER', severity: 'INFO',
-                                newValues: { conduce: despGuideNumber, origen: origenDef.label, destino: destinoDef.label, notes: despNotes, serial: items[0].sn, os: items[0].os, caja: finalBoxNumber || undefined }
-                              });
-                            }
-
-                            if (destinoDef.id === 'bodega' && finalBoxNumber) {
-                              const { createBoxWithSeries } = await import('@/lib/database/warehouse');
-                              
-                              // Obtenemos los nombres legibles de las marcas y modelos del estado del dashboard
-                              const targetMovement = despActiveMovements.find(m => m.id === despBoxNumber);
-                              const selectedMarcaId = catMarcas.find(m => m.name === targetMovement?.marca)?.id || targetMovement?.marca || '';
-                              const selectedModeloId = catModelos.find(m => m.name === targetMovement?.modelo)?.id || targetMovement?.modelo || '';
-
-                              const boxData = {
-                                box_code: finalBoxNumber,
-                                rack_location: 'SIN ASIGNAR', // Será asignado luego en Bodega
-                                brand_id: selectedMarcaId,
-                                model_id: selectedModeloId,
-                                capacity: targetMovement?.cantidadEsperada || despScannedItems.length,
-                                status: despScannedItems.length >= (targetMovement?.cantidadEsperada || despScannedItems.length) ? 'Full' : 'Partial'
-                              };
-
-                              // Obtenemos todos los serial numbers (S-1, S-2, S-3, etc) relacionados a las ordenes de servicio despachadas
-                              // Cada curr tiene all_sns
-                              const snsToUpdate = new Set<string>();
-                              despScannedItems.forEach(curr => {
-                                const found = tasks.find(t => t.dbId === curr.dbId);
-                                if (found && found.all_sns) {
-                                  found.all_sns.forEach((s: string) => snsToUpdate.add(s));
-                                } else {
-                                  snsToUpdate.add(curr.sn);
-                                }
-                              });
-                              
-                              const result = await createBoxWithSeries(boxData, Array.from(snsToUpdate));
-                              if (result.error) {
-                                console.error('Error al crear la caja en Bodega Central:', result.error);
-                              }
-                            }
-                            
-                            // Eliminar el movimiento de la lista local
-                            setDespActiveMovements(prev => prev.filter(m => m.id !== despBoxNumber));
-
-                            alert(`Despacho completado con éxito. Se movieron ${despScannedItems.length} equipos a ${destinoDef.label}.`);
-                            setDespFase('dashboard');
-                            despResetPistolero();
-                            fetchTasks();
-                          } catch (err: any) { alert(`Error: ${err.message}`); }
-                          setDespDispatching(false);
-                        }}
-                      >
-                        {despDispatching ? 'Despachando...' : `Confirmar Despacho (${despScannedItems.length} equipo${despScannedItems.length !== 1 ? 's' : ''})`}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+          {/* ════════════ TAB: RETORNAR A BODEGA ════════════ */}
+          {activeTab === 'despacho' && (
+            <DespachoView
+              tasks={despachoTasks}
+              catMarcas={catMarcas}
+              catModelos={catModelos}
+              catTecnologias={catTecnologias}
+              DESP_ORIGENES={DESP_ORIGENES}
+              DESP_DESTINOS={DESP_DESTINOS}
+              generateDespConduce={generateDespConduce}
+              despResetPistolero={despResetPistolero}
+              fetchTasks={refetchDespachoTasks}
+              despFase={despFase}
+              setDespFase={setDespFase}
+              despActiveMovements={despActiveMovements}
+              setDespActiveMovements={setDespActiveMovements}
+              despOrigen={despOrigen}
+              setDespOrigen={setDespOrigen}
+              despDestino={despDestino}
+              setDespDestino={setDespDestino}
+              despScanSN={despScanSN}
+              setDespScanSN={setDespScanSN}
+              despScannedItems={despScannedItems}
+              setDespScannedItems={setDespScannedItems}
+              despScanError={despScanError}
+              setDespScanError={setDespScanError}
+              despGuideNumber={despGuideNumber}
+              setDespGuideNumber={setDespGuideNumber}
+              despNotes={despNotes}
+              setDespNotes={setDespNotes}
+              despDispatching={despDispatching}
+              setDespDispatching={setDespDispatching}
+              despBoxModalOpen={despBoxModalOpen}
+              setDespBoxModalOpen={setDespBoxModalOpen}
+              despBoxTecnologia={despBoxTecnologia}
+              setDespBoxTecnologia={setDespBoxTecnologia}
+              despBoxMarca={despBoxMarca}
+              setDespBoxMarca={setDespBoxMarca}
+              despBoxModelo={despBoxModelo}
+              setDespBoxModelo={setDespBoxModelo}
+              despBoxCantidad={despBoxCantidad}
+              setDespBoxCantidad={setDespBoxCantidad}
+              despEditingMovementId={despEditingMovementId}
+              setDespEditingMovementId={setDespEditingMovementId}
+              despBoxNumber={despBoxNumber}
+              setDespBoxNumber={setDespBoxNumber}
+            />
+          )}
         </div>
       </div>
       {selectedForOperation && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#181c3a]/40 backdrop-blur-sm p-6 overflow-y-auto">
-          <Card className="max-w-4xl w-full my-auto shadow-2xl animate-rise-in p-0 flex flex-col">
-            <div className={`p-8 text-white flex justify-between items-center shrink-0 ${
-              activeTab === 'diagnostico' ? 'bg-amber-500' :
-              activeTab === 'reparacion' ? 'bg-blue-500' :
-              activeTab === 'reacondicionado' ? 'bg-emerald-500' :
-              activeTab === 'qc' ? 'bg-purple-500' :
-              activeTab === 'l3' ? 'bg-orange-500' :
-              activeTab === 'scraps' ? 'bg-rose-500' :
-              activeTab === 'listo' ? 'bg-teal-500' :
-              'bg-[#181c3a]'
-            }`}>
-              <div className="flex items-center gap-4">
-                <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-sm">
-                  <Stethoscope className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <Badge variant="blue" className="bg-white/20 text-white font-black text-[9px] uppercase border-none backdrop-blur-sm">
-                      {Array.isArray(selectedForOperation) ? `OPERACIÓN MASIVA (${selectedForOperation.length})` : selectedForOperation.id}
-                    </Badge>
-                    <span className="text-[10px] font-bold text-white/90 uppercase tracking-[0.2em]">
-                      Ejecución de {activeTab === 'diagnostico' ? 'Diagnóstico' : activeTab === 'reparacion' ? 'Reparación' : activeTab === 'qc' ? 'Control de Calidad' : activeTab === 'reacondicionado' ? 'Reacondicionado' : 'Operación'}
-                    </span>
-                    
-                    {!Array.isArray(selectedForOperation) && (
-                      <div className="flex gap-2 ml-auto md:ml-4">
-                        <Badge variant="slate" className={`border-none font-black text-[9px] uppercase ${selectedForOperation.ingress_count > 1 ? 'bg-amber-500 text-white shadow-lg shadow-black/10' : 'bg-black/40 text-white backdrop-blur-md shadow-lg shadow-black/10'}`}>
-                          {selectedForOperation.ingress_count === 1 ? '1er Ingreso' : selectedForOperation.ingress_count === 2 ? '2do Ingreso' : `${selectedForOperation.ingress_count}° Ingreso`}
-                        </Badge>
-                        <Badge variant="slate" className="bg-black/40 text-white backdrop-blur-md shadow-lg shadow-black/10 border-none font-black text-[9px] uppercase tracking-widest">
-                          {selectedForOperation.etapa}
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
-                  <h3 className="text-2xl font-black mt-1">
-                    {Array.isArray(selectedForOperation) ? 'Múltiples Equipos Seleccionados' : selectedForOperation.modelo} 
-                    <span className="text-white/90 font-mono text-sm ml-2">
-                      {Array.isArray(selectedForOperation) ? 'Varios S/N' : selectedForOperation.sn}
-                    </span>
-                  </h3>
-                </div>
-              </div>
-              <button 
-                onClick={() => {
-                  setSelectedForOperation(null);
-                  setDiagnosticResult(null);
-                  setDiagnosticNotes('');
-                  setFunctionalChecks({});
-                  setCosmeticClass(null);
-                  setLabelStatus(null);
-                  setQcEtiqueta(null);
-                  setQcSello(null);
-                  setQcChecklist(null);
-                  setQcLegible(null);
-                  setReacondTests([]);
-                }}  
-                className="text-white/80 hover:text-white p-2 hover:bg-white/20 rounded-xl transition-all"
-              >✕</button>
-            </div>
-
-            <div className="p-10 bg-slate-50/50 space-y-8">
-
-
-              {/* 2. CLASIFICACIÓN COSMÉTICA */}
-              {activeTab === 'diagnostico' ? (
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 transition-all">
-                  <button 
-                    onClick={() => setIsCosmeticOpen(!isCosmeticOpen)}
-                    className="w-full flex items-center justify-between group outline-none"
-                  >
-                    <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-500 flex items-center gap-2">
-                      <Box className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                      2. Clasificación Cosmética
-                    </h4>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isCosmeticOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {isCosmeticOpen && (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-slate-100 pt-6 mt-6 animate-in slide-in-from-top-2 fade-in duration-200">
-                    {[
-                      { val: 'A', label: 'Excelente' },
-                      { val: 'B', label: 'Bueno' },
-                      { val: 'C', label: 'Regular' },
-                      { val: 'D', label: 'Dañado' },
-                    ].map((item) => (
-                      <button 
-                        key={item.val}
-                        onClick={() => setCosmeticClass(item.val)}
-                        className={`p-4 rounded-xl border-2 text-center transition-all flex flex-col items-center justify-center gap-1 ${cosmeticClass === item.val ? 'border-amber-500 bg-amber-50 shadow-md scale-[1.02]' : 'border-slate-200 bg-transparent hover:border-amber-400'}`}
-                      >
-                        <span className={`text-xl font-black ${cosmeticClass === item.val ? 'text-amber-500' : 'text-slate-600'}`}>{item.val}</span>
-                        <span className={`text-[10px] font-bold ${cosmeticClass === item.val ? 'text-amber-500' : 'text-slate-400'}`}>{item.label}</span>
-                      </button>
-                    ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="bg-slate-50 p-6 rounded-2xl shadow-sm border border-slate-200">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-500 flex items-center gap-2 mb-4">
-                    <Box className="w-4 h-4" />
-                    Clasificación Cosmética Inicial (Bloqueada)
-                  </h4>
-                  <div className="flex items-center gap-4">
-                    {lockedCosmetic ? (
-                      <div className="px-6 py-3 bg-white border border-slate-200 rounded-xl shadow-sm flex items-center gap-3">
-                        <span className="text-xl font-black text-slate-600">{lockedCosmetic}</span>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                          {lockedCosmetic === 'A' ? 'Excelente' : lockedCosmetic === 'B' ? 'Bueno' : lockedCosmetic === 'C' ? 'Regular' : 'Dañado'}
-                        </span>
-                      </div>
-                    ) : (
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">NO HAY CLASIFICACIÓN REGISTRADA</p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-
-
-              {/* 3. ESTADO DE LA ETIQUETA DE DATOS */}
-              {activeTab === 'diagnostico' && (
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 transition-all">
-                <button 
-                  onClick={() => setIsLabelOpen(!isLabelOpen)}
-                  className="w-full flex items-center justify-between group outline-none"
-                >
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-500 flex items-center gap-2">
-                    <Badge className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    3. Estado de la Etiqueta de Datos
-                  </h4>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isLabelOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                {isLabelOpen && (
-                  <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-6 mt-6 animate-in slide-in-from-top-2 fade-in duration-200">
-                  <button 
-                    onClick={() => setLabelStatus('OK')}
-                    className={`p-4 rounded-xl border-2 text-center transition-all flex items-center justify-center ${labelStatus === 'OK' ? 'border-emerald-500 bg-emerald-50 shadow-sm scale-[1.02]' : 'border-slate-200 bg-transparent hover:border-amber-400'}`}
-                  >
-                    <span className={`text-xs font-black uppercase ${labelStatus === 'OK' ? 'text-emerald-600' : 'text-slate-500'}`}>ETIQUETA OK (BIEN)</span>
-                  </button>
-                  <button 
-                    onClick={() => setLabelStatus('MAL')}
-                    className={`p-4 rounded-xl border-2 text-center transition-all flex items-center justify-center ${labelStatus === 'MAL' ? 'border-rose-400 bg-rose-50 shadow-sm scale-[1.02]' : 'border-slate-200 bg-transparent hover:border-amber-400'}`}
-                  >
-                    <span className={`text-xs font-black uppercase ${labelStatus === 'MAL' ? 'text-rose-600' : 'text-slate-500'}`}>ETIQUETA MAL (CON FALLA)</span>
-                  </button>
-                  </div>
-                )}
-              </div>
-              )}
-
-              {/* DIAGNÓSTICO PREVIO (SOLO EN REPARACIÓN/OTROS) */}
-              {activeTab !== 'diagnostico' && (
-                <div className="bg-slate-50 p-6 rounded-2xl shadow-sm border border-slate-200">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-500 mb-4 flex flex-wrap items-center gap-2">
-                    <AlertCircle className="w-4 h-4" />
-                    Diagnóstico Inicial (Bloqueado)
-                    {lockedDiagProfile && <span className="ml-auto text-[9px] font-black text-slate-100 bg-slate-800 px-3 py-1 rounded-full shadow-sm tracking-widest border border-slate-900">POR: {lockedDiagProfile.toUpperCase()}</span>}
-                  </h4>
-                  <div className="flex flex-col gap-2">
-                    {lockedDiagnostics && lockedDiagnostics.length > 0 ? (
-                      lockedDiagnostics.map((id: string) => {
-                        const diag = catDiagnosticos.find(d => d.id === id);
-                        return (
-                          <div key={id} className="bg-white border border-slate-200 text-slate-600 px-4 py-3 rounded-xl shadow-sm flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                            <span className="text-[11px] font-black uppercase tracking-widest">{diag ? diag.nombre : id}</span>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">NO HAY DIAGNÓSTICOS REGISTRADOS</p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* REPARACIONES PREVIAS (SOLO EN QC O POSTERIOR) */}
-              {activeTab !== 'diagnostico' && activeTab !== 'reparacion' && (
-                <div className="bg-slate-50 p-6 rounded-2xl shadow-sm border border-slate-200 mt-4">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-blue-500 mb-4 flex flex-wrap items-center gap-2">
-                    <Wrench className="w-4 h-4" />
-                    Reparaciones Aplicadas (Bloqueado)
-                    {lockedRepProfile && <span className="ml-auto text-[9px] font-black text-slate-100 bg-slate-800 px-3 py-1 rounded-full shadow-sm tracking-widest border border-slate-900">POR: {lockedRepProfile.toUpperCase()}</span>}
-                  </h4>
-                  <div className="flex flex-col gap-2">
-                    {activeTab === 'reacondicionado' ? (
-                      <div className="bg-white border border-blue-200 text-blue-700 px-4 py-3 rounded-xl shadow-sm flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                        <span className="text-[11px] font-black uppercase tracking-widest">MASTER RESET</span>
-                      </div>
-                    ) : lockedRepairs && lockedRepairs.length > 0 ? (
-                      lockedRepairs.map((id: string) => {
-                        const rep = catReparaciones.find(r => r.id === id);
-                        return (
-                          <div key={id} className="bg-white border border-blue-200 text-blue-700 px-4 py-3 rounded-xl shadow-sm flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                            <span className="text-[11px] font-black uppercase tracking-widest">{rep ? rep.nombre : id}</span>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">NO HAY REPARACIONES REGISTRADAS</p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* 4. FALLAS O REPARACIONES */}
-              {(activeTab === 'diagnostico' || activeTab === 'reparacion') && (
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 transition-all">
-                <button 
-                  onClick={() => setIsDiagnosticsOpen(!isDiagnosticsOpen)}
-                  className="w-full flex items-center justify-between group outline-none"
-                >
-                  <h4 className={`text-[11px] font-black uppercase tracking-[0.2em] flex items-center gap-2 ${activeTab === 'diagnostico' ? 'text-amber-500' : 'text-blue-500'}`}>
-                    {activeTab === 'diagnostico' ? <AlertCircle className="w-4 h-4 group-hover:scale-110 transition-transform" /> : <Wrench className="w-4 h-4 group-hover:scale-110 transition-transform" />}
-                    {activeTab === 'diagnostico' ? '4. Fallas Encontradas (Catálogo)' : '4. Reparaciones Aplicadas (Catálogo)'}
-                  </h4>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isDiagnosticsOpen ? 'rotate-180' : ''}`} />
-                </button>
-                
-                {isDiagnosticsOpen && (() => {
-                  const availableRepairs = (() => {
-                    if (activeTab === 'diagnostico') return [];
-                    if (!lockedDiagnostics || lockedDiagnostics.length === 0) return catReparaciones;
-                    
-                    const matchingDiags = catDiagnosticos.filter(d => lockedDiagnostics.includes(d.id));
-                    const allowedRepairIds = new Set(matchingDiags.flatMap(d => d.reparacionesIds || []));
-                    
-                    if (allowedRepairIds.size > 0) {
-                      return catReparaciones.filter(r => allowedRepairIds.has(r.id));
-                    }
-                    return catReparaciones;
-                  })();
-                  
-                  const optionsList = activeTab === 'diagnostico' ? catDiagnosticos : availableRepairs;
-
-                  return (
-                  <div className="mt-6 border-t border-slate-100 pt-6 animate-in slide-in-from-top-2 fade-in duration-200">
-                    <p className="text-[10px] font-bold text-slate-400 mb-4 uppercase tracking-widest">
-                      {activeTab === 'diagnostico' ? 'Seleccione hasta 3 diagnósticos' : 'Seleccione hasta 3 reparaciones'}
-                    </p>
-                    
-                    <div className="flex flex-col gap-4">
-                      <select
-                        className={`w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-black uppercase text-slate-700 outline-none shadow-sm ${activeTab === 'diagnostico' ? 'focus:border-amber-400' : 'focus:border-blue-400'}`}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val && !selectedDiagnostics.includes(val)) {
-                            if (selectedDiagnostics.length < 3) {
-                              setSelectedDiagnostics([...selectedDiagnostics, val]);
-                            } else {
-                              alert(`Solo puedes agregar un máximo de 3 ${activeTab === 'diagnostico' ? 'diagnósticos' : 'reparaciones'}.`);
-                            }
-                          }
-                          e.target.value = ''; // reset
-                        }}
-                        defaultValue=""
-                      >
-                        <option value="" disabled>
-                          {activeTab === 'diagnostico' ? 'SELECCIONAR FALLA DE LA LISTA...' : 'SELECCIONAR REPARACIÓN DE LA LISTA...'}
-                        </option>
-                        {optionsList.map(item => (
-                          <option key={item.id} value={item.id} disabled={selectedDiagnostics.includes(item.id)}>
-                            {item.nombre}
-                          </option>
-                        ))}
-                      </select>
-
-                      {optionsList.length === 0 && (
-                         <span className="text-xs font-bold text-slate-400">
-                           No hay {activeTab === 'diagnostico' ? 'diagnósticos' : 'reparaciones vinculadas'} configurados en el catálogo.
-                         </span>
-                      )}
-
-                      <div className="flex flex-col gap-2">
-                        {selectedDiagnostics.map(id => {
-                          const item = optionsList.find(d => d.id === id);
-                          if (!item) return null;
-                          return (
-                            <div key={id} className={`flex items-center justify-between border px-4 py-3 rounded-xl shadow-sm ${
-                              activeTab === 'diagnostico' 
-                                ? 'bg-amber-50 border-amber-200 text-amber-700' 
-                                : 'bg-blue-50 border-blue-200 text-blue-700'
-                            }`}>
-                              <span className="text-[11px] font-black uppercase tracking-widest">{item.nombre}</span>
-                              <button 
-                                onClick={() => setSelectedDiagnostics(selectedDiagnostics.filter(sid => sid !== id))} 
-                                className={`transition-colors ${activeTab === 'diagnostico' ? 'text-amber-500 hover:text-rose-500' : 'text-blue-500 hover:text-rose-500'}`}
-                              >
-                                <XCircle className="w-5 h-5" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                  );
-                })()}
-              </div>
-              )}
-
-              {/* FORMULARIO DE CONTROL DE CALIDAD */}
-              {activeTab === 'qc' && (
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-purple-600 flex items-center gap-2">
-                    <Activity className="w-4 h-4" />
-                    Detalle de Control de Calidad
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setQcEtiqueta('SI');
-                      setQcSello('SI');
-                      setQcChecklist('SI');
-                      setQcLegible('SI');
-                    }}
-                    className="text-[10px] font-black uppercase tracking-wider text-purple-600 bg-purple-50 hover:bg-purple-100 px-4 py-2 rounded-xl transition-all border border-purple-200 shadow-sm hover:shadow active:scale-95 flex-shrink-0"
-                  >
-                    Marcar Todos SÍ
-                  </button>
-                </div>
-                  
-                  <div className="grid grid-cols-1 gap-4">
-                    {/* Cambio de Etiqueta */}
-                    <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-slate-200 shadow-sm transition-colors hover:border-purple-200">
-                      <span className="text-sm font-bold text-slate-700">Cambio de Etiqueta</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcEtiqueta('SI'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcEtiqueta === 'SI' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>SÍ</button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcEtiqueta('NO'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcEtiqueta === 'NO' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>NO</button>
-                      </div>
-                    </div>
-                    {/* Sello de Seguridad */}
-                    <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-slate-200 shadow-sm transition-colors hover:border-purple-200">
-                      <span className="text-sm font-bold text-slate-700">Sello de Seguridad</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcSello('SI'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcSello === 'SI' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>SÍ</button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcSello('NO'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcSello === 'NO' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>NO</button>
-                      </div>
-                    </div>
-                    {/* Check List Funcional */}
-                    <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-slate-200 shadow-sm transition-colors hover:border-purple-200">
-                      <span className="text-sm font-bold text-slate-700">Check List</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcChecklist('SI'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcChecklist === 'SI' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>SÍ</button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcChecklist('NO'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcChecklist === 'NO' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>NO</button>
-                      </div>
-                    </div>
-                    {/* Datos Legibles */}
-                    <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-slate-200 shadow-sm transition-colors hover:border-purple-200">
-                      <span className="text-sm font-bold text-slate-700">Datos Legibles</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcLegible('SI'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcLegible === 'SI' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>SÍ</button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); setQcLegible('NO'); }} className={`w-16 py-2 rounded-xl text-xs font-black transition-all ${qcLegible === 'NO' ? 'bg-purple-600 text-white shadow-md scale-105' : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-purple-300 hover:bg-white'}`}>NO</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* FORMULARIO DE REACONDICIONADO */}
-              {activeTab === 'reacondicionado' && (() => {
-                const currentTechName = selectedForOperation?.tecnologia;
-                const currentModelName = selectedForOperation?.modelo;
-
-                const currentTech = catTecnologias.find(t => t.name === currentTechName);
-                const currentModel = catModelos.find(m => m.name === currentModelName);
-
-                const REACOND_OPTIONS = catReacondicionadoTests
-                  .filter(rt => {
-                     if (rt.technology_ids?.length > 0 && currentTech && !rt.technology_ids.includes(currentTech.id)) return false;
-                     if (rt.model_ids?.length > 0 && currentModel && !rt.model_ids.includes(currentModel.id)) return false;
-                     return true;
-                  })
-                  .map(rt => rt.name);
-
-                return (
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-600 flex items-center gap-2 mb-6">
-                    <RefreshCw className="w-4 h-4" />
-                    Pruebas de Reacondicionado
-                  </h4>
-                  
-                  <div className="flex flex-col gap-4">
-                    <div className="flex gap-2">
-                      <select
-                        className="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-black uppercase text-slate-700 outline-none shadow-sm focus:border-emerald-400"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val && !reacondTests.includes(val)) {
-                            setReacondTests([...reacondTests, val]);
-                          }
-                          e.target.value = ''; // reset
-                        }}
-                        defaultValue=""
-                      >
-                        <option value="" disabled>SELECCIONAR PRUEBA REALIZADA...</option>
-                        {REACOND_OPTIONS.map(item => (
-                          <option key={item} value={item} disabled={reacondTests.includes(item)}>
-                            {item}
-                          </option>
-                        ))}
-                      </select>
-                      <button 
-                        onClick={() => setReacondTests(REACOND_OPTIONS)}
-                        className="shrink-0 bg-emerald-500 text-white hover:bg-emerald-600 font-black uppercase tracking-widest text-[10px] px-6 rounded-xl transition-all shadow-sm shadow-emerald-500/20 flex items-center justify-center"
-                      >
-                        Cargar Todas
-                      </button>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      {reacondTests.map(test => (
-                        <div key={test} className="flex items-center justify-between border px-4 py-3 rounded-xl shadow-sm bg-emerald-50 border-emerald-200 text-emerald-700">
-                          <span className="text-[11px] font-black uppercase tracking-widest">{test}</span>
-                          <button 
-                            onClick={() => setReacondTests(reacondTests.filter(t => t !== test))} 
-                            className="transition-colors text-emerald-500 hover:text-rose-500"
-                          >
-                            <XCircle className="w-5 h-5" />
-                          </button>
-                        </div>
-                      ))}
-                      {reacondTests.length === 0 && (
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2">No se han seleccionado pruebas.</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )})()}
-
-              {/* Observaciones Técnicas */}
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-500 flex items-center gap-2">Observaciones Técnicas</label>
-                <textarea 
-                  value={diagnosticNotes}
-                  onChange={(e) => setDiagnosticNotes(e.target.value)}
-                  className="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-medium text-slate-700 outline-none focus:border-amber-400 shadow-sm resize-none"
-                  placeholder="Detalle hallazgos, componentes a cambiar o anomalías detectadas..."
-                />
-              </div>
-            </div>
-
-            <div className="p-8 border-t border-slate-100 bg-white shrink-0 space-y-8">
-              {/* 1. RESULTADO DE EVALUACIÓN AL FINAL */}
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h4 className={`text-[11px] font-black uppercase tracking-[0.2em] mb-6 flex items-center gap-2 ${activeTab === 'qc' ? 'text-purple-600' : 'text-amber-500'}`}>
-                  <Activity className="w-4 h-4" />
-                  1. Resultado de Evaluación
-                </h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {(activeTab === 'qc' ? [
-                    { label: 'ACEPTADO (ENVIADO A EQUIPO LISTO)', value: 'listo', variant: 'text-emerald-600 border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-50 col-span-2' },
-                    { label: 'EQUIPO RECHAZADO (DEVOLVER AL TÉCNICO)', value: 'rechazado_qc', variant: 'text-rose-600 border-rose-500/30 hover:border-rose-500 hover:bg-rose-50 col-span-2' },
-                  ] : activeTab === 'reparacion' ? [
-                    { label: 'Control de Calidad', value: 'control_calidad', variant: 'text-purple-600 border-purple-500/30 hover:border-purple-500 hover:bg-purple-50' },
-                    { label: 'Reacondicionado', value: 'reacondicionado', variant: 'text-emerald-600 border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-50' },
-                    { label: 'L3 Avanzado', value: 'l3', variant: 'text-orange-600 border-orange-500/30 hover:border-orange-500 hover:bg-orange-50' },
-                    { label: 'Scraps', value: 'scraps', variant: 'text-rose-600 border-rose-500/30 hover:border-rose-500 hover:bg-rose-50' }
-                  ] : activeTab === 'reacondicionado' ? [
-                    { label: 'Equipo Listo', value: 'listo', variant: 'text-emerald-600 border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-50' },
-                    { label: 'Control de Calidad QC', value: 'control_calidad', variant: 'text-purple-600 border-purple-500/30 hover:border-purple-500 hover:bg-purple-50' },
-                    { label: 'Reparación (L1/L2)', value: 'reparacion', variant: 'text-blue-600 border-blue-500/30 hover:border-blue-500 hover:bg-blue-50' },
-                    { label: 'Reparación L3', value: 'l3', variant: 'text-orange-600 border-orange-500/30 hover:border-orange-500 hover:bg-orange-50' },
-                    { label: 'Scraps', value: 'scraps', variant: 'text-rose-600 border-rose-500/30 hover:border-rose-500 hover:bg-rose-50' }
-                  ] : [
-                    { label: 'Reacondicionar', value: 'reacondicionado', variant: 'text-emerald-600 border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-50' },
-                    { label: 'Reparación L1/L2', value: 'reparacion', variant: 'text-blue-600 border-blue-500/30 hover:border-blue-500 hover:bg-blue-50' },
-                    { label: 'Nivel 3', value: 'l3', variant: 'text-orange-600 border-orange-500/30 hover:border-orange-500 hover:bg-orange-50' },
-                    { label: 'SCRAPS', value: 'scraps', variant: 'text-rose-600 border-rose-500/30 hover:border-rose-500 hover:bg-rose-50' },
-                  ]).map((res) => (
-                    <button 
-                      key={res.value} 
-                      onClick={() => setDiagnosticResult(res.value)}
-                      className={`p-4 rounded-xl border-2 text-center transition-all ${res.variant} ${diagnosticResult === res.value ? 'bg-current/10 border-current shadow-md scale-[1.02]' : 'bg-transparent'}`}
-                    >
-                      <p className="text-[10px] font-black uppercase leading-tight">{res.label}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-4">
-              <Button 
-                variant="outline" 
-                className="flex-1 h-14 font-black uppercase tracking-widest text-[10px]" 
-                onClick={() => {
-                  setSelectedForOperation(null);
-                  setDiagnosticResult(null);
-                  setDiagnosticNotes('');
-                  setFunctionalChecks({});
-                  setCosmeticClass(null);
-                  setLabelStatus(null);
-                  setSelectedDiagnostics([]);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button 
-                variant="primary" 
-                className="flex-2 h-14 font-black uppercase tracking-widest text-[10px] bg-[#181c3a] shadow-xl shadow-[#181c3a]/20" 
-                disabled={
-                  loading || 
-                  !diagnosticResult || 
-                  (activeTab === 'diagnostico' && (!cosmeticClass || !labelStatus || selectedDiagnostics.length === 0))
-                }
-                onClick={handleCompleteOperation}
-              >
-                {loading ? <Loader2 className="animate-spin" /> : `Guardar ${activeTab === 'diagnostico' ? 'Diagnóstico' : activeTab === 'reparacion' ? 'Reparación' : 'Operación'} y Finalizar`}
-              </Button>
-            </div>
-            </div>
-          </Card>
-        </div>
+        <OperationDrawer
+          activeTab={activeTab}
+          selectedForOperation={selectedForOperation}
+          setSelectedForOperation={setSelectedForOperation}
+          diagnosticResult={diagnosticResult}
+          setDiagnosticResult={setDiagnosticResult}
+          diagnosticNotes={diagnosticNotes}
+          setDiagnosticNotes={setDiagnosticNotes}
+          setFunctionalChecks={setFunctionalChecks}
+          cosmeticClass={cosmeticClass}
+          setCosmeticClass={setCosmeticClass}
+          labelStatus={labelStatus}
+          setLabelStatus={setLabelStatus}
+          qcEtiqueta={qcEtiqueta}
+          setQcEtiqueta={setQcEtiqueta}
+          qcSello={qcSello}
+          setQcSello={setQcSello}
+          qcChecklist={qcChecklist}
+          setQcChecklist={setQcChecklist}
+          qcLegible={qcLegible}
+          setQcLegible={setQcLegible}
+          reacondTests={reacondTests}
+          setReacondTests={setReacondTests}
+          selectedDiagnostics={selectedDiagnostics}
+          setSelectedDiagnostics={setSelectedDiagnostics}
+          isCosmeticOpen={isCosmeticOpen}
+          setIsCosmeticOpen={setIsCosmeticOpen}
+          isLabelOpen={isLabelOpen}
+          setIsLabelOpen={setIsLabelOpen}
+          isDiagnosticsOpen={isDiagnosticsOpen}
+          setIsDiagnosticsOpen={setIsDiagnosticsOpen}
+          lockedCosmetic={lockedCosmetic}
+          lockedDiagProfile={lockedDiagProfile}
+          lockedDiagnostics={lockedDiagnostics}
+          lockedRepProfile={lockedRepProfile}
+          lockedRepairs={lockedRepairs}
+          loading={loading}
+          operateSubmitting={operateSubmitLock.submitting || Boolean(operateProgress)}
+          catDiagnosticos={catDiagnosticos}
+          catReparaciones={catReparaciones}
+          catTecnologias={catTecnologias}
+          catModelos={catModelos}
+          catReacondicionadoTests={catReacondicionadoTests}
+          handleCompleteOperation={handleCompleteOperation}
+          onRequestPart={() => {
+            const target = Array.isArray(selectedForOperation)
+              ? selectedForOperation[0]
+              : selectedForOperation;
+            setRequestPartTarget(target);
+            setShowRequestPart(true);
+          }}
+          qcTscLabelKind={qcTscLabelKind}
+          setQcTscLabelKind={setQcTscLabelKind}
+          qcManualLote={qcManualLote}
+          setQcManualLote={setQcManualLote}
+        />
+      )}
+      {showRequestPart && requestPartTarget && (
+        <RequestPartModal
+          open={showRequestPart}
+          onClose={() => {
+            setShowRequestPart(false);
+            setRequestPartTarget(null);
+          }}
+          onCreated={async () => {
+            setSelectedForOperation(null);
+            setSelectedRows([]);
+            await queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+            setActiveTab('esperando_partes');
+          }}
+          targets={(Array.isArray(requestPartTarget) ? requestPartTarget : [requestPartTarget]).map(
+            (target) => ({
+              serviceOrderId: String(target.dbId || target.groupId),
+              seriesId: target.seriesId || target.all_dbIds?.[0] || null,
+              seriesIds: (target.all_dbIds || [target.seriesId]).filter(Boolean),
+              serialNumber: target.sn || null,
+              serialNumbers: (target.all_sns || [target.sn]).filter(Boolean),
+              brandId: target.brandId || null,
+              modelId: target.modelId || null,
+              brandName: target.marca || null,
+              modelName: target.modelo || null,
+              osLabel: target.id || null,
+            })
+          )}
+        />
       )}
       {/* Modal de Historial */}
       {historyModalOpen.isOpen && historyModalOpen.item && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181c3a]/40 backdrop-blur-sm p-6">
-          <Card className="max-w-2xl w-full shadow-2xl animate-rise-in p-0 overflow-hidden flex flex-col">
-            <div className={`p-8 text-white flex justify-between items-center shrink-0 ${
-              activeTab === 'diagnostico' ? 'bg-amber-500' :
-              activeTab === 'reparacion' ? 'bg-blue-500' :
-              activeTab === 'reacondicionado' ? 'bg-emerald-500' :
-              activeTab === 'qc' ? 'bg-purple-500' :
-              activeTab === 'l3' ? 'bg-orange-500' :
-              activeTab === 'scraps' ? 'bg-rose-500' :
-              activeTab === 'listo' ? 'bg-teal-500' :
-              'bg-[#181c3a]'
-            }`}>
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-white/20 backdrop-blur-sm">
-                  <History className="w-6 h-6 text-white" />
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <Card className="my-0 flex max-h-[92dvh] w-full max-w-lg animate-rise-in flex-col overflow-hidden rounded-t-[1.75rem] p-0 shadow-2xl sm:my-4 sm:max-h-[85vh] sm:rounded-3xl">
+            <div className="flex shrink-0 items-center justify-between bg-[var(--primary)] px-4 py-3 text-[var(--primary-foreground)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="shrink-0 rounded-lg bg-white/20 p-1.5 backdrop-blur-sm">
+                  <History className="h-4 w-4" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="blue" className="font-black text-[9px] uppercase border-none text-white bg-white/20 backdrop-blur-sm">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="blue" className="border-none bg-white/20 text-[8px] font-black text-white uppercase backdrop-blur-sm">
                       {historyModalOpen.item.id}
                     </Badge>
+                    <span className="truncate font-mono text-[10px] text-white/80">{historyModalOpen.item.sn}</span>
                   </div>
-                  <h3 className="text-2xl font-black">Historial de Operaciones</h3>
-                  <span className="text-white/90 font-mono text-sm">{historyModalOpen.item.sn}</span>
+                  <h3 className="truncate text-sm font-black">Historial de Operaciones</h3>
                 </div>
               </div>
-              <button onClick={() => setHistoryModalOpen({isOpen: false, item: null})} className="text-white/80 hover:text-white transition-colors">
-                <XCircle size={32} strokeWidth={1.5} />
+              <button
+                type="button"
+                onClick={() => setHistoryModalOpen({ isOpen: false, item: null })}
+                className="ml-2 shrink-0 text-white/80 transition-colors hover:text-white"
+              >
+                <XCircle size={22} strokeWidth={1.5} />
               </button>
             </div>
-            
-            <div className="p-8 space-y-6 overflow-y-auto max-h-[60vh]">
-              <div className="relative pl-6 border-l-2 border-slate-100 space-y-8">
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--surface)] p-4 text-[var(--foreground)]">
+              <div className="relative space-y-4 border-l-2 border-[var(--border)] pl-4">
                 {loadingHistory ? (
-                  <div className="py-10 text-center">
-                    <Loader2 className="w-8 h-8 text-[#2ec4f1] animate-spin mx-auto" />
-                    <p className="text-[10px] font-black text-slate-400 uppercase mt-4 tracking-widest">Cargando historial...</p>
+                  <div className="py-6 text-center">
+                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-[var(--accent)]" />
+                    <p className="mt-2 text-[9px] font-black tracking-widest text-[var(--muted)] uppercase">
+                      Cargando historial...
+                    </p>
                   </div>
                 ) : historyItems.length === 0 ? (
-                  <div className="py-10 text-center">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">No hay historial registrado.</p>
+                  <div className="py-6 text-center">
+                    <p className="text-[9px] font-black tracking-widest text-[var(--muted)] uppercase">
+                      No hay historial registrado.
+                    </p>
                   </div>
                 ) : (
                   historyItems.map((record: any) => {
                     const isDiagnostic = record.action === 'DIAGNÓSTICO INICIAL COMPLETADO';
+                    const isWorkshopComplete =
+                      isDiagnostic || String(record.action || '').includes('COMPLETAD');
                     const payload = record.payload || {};
+                    const statusLabel = (status: string) => {
+                      if (status === 'in_workshop') return 'DIAGNÓSTICO';
+                      if (status === 'in_qc') return 'REPARACIÓN';
+                      if (status === 'in_validation') return 'CONTROL DE CALIDAD';
+                      if (status === 'in_control_warehouse') return 'L3';
+                      if (status === 'ready_to_dispatch') return 'REACONDICIONADO';
+                      if (status === 'scrapped' || status === 'irreparable') return 'SCRAPS';
+                      if (status === 'in_central_warehouse') return 'EQUIPO LISTO / BODEGA';
+                      if (status === 'RECEPCIONADO_BODEGA_GENERAL') return 'BACKOFFICE';
+                      return String(status).replace(/_/g, ' ').toUpperCase();
+                    };
+                    const lifecycleComment =
+                      (typeof payload.notes === 'string' && payload.notes) ||
+                      (typeof payload.observations === 'string' && payload.observations) ||
+                      (typeof payload.comment === 'string' && payload.comment) ||
+                      (typeof payload.box === 'string' && `Caja ${payload.box}`) ||
+                      '';
+                    const hidePayloadKeys = new Set([
+                      'reason',
+                      'status',
+                      'notes',
+                      'observations',
+                      'comment',
+                      'operator_name',
+                      'registered_by',
+                      'classified_by',
+                      'source',
+                      'box',
+                      'box_id',
+                      'nextStatus',
+                      'result',
+                      'items',
+                      'repairs',
+                      'diagnostics',
+                    ]);
                     return (
                       <div className="relative" key={record.id}>
-                        <div className={`absolute -left-[33px] top-1 bg-white border-2 rounded-full p-1 ${isDiagnostic ? 'border-amber-500' : 'border-blue-500'}`}>
+                        <div
+                          className={`absolute -left-[21px] top-0.5 rounded-full border-2 bg-[var(--surface)] p-0.5 ${
+                            isDiagnostic ? 'border-amber-500' : 'border-[var(--accent)]'
+                          }`}
+                        >
                           {isDiagnostic ? (
-                            <Stethoscope className={`w-3 h-3 text-amber-500`} />
+                            <Stethoscope className="h-2.5 w-2.5 text-amber-500" />
                           ) : (
-                            <Activity className={`w-3 h-3 text-blue-500`} />
+                            <Activity className="h-2.5 w-2.5 text-[var(--accent)]" />
                           )}
                         </div>
                         <div>
-                          <h4 className="text-sm font-black text-[#181c3a] uppercase">{record.action}</h4>
-                          <p className="text-[10px] font-bold text-slate-400 mt-1">
-                            {new Date(record.changed_at).toLocaleString()} • POR {record.profiles?.full_name?.toUpperCase() || 'SISTEMA'}
+                          <h4 className="text-sm leading-tight font-black text-[var(--heading)] uppercase">
+                            {record.action}
+                          </h4>
+                          <p className="mt-1 text-xs font-bold text-[var(--muted)]">
+                            {new Date(record.changed_at).toLocaleString()} •{' '}
+                            {record.profiles?.full_name?.toUpperCase() || 'SISTEMA'}
                           </p>
-                          <div className="mt-3 bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs text-slate-600">
-                            {isDiagnostic || record.action.includes('COMPLETAD') ? (
-                              <>
-                                {payload.result && (
-                                  <p><strong>Resultado:</strong> {
-                                    payload.result === 'reparacion' ? 'Reparación (L1/L2)' :
-                                    payload.result === 'reacondicionado' ? 'Reacondicionado' :
-                                    payload.result === 'l3' ? 'Falla Mayor (L3)' :
-                                    payload.result === 'scraps' ? 'Scrap / Desecho' :
-                                    payload.result === 'control_calidad' ? 'Control de Calidad QC' :
-                                    payload.result === 'listo' ? 'Aceptado / Listo' :
-                                    payload.result === 'rechazado_qc' ? 'Rechazado en QC' :
-                                    payload.result
-                                  }</p>
-                                )}
-                                {payload.notes && <p className="mt-1 whitespace-pre-wrap"><strong>Notas:</strong> {payload.notes}</p>}
-                                {(payload.items?.length > 0 || payload.repairs?.length > 0) && (
-                                  <div className="mt-2">
-                                    <p><strong>{record.action.includes('REPARACIÓN') ? 'Reparaciones' : 'Fallas / Items'} reportadas:</strong></p>
-                                    <ul className="list-disc ml-5 mt-1">
-                                      {(payload.items || payload.repairs).map((id: string) => {
-                                        const c = catDiagnosticos.find(d => d.id === id) || catReparaciones.find(r => r.id === id);
-                                        return <li key={id}>{c ? c.nombre : id}</li>;
-                                      })}
-                                    </ul>
-                                  </div>
-                                )}
-                                {payload.nextStatus && (
-                                  <div className="mt-4">
-                                    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#181c3a] text-white text-[11px] font-black tracking-widest shadow-md">
-                                      <span className="text-white/60">DERIVADO A:</span>
-                                      {
-                                        payload.nextStatus === 'in_workshop' ? 'DIAGNÓSTICO' :
-                                        payload.nextStatus === 'in_qc' ? 'REPARACIÓN' :
-                                        payload.nextStatus === 'in_validation' ? 'CONTROL DE CALIDAD' :
-                                        payload.nextStatus === 'in_control_warehouse' ? 'L3' :
-                                        payload.nextStatus === 'ready_to_dispatch' ? 'REACONDICIONADO' :
-                                        payload.nextStatus === 'scrapped' || payload.nextStatus === 'irreparable' ? 'SCRAPS' :
-                                        payload.nextStatus === 'in_central_warehouse' ? 'EQUIPO LISTO' :
-                                        payload.nextStatus
-                                      }
-                                    </span>
-                                  </div>
-                                )}
-                              </>
+                          <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-hover)] p-3.5">
+                            {isWorkshopComplete ? (
+                              <WorkshopHistoryRecordBody
+                                action={String(record.action || '')}
+                                payload={payload as Record<string, unknown>}
+                                diagnosticsCatalog={catDiagnosticos}
+                                repairsCatalog={catReparaciones}
+                                catalogNamesById={catalogNamesById}
+                              />
                             ) : (
-                              <div className="space-y-3">
-                                {payload.reason && <p className="text-sm"><strong>Motivo/Razón:</strong> {payload.reason}</p>}
+                              <div className="space-y-2">
+                                {payload.reason && (
+                                  <p className="text-[10px]">
+                                    <strong>Motivo:</strong> {payload.reason}
+                                  </p>
+                                )}
+                                {lifecycleComment && (
+                                  <p className="whitespace-pre-wrap text-[10px]">
+                                    <strong>Detalle:</strong> {lifecycleComment}
+                                  </p>
+                                )}
                                 {payload.status && (
                                   <div>
-                                    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#181c3a] text-white text-[11px] font-black tracking-widest shadow-md">
-                                      <span className="text-white/60">NUEVO ESTADO:</span>
-                                      {
-                                        payload.status === 'in_workshop' ? 'DIAGNÓSTICO' :
-                                        payload.status === 'in_qc' ? 'REPARACIÓN' :
-                                        payload.status === 'in_validation' ? 'CONTROL DE CALIDAD' :
-                                        payload.status === 'in_control_warehouse' ? 'L3' :
-                                        payload.status === 'ready_to_dispatch' ? 'REACONDICIONADO' :
-                                        payload.status === 'scrapped' || payload.status === 'irreparable' ? 'SCRAPS' :
-                                        payload.status === 'in_central_warehouse' ? 'EQUIPO LISTO' :
-                                        payload.status.toUpperCase()
-                                      }
+                                    <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-2 py-1 text-[9px] font-black tracking-wide text-[var(--primary-foreground)]">
+                                      <span className="text-white/60">ESTADO:</span>
+                                      {statusLabel(String(payload.status))}
                                     </span>
                                   </div>
                                 )}
-                                {Object.keys(payload).filter(k => k !== 'reason' && k !== 'status').map(k => (
-                                  <p key={k}><strong>{k}:</strong> {String(payload[k])}</p>
-                                ))}
+                                <WorkshopAuditHumanBody payload={payload as Record<string, unknown>} />
                               </div>
                             )}
                           </div>
@@ -2059,695 +2479,84 @@ ${funcNotes || 'Ninguno evaluado'}
 
       {/* MODAL DE DETALLE DE SERIE */}
       {showItemDetail && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#181c3a]/80 backdrop-blur-sm p-4">
-          <Card className="w-full max-w-2xl bg-white rounded-[2.5rem] shadow-2xl border-none overflow-hidden animate-rise-in p-0">
-            <div className={`p-8 border-b border-white/10 flex justify-between items-center text-white ${
-              activeTab === 'diagnostico' ? 'bg-amber-500' :
-              activeTab === 'reparacion' ? 'bg-blue-500' :
-              activeTab === 'reacondicionado' ? 'bg-emerald-500' :
-              activeTab === 'qc' ? 'bg-purple-500' :
-              activeTab === 'l3' ? 'bg-orange-500' :
-              activeTab === 'scraps' ? 'bg-rose-500' :
-              activeTab === 'listo' ? 'bg-teal-500' :
-              'bg-[#181c3a]'
-            }`}>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white bg-white/20 backdrop-blur-sm">
-                  <Box size={24} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="blue" className="font-black text-[9px] uppercase border-none text-white bg-white/20 backdrop-blur-sm">
-                      {showItemDetail.id}
-                    </Badge>
-                  </div>
-                  <h3 className="text-2xl font-black text-white">Detalle de Equipo</h3>
-                </div>
-              </div>
-              <button onClick={() => setShowItemDetail(null)} className="text-white/80 hover:text-white transition-colors">
-                <XCircle size={32} strokeWidth={1.5} />
-              </button>
-            </div>
-            
-            <div className="p-8 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">SN Principal</p>
-                  <p className="text-sm font-mono font-bold text-[#181c3a]">{showItemDetail.sn}</p>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Marca / Modelo</p>
-                  <p className="text-sm font-black text-[#181c3a] uppercase">{showItemDetail.marca} {showItemDetail.modelo}</p>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tecnología</p>
-                  <p className="text-sm font-black text-[#181c3a] uppercase">{showItemDetail.tecnologia}</p>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total de Series</p>
-                  <p className="text-sm font-black text-[#181c3a]">{showItemDetail.total_series}</p>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Canal de Ingreso</p>
-                  <p className="text-sm font-black text-[#181c3a] uppercase">{showItemDetail.courier}</p>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Sucursal / Agencia</p>
-                  <p className="text-sm font-black text-[#181c3a] uppercase">{showItemDetail.agencia}</p>
-                </div>
-                <div className="col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Guía de Ingreso</p>
-                  <p className="text-sm font-black text-[#181c3a] uppercase">{showItemDetail.guide}</p>
-                </div>
-              </div>
-
-              {showItemDetail.all_sns && showItemDetail.all_sns.length > 1 && (
-                <div>
-                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Todas las Series Registradas</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {showItemDetail.all_sns.map((s: string, i: number) => (
-                      <span key={i} className="px-3 py-1.5 bg-blue-50 text-blue-600 border border-blue-100 rounded-lg text-xs font-mono font-bold">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
+        <ItemDetailModal
+          item={showItemDetail}
+          activeTab={activeTab}
+          onClose={() => setShowItemDetail(null)}
+          catDiagnosticos={catDiagnosticos}
+          catReparaciones={catReparaciones}
+          catalogNamesById={catalogNamesById}
+        />
       )}
 
       {/* ===== MODAL DESPACHO SCRAPS (FULL FEATURED) ===== */}
       {scrapDispatchModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181c3a]/60 backdrop-blur-sm p-4">
-          <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-rise-in">
-
-            {/* ── Header ── */}
-            <div className="bg-gradient-to-r from-rose-600 to-rose-400 p-6 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="bg-white/20 p-3 rounded-2xl">
-                  <Package className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <p className="text-[9px] font-black text-white/60 uppercase tracking-[0.25em]">Taller · Producción</p>
-                  <h2 className="text-2xl font-black text-white">Despacho SCRAP</h2>
-                  <p className="text-[11px] text-white/70 mt-0.5">
-                    {filteredTasks.length} equipo(s) en cola SCRAP · {scrapScannedItems.length} seleccionado(s) para despacho
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setScrapDispatchModal({isOpen: false, item: null});
-                  setScrapScannedItems([]);
-                  setScrapScanInput('');
-                  setScrapScanError('');
-                  setScrapBoxStep('crear_caja');
-                  setScrapBoxMarca('');
-                  setScrapBoxModelo('');
-                  setScrapBoxTecnologia('');
-                  setScrapBoxCantidad('');
-                  setScrapGuideNumber('');
-                }}
-                className="text-white/70 hover:text-white p-2 hover:bg-white/20 rounded-xl transition-all"
-              ><X className="w-5 h-5" /></button>
-            </div>
-
-            {/* ── Sub-nav (solo visible en paso despacho) ── */}
-            {scrapBoxStep === 'despacho' && (
-              <div className="flex gap-1 px-6 pt-4 pb-0 bg-slate-50 border-b border-slate-100 shrink-0">
-                {([['resumen', BarChart3, 'Resumen SCRAP'], ['pistolero', ScanLine, 'Pistolero / Scanner']] as const).map(([view, Icon, label]) => (
-                  <button
-                    key={view}
-                    onClick={() => setScrapActiveView(view)}
-                    className={`flex items-center gap-2 px-5 py-3 text-[10px] font-black uppercase tracking-widest rounded-t-xl transition-all ${
-                      scrapActiveView === view
-                        ? 'bg-white border-2 border-b-white border-slate-100 text-rose-600 -mb-px z-10'
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />{label}
-                    {view === 'pistolero' && scrapScannedItems.length > 0 && (
-                      <span className="ml-1 px-2 py-0.5 bg-rose-500 text-white rounded-full text-[9px] font-black">{scrapScannedItems.length}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* ── Body ── */}
-            <div className="flex-1 overflow-y-auto">
-
-              {/* ── PASO 1: CREAR CAJA ── */}
-              {scrapBoxStep === 'crear_caja' && (
-                <div className="p-8 space-y-6">
-                  {/* Título paso */}
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-rose-500 text-white flex items-center justify-center text-sm font-black">1</div>
-                    <div>
-                      <h3 className="text-sm font-black text-[#181c3a] uppercase tracking-wider">Detalle de la Caja</h3>
-                      <p className="text-[10px] text-slate-400 font-medium">Ingresa los datos del lote a despachar antes de escanear</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {/* Marca */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">
-                        Marca <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        value={scrapBoxMarca}
-                        onChange={e => { setScrapBoxMarca(e.target.value); setScrapBoxModelo(''); }}
-                        className="w-full px-4 py-3.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-rose-400 transition-colors appearance-none cursor-pointer"
-                      >
-                        <option value="">Seleccionar marca...</option>
-                        {catMarcas.map((m: any) => (
-                          <option key={m.id} value={m.name}>{m.name}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Modelo */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">
-                        Modelo <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        value={scrapBoxModelo}
-                        onChange={e => setScrapBoxModelo(e.target.value)}
-                        className="w-full px-4 py-3.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-rose-400 transition-colors appearance-none cursor-pointer disabled:opacity-50"
-                        disabled={!scrapBoxMarca}
-                      >
-                        <option value="">{scrapBoxMarca ? 'Seleccionar modelo...' : 'Primero selecciona una marca'}</option>
-                        {catModelos
-                          .filter((m: any) => {
-                            if (!scrapBoxMarca) return true;
-                            const marca = catMarcas.find((b: any) => b.name === scrapBoxMarca);
-                            return marca ? m.brand_id === marca.id : true;
-                          })
-                          .map((m: any) => (
-                            <option key={m.id} value={m.name}>{m.name}</option>
-                          ))
-                        }
-                      </select>
-                    </div>
-
-                    {/* Tecnología */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">
-                        Tecnología <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        value={scrapBoxTecnologia}
-                        onChange={e => setScrapBoxTecnologia(e.target.value)}
-                        className="w-full px-4 py-3.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-rose-400 transition-colors appearance-none cursor-pointer"
-                      >
-                        <option value="">Seleccionar tecnología...</option>
-                        {catTecnologias.map((t: any) => (
-                          <option key={t.id} value={t.name}>{t.name}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Cantidad */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">
-                        Cantidad <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={scrapBoxCantidad}
-                        onChange={e => setScrapBoxCantidad(e.target.value === '' ? '' : parseInt(e.target.value))}
-                        placeholder="Ej: 10"
-                        className="w-full px-4 py-3.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-rose-400 transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Resumen visual */}
-                  {(scrapBoxMarca || scrapBoxModelo || scrapBoxTecnologia || scrapBoxCantidad) && (
-                    <div className="bg-rose-50 border-2 border-rose-100 rounded-2xl p-5 flex flex-wrap gap-4">
-                      {scrapBoxMarca && (
-                        <div>
-                          <p className="text-[9px] font-black text-rose-400 uppercase tracking-widest">Marca</p>
-                          <p className="text-sm font-black text-[#181c3a]">{scrapBoxMarca}</p>
-                        </div>
-                      )}
-                      {scrapBoxModelo && (
-                        <div>
-                          <p className="text-[9px] font-black text-rose-400 uppercase tracking-widest">Modelo</p>
-                          <p className="text-sm font-black text-[#181c3a]">{scrapBoxModelo}</p>
-                        </div>
-                      )}
-                      {scrapBoxTecnologia && (
-                        <div>
-                          <p className="text-[9px] font-black text-rose-400 uppercase tracking-widest">Tecnología</p>
-                          <p className="text-sm font-black text-[#181c3a]">{scrapBoxTecnologia}</p>
-                        </div>
-                      )}
-                      {scrapBoxCantidad !== '' && (
-                        <div>
-                          <p className="text-[9px] font-black text-rose-400 uppercase tracking-widest">Cantidad</p>
-                          <p className="text-sm font-black text-[#181c3a]">{scrapBoxCantidad} unidades</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Botón continuar */}
-                  <button
-                    onClick={() => {
-                      if (!scrapBoxMarca || !scrapBoxModelo || !scrapBoxTecnologia || scrapBoxCantidad === '') {
-                        alert('Por favor completa todos los campos: Marca, Modelo, Tecnología y Cantidad.');
-                        return;
-                      }
-                      // Autogenerar conduce al crear la caja
-                      setScrapGuideNumber(generateConduceNumber());
-                      setScrapBoxStep('despacho');
-                      setScrapActiveView('pistolero');
-                    }}
-                    className="w-full py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-sm uppercase tracking-widest transition-all shadow-lg shadow-rose-500/25 flex items-center justify-center gap-3 active:scale-[0.99]"
-                  >
-                    <Layers className="w-5 h-5" />
-                    Crear Caja y Continuar
-                  </button>
-                </div>
-              )}
-
-              {/* VIEW: RESUMEN */}
-              {scrapBoxStep === 'despacho' && scrapActiveView === 'resumen' && (() => {
-                // Group filteredTasks by marca+modelo+tecnologia
-                const groups: Record<string, {marca: string, modelo: string, tecnologia: string, cantidad: number, items: any[]}> = {};
-                filteredTasks.forEach(t => {
-                  const key = `${t.marca}||${t.modelo}||${t.tecnologia}`;
-                  if (!groups[key]) groups[key] = { marca: t.marca, modelo: t.modelo, tecnologia: t.tecnologia, cantidad: 0, items: [] };
-                  groups[key].cantidad += (t.all_sns?.length || 1);
-                  groups[key].items.push(t);
-                });
-                const groupList = Object.values(groups);
-                return (
-                  <div className="p-6 space-y-5">
-                    {filteredTasks.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <Trash2 className="w-12 h-12 text-rose-200 mb-4" />
-                        <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Sin equipos en SCRAP</p>
-                        <p className="text-xs text-slate-300 mt-1">Los equipos marcados como irreparables aparecerán aquí</p>
-                      </div>
-                    ) : (
-                      <>
-                        {/* Tabla agrupada */}
-                        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-                          <table className="w-full">
-                            <thead className="bg-rose-500">
-                              <tr>
-                                {['Marca', 'Modelo', 'Tecnología', 'Cantidad', 'Series'].map(h => (
-                                  <th key={h} className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-widest text-white">{h}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-50">
-                              {groupList.map((g, i) => (
-                                <tr key={i} className="hover:bg-rose-50/30 transition-colors">
-                                  <td className="px-5 py-4">
-                                    <span className="text-xs font-black text-[#181c3a] uppercase">{g.marca}</span>
-                                  </td>
-                                  <td className="px-5 py-4">
-                                    <span className="text-xs font-bold text-slate-600 uppercase">{g.modelo}</span>
-                                  </td>
-                                  <td className="px-5 py-4">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase">{g.tecnologia}</span>
-                                  </td>
-                                  <td className="px-5 py-4">
-                                    <span className="inline-flex items-center justify-center w-8 h-8 bg-rose-100 text-rose-700 rounded-xl text-sm font-black">{g.cantidad}</span>
-                                  </td>
-                                  <td className="px-5 py-4">
-                                    <div className="flex flex-wrap gap-1">
-                                      {g.items.flatMap(it => it.all_sns || [it.sn]).slice(0,3).map((sn: string, si: number) => (
-                                        <span key={si} className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[9px] font-mono">{sn}</span>
-                                      ))}
-                                      {g.cantidad > 3 && <span className="px-2 py-0.5 bg-rose-100 text-rose-500 rounded text-[9px] font-bold">+{g.cantidad - 3}</span>}
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                            <tfoot className="bg-slate-50 border-t border-slate-100">
-                              <tr>
-                                <td colSpan={3} className="px-5 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">TOTAL</td>
-                                <td className="px-5 py-3">
-                                  <span className="inline-flex items-center justify-center w-8 h-8 bg-rose-500 text-white rounded-xl text-sm font-black">
-                                    {filteredTasks.reduce((a, t) => a + (t.all_sns?.length || 1), 0)}
-                                  </span>
-                                </td>
-                                <td />
-                              </tr>
-                            </tfoot>
-                          </table>
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-bold text-center">Usa el tab <span className="text-rose-500">Pistolero / Scanner</span> para seleccionar y despachar</p>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* VIEW: PISTOLERO */}
-              {scrapBoxStep === 'despacho' && scrapActiveView === 'pistolero' && (
-                <div className="p-6 grid grid-cols-2 gap-5 h-full">
-
-                  {/* LEFT: Escáner de Series + Progreso */}
-                  <div className="space-y-5">
-
-                    {/* Escáner card */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-                      <h3 className="text-sm font-black text-[#181c3a]">Escáner de Series</h3>
-
-                      {/* Campo SN único */}
-                      <div>
-                        <div className="flex justify-between mb-1">
-                          <label className="text-xs font-black text-slate-700">SN <span className="text-rose-500">*</span></label>
-                          <span className="text-[10px] font-bold text-slate-400">Max: 15</span>
-                        </div>
-                        <input
-                          id="scrap-sn-input"
-                          autoFocus
-                          type="text"
-                          maxLength={15}
-                          value={scrapScanSN}
-                          onChange={e => { setScrapScanSN(e.target.value.toUpperCase()); setScrapScanError(''); }}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') {
-                              const snVal = scrapScanSN.trim().toUpperCase();
-                              if (!snVal) { setScrapScanError('El SN es obligatorio'); return; }
-                              if (scrapScannedItems.find(i => i.sn === snVal)) { setScrapScanError(`"${snVal}" ya fue registrado en esta caja`); setScrapScanSN(''); return; }
-                              // Validar que el SN esté en cola SCRAP
-                              const found = filteredTasks.find(t =>
-                                (t.all_sns || [t.sn]).map((s: string) => s.toUpperCase()).includes(snVal)
-                              );
-                              if (!found) {
-                                setScrapScanError(`"${snVal}" no está en estatus SCRAP — solo se pueden despachar equipos en cola SCRAP`);
-                                return;
-                              }
-                              const idx = scrapScannedItems.length;
-                              setScrapScannedItems(prev => [...prev, {
-                                num: idx + 1,
-                                sn: snVal,
-                                os: found.id,
-                                marca: found.marca,
-                                modelo: found.modelo,
-                                dbId: found.dbId,
-                                all_dbIds: found.all_dbIds,
-                                usuario: 'Actual'
-                              }]);
-                              setScrapScanSN('');
-                              setScrapScanError('');
-                              document.getElementById('scrap-sn-input')?.focus();
-                            }
-                          }}
-                          placeholder="Escanear SN (15 dig)..."
-                          className={`w-full px-4 py-3 border rounded-xl text-sm font-mono font-bold outline-none transition-colors ${
-                            scrapScanError ? 'border-rose-400 bg-rose-50' : 'border-slate-200 bg-white focus:border-rose-400'
-                          }`}
-                        />
-                        <div className="flex justify-end mt-1">
-                          <span className="text-[10px] font-bold text-slate-400">{scrapScanSN.length} / 15</span>
-                        </div>
-                      </div>
-
-                      {/* Error */}
-                      {scrapScanError && (
-                        <p className="text-[10px] font-black text-rose-500 flex items-center gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5" />{scrapScanError}
-                        </p>
-                      )}
-
-                      {/* Botón registrar */}
-                      <button
-                        onClick={() => {
-                          const snVal = scrapScanSN.trim().toUpperCase();
-                          if (!snVal) { setScrapScanError('El SN es obligatorio'); return; }
-                          if (scrapScannedItems.find(i => i.sn === snVal)) { setScrapScanError(`"${snVal}" ya fue registrado en esta caja`); setScrapScanSN(''); return; }
-                          // Validar que el SN esté en cola SCRAP
-                          const found = filteredTasks.find(t =>
-                            (t.all_sns || [t.sn]).map((s: string) => s.toUpperCase()).includes(snVal)
-                          );
-                          if (!found) {
-                            setScrapScanError(`"${snVal}" no está en estatus SCRAP — solo se pueden despachar equipos en cola SCRAP`);
-                            return;
-                          }
-                          const idx = scrapScannedItems.length;
-                          setScrapScannedItems(prev => [...prev, {
-                            num: idx + 1,
-                            sn: snVal,
-                            os: found.id,
-                            marca: found.marca,
-                            modelo: found.modelo,
-                            dbId: found.dbId,
-                            all_dbIds: found.all_dbIds,
-                            usuario: 'Actual'
-                          }]);
-                          setScrapScanSN('');
-                          setScrapScanError('');
-                          document.getElementById('scrap-sn-input')?.focus();
-                        }}
-                        className="w-full py-3.5 bg-[#181c3a] hover:bg-[#232848] text-white font-black text-sm rounded-xl transition-all active:scale-[0.99] tracking-wider"
-                      >
-                        Registrar Equipo (Enter)
-                      </button>
-                    </div>
-
-                    {/* Progreso de la Caja */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-black text-slate-500">Progreso de la Caja</h3>
-                      </div>
-                      <div className="flex items-center gap-3 mb-3">
-                        <span className="text-3xl font-black text-[#181c3a]">{scrapScannedItems.length}</span>
-                        <span className="text-sm font-bold text-slate-400">/ {scrapBoxCantidad || '—'} equipos</span>
-                      </div>
-                      {/* Barra de progreso */}
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: scrapBoxCantidad
-                              ? `${Math.min(100, (scrapScannedItems.length / (scrapBoxCantidad as number)) * 100)}%`
-                              : '0%',
-                            background: scrapScannedItems.length >= (scrapBoxCantidad as number)
-                              ? 'linear-gradient(90deg,#10b981,#34d399)'
-                              : 'linear-gradient(90deg,#f43f5e,#fb7185)'
-                          }}
-                        />
-                      </div>
-                      {typeof scrapBoxCantidad === 'number' && scrapScannedItems.length >= scrapBoxCantidad && scrapBoxCantidad > 0 && (
-                        <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-2 flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Caja completa
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* RIGHT: Tabla Contenido de la Caja */}
-                  <div className="flex flex-col h-full">
-                    <h3 className="text-sm font-black text-[#181c3a] mb-3">Contenido de la Caja</h3>
-
-                    {/* Tabla */}
-                    <div className="flex-1 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                      {scrapScannedItems.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-48 text-center">
-                          <ScanLine className="w-10 h-10 text-rose-200 mb-3" />
-                          <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Registra equipos con el escáner</p>
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto overflow-y-auto max-h-[420px] custom-scrollbar">
-                          <table className="w-full text-xs">
-                            <thead className="sticky top-0 bg-white border-b border-slate-100 z-10">
-                              <tr>
-                                <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">#</th>
-                                <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">SAP</th>
-                                <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">SN</th>
-                                <th className="px-3 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">Usuario</th>
-                                <th className="w-8" />
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-50">
-                              {[...scrapScannedItems].reverse().map((sc, i) => (
-                                <tr key={i} className="hover:bg-slate-50 transition-colors">
-                                  <td className="px-3 py-3">
-                                    <span className="text-[10px] font-black text-slate-400">{scrapScannedItems.length - i}</span>
-                                  </td>
-                                  <td className="px-3 py-3">
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[9px] font-black">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                                      OK (SN)
-                                    </span>
-                                  </td>
-                                  <td className="px-3 py-3">
-                                    <span className="text-xs font-black text-emerald-600 font-mono">{sc.sn}</span>
-                                  </td>
-                                  <td className="px-3 py-3">
-                                    <span className="text-[10px] font-bold text-slate-500">{sc.usuario || 'Actual'}</span>
-                                  </td>
-                                  <td className="px-3 py-3">
-                                    <button
-                                      onClick={() => setScrapScannedItems(prev => prev.filter((_, idx) => idx !== (scrapScannedItems.length - 1 - i)))}
-                                      className="text-slate-300 hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-50"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                </div>
-              )}
-
-              {/* Conduce + Notas + Botón — visible en paso despacho debajo del pistolero */}
-              {scrapBoxStep === 'despacho' && (
-                <div className="px-6 pb-6 space-y-3">
-                  {/* Conduce de Salida de Scraps */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
-                        Conduce de Salida de Scraps <span className="text-rose-500">*</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setScrapGuideNumber(generateConduceNumber())}
-                        className="text-[9px] font-black text-rose-500 hover:text-rose-700 uppercase tracking-widest flex items-center gap-1 transition-colors"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        Regenerar
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={scrapGuideNumber}
-                        onChange={e => setScrapGuideNumber(e.target.value)}
-                        placeholder="CS-SCRAP-2026-001"
-                        className="w-full pl-4 pr-28 py-3 bg-rose-50 border-2 border-rose-200 rounded-xl text-sm font-black text-rose-700 outline-none focus:border-rose-400 transition-colors font-mono tracking-wider"
-                      />
-                      {scrapGuideNumber && (
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[9px] font-black text-rose-400 uppercase tracking-widest">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-rose-400" />
-                          Generado
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Notas */}
-                  <div>
-                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Notas</label>
-                    <textarea
-                      value={scrapNotes}
-                      onChange={e => setScrapNotes(e.target.value)}
-                      placeholder="Destino, proveedor de reciclaje..."
-                      rows={2}
-                      className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-rose-400 transition-colors resize-none"
-                    />
-                  </div>
-
-                  {/* Botón confirmar */}
-                  <Button
-                    variant="primary"
-                    className="w-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/20 font-black py-4"
-                    rightIcon={scrapDispatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    onClick={async () => {
-                      if (scrapScannedItems.length === 0) { alert('Escanea al menos un equipo antes de despachar.'); return; }
-                      if (!scrapGuideNumber.trim()) { alert('Ingresa o genera el número de conduce.'); return; }
-                      setScrapDispatching(true);
-                      try {
-                        const { logAdvancedAudit } = await import('@/lib/database/audit');
-                        const { updateSeriesStatus } = await import('@/lib/database/workshop');
-                        for (const sc of scrapScannedItems) {
-                          const ids = sc.all_dbIds || [sc.dbId];
-                          for (const id of ids) {
-                            await updateSeriesStatus(id, 'dispatched');
-                            await logAdvancedAudit({
-                              module: 'Taller',
-                              tableName: 'series',
-                              recordId: id,
-                              action: 'SCRAP DESPACHADO',
-                              severity: 'WARNING',
-                              newValues: { conduce: scrapGuideNumber, notes: scrapNotes, serial: sc.sn, os: sc.os, modelo: sc.modelo }
-                            });
-                          }
-                        }
-                        alert(`✅ ${scrapScannedItems.length} equipo(s) despachados con guía: ${scrapGuideNumber}`);
-                        setScrapDispatchModal({isOpen: false, item: null});
-                        setScrapScannedItems([]);
-                        setScrapGuideNumber('');
-                        setScrapNotes('');
-                        fetchTasks();
-                      } catch (err: any) {
-                        alert(`Error: ${err.message}`);
-                      }
-                      setScrapDispatching(false);
-                    }}
-                  >
-                    {scrapDispatching ? 'Despachando...' : `Confirmar Despacho (${scrapScannedItems.length})`}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <ScrapDispatchModal
+          filteredTasks={filteredTasks}
+          catMarcas={catMarcas}
+          catModelos={catModelos}
+          catTecnologias={catTecnologias}
+          scrapScannedItems={scrapScannedItems}
+          setScrapScannedItems={setScrapScannedItems}
+          scrapScanError={scrapScanError}
+          setScrapScanError={setScrapScanError}
+          scrapBoxStep={scrapBoxStep}
+          setScrapBoxStep={setScrapBoxStep}
+          scrapBoxMarca={scrapBoxMarca}
+          setScrapBoxMarca={setScrapBoxMarca}
+          scrapBoxModelo={scrapBoxModelo}
+          setScrapBoxModelo={setScrapBoxModelo}
+          scrapBoxTecnologia={scrapBoxTecnologia}
+          setScrapBoxTecnologia={setScrapBoxTecnologia}
+          scrapBoxCantidad={scrapBoxCantidad}
+          setScrapBoxCantidad={setScrapBoxCantidad}
+          scrapGuideNumber={scrapGuideNumber}
+          setScrapGuideNumber={setScrapGuideNumber}
+          scrapActiveView={scrapActiveView}
+          setScrapActiveView={setScrapActiveView}
+          scrapScanSN={scrapScanSN}
+          setScrapScanSN={setScrapScanSN}
+          scrapNotes={scrapNotes}
+          setScrapNotes={setScrapNotes}
+          scrapDispatching={scrapDispatching}
+          setScrapDispatching={setScrapDispatching}
+          generateConduceNumber={generateConduceNumber}
+          fetchTasks={fetchTasks}
+          onClose={() => {
+            setScrapDispatchModal({ isOpen: false, item: null });
+            setScrapScannedItems([]);
+            setScrapScanInput('');
+            setScrapScanError('');
+            setScrapBoxStep('crear_caja');
+            setScrapBoxMarca('');
+            setScrapBoxModelo('');
+            setScrapBoxTecnologia('');
+            setScrapBoxCantidad('');
+            setScrapGuideNumber('');
+            setScrapNotes('');
+          }}
+        />
       )}
-
       {/* MODAL RETURN TO STAGE */}
       {returnModalOpen.isOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#181c3a]/40 backdrop-blur-sm p-4">
-          <Card className="max-w-md w-full shadow-2xl animate-rise-in p-0 overflow-hidden">
-            <div className="p-6 bg-amber-500 text-white flex justify-between items-center">
-              <div className="flex items-center gap-3">
-                <RotateCcw className="w-5 h-5 text-amber-100" />
-                <div>
-                  <h3 className="font-black text-lg">Mover Equipo de Etapa</h3>
-                  <p className="text-[10px] font-bold text-amber-100 uppercase tracking-widest mt-0.5">Selecciona el nuevo destino</p>
-                </div>
-              </div>
-              <button onClick={() => setReturnModalOpen({isOpen: false, item: null})} className="text-white/60 hover:text-white transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-6 bg-slate-50">
-              <p className="text-xs font-bold text-slate-600">
-                Selecciona a qué etapa deseas mover el equipo <span className="font-black text-[#181c3a]">{returnModalOpen.item?.sn}</span>:
-              </p>
-              <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Etapa de Destino <span className="text-rose-500">*</span></label>
-                <select value={returnTargetStage} onChange={e => setReturnTargetStage(e.target.value)} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#181c3a] outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all">
-                  <option value="in_workshop">Diagnóstico</option>
-                  <option value="in_refurbish">Reacondicionado</option>
-                  <option value="in_repair">Reparación</option>
-                  <option value="in_l3">L3 (Avanzado)</option>
-                  <option value="scrap">SCRAPS</option>
-                </select>
-              </div>
-              <Button
-                variant="primary"
-                disabled={!returnTargetStage || loading}
-                className="w-full bg-[#181c3a] hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-500 text-white shadow-lg py-4 font-black mt-2 disabled:shadow-none"
-                onClick={handleReturnToStage}
-              >
-                {loading ? 'Moviendo...' : 'Confirmar Movimiento'}
-              </Button>
-            </div>
-          </Card>
-        </div>
+        <ReturnStageModal
+          item={returnModalOpen.item}
+          returnTargetStage={returnTargetStage}
+          setReturnTargetStage={setReturnTargetStage}
+          loading={loading}
+          fromScraps={activeTab === 'scraps'}
+          onClose={() => setReturnModalOpen({ isOpen: false, item: null })}
+          onConfirm={handleReturnToStage}
+        />
+      )}
+      {commentModalOpen.isOpen && (
+        <ScrapCommentModal
+          item={commentModalOpen.item}
+          loading={commentSaving}
+          onClose={() => setCommentModalOpen({ isOpen: false, item: null })}
+          onConfirm={(c) => void handleSaveScrapComment(c)}
+        />
       )}
     </ModulePage>
   );
 }
-

@@ -39,3 +39,35 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+
+# InsightFace ONNX + ORT wasm (descargar con npm run download:insightface)
+/public/models/insightface/*.onnx
+/public/onnx/
+/.tmp-insightface/
+
+# upgrade/recovery validation (dumps never committed)
+/.supabase-isolated-upgrade-work/
+/artifacts/upgrade-recovery-a14b4ce/
+*.dump
+!docs/changes/upgrade-recovery-a14b4ce/fixtures/*.dump
+
+# agent/dev scratch files (one-off scripts, transcripts, extractions)
+/scratch/
+/.npm-cache/
+/tmp/
+/query_*.js
+/apply_*.js
+/_*.py
+/_*.txt
+scripts/_*
+scripts/write-backoffice-*
+scripts/backoffice_six_contents.py
+scripts/*_six_files.js
+**/_extract_*.py
+**/_wire_*.py
+**/_migrate_*.py
+**/_commit_msg.txt
+
+.vercel

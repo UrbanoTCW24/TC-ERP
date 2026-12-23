@@ -1,0 +1,45 @@
+{
+  "artifactId": "tc-erp-pre-a14b4ce",
+  "targetGitCommit": "a14b4ce22a6d53514fd69392c3b32e7016d00e5e",
+  "sourceEnvironment": "REPLICA_OR_BACKUP_ID",
+  "postgresVersionSource": "15.x",
+  "exportedAtUtc": "YYYY-MM-DDTHH:mm:ssZ",
+  "files": [
+    {
+      "path": "tc-erp-pre-a14b4ce-base.dump",
+      "format": "pg_custom",
+      "sha256": "FILL_AFTER_EXPORT",
+      "bytes": 0
+    }
+  ],
+  "restoreOrder": null,
+  "schemaMigrationsSnapshot": {
+    "lastVersion": "FILL_FROM_01_schema_migrations_inventory.sql",
+    "lastName": "FILL",
+    "rowCount": 0
+  },
+  "bootstrapDecisions": {
+    "apply014": false,
+    "apply109900": false,
+    "rationale": "Base operativa con esquema 010+ / HR ya presente"
+  },
+  "responsiblePartyAttestation": {
+    "name": "NAME / ROLE",
+    "datedUtc": "YYYY-MM-DDTHH:mm:ssZ",
+    "anonymizationReviewCompleted": true,
+    "notes": "Humano confirma anonimización; no sustituye controles automáticos"
+  },
+  "automatedChecks": {
+    "sha256Verified": true,
+    "pgRestoreListVerified": true,
+    "anonymizationVerified": false
+  },
+  "sentinelCases": [
+    {
+      "label": "shared_secondary_two_mains",
+      "serviceOrderIds": [],
+      "serialNumbers": [],
+      "notes": "Centinela anti-fusión 177/272"
+    }
+  ]
+}

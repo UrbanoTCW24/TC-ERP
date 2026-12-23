@@ -1,45 +1,99 @@
 "use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { User, Lock, ShieldCheck, ChevronRight, LogIn, Fingerprint } from 'lucide-react';
-import { Button, Spinner } from '@/components/ui';
+import { useState, type FormEvent } from 'react';
+import {
+  LoginBrand,
+  LoginFooter,
+  LoginFormCard,
+  LoginLayout,
+} from '@/components/auth';
 import { signInWithEmail } from '@/lib/auth';
+import { clearAuthRecoveryHalt } from '@/lib/auth/sessionRecovery';
+import { resolveHomePath } from '@/lib/auth/resolveHomePath';
+import { fetchAuthzMe } from '@/components/authz/AuthzProvider';
+import { registerUserSession } from '@/lib/userSession';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { requestPasswordResetEmail } from '@/lib/actions/users';
+import { Spinner } from '@/components/ui';
+import { AlertCircle, ArrowLeft, Mail } from 'lucide-react';
+
+function normalizeLoginEmail(raw: string): string {
+  let loginIdentifier = raw.trim();
+  if (loginIdentifier && !loginIdentifier.includes('@')) {
+    loginIdentifier = `${loginIdentifier}@techcorps.com`;
+  }
+  return loginIdentifier.toLowerCase();
+}
+
+function initialLoginErrorFromUrl(): string {
+  if (typeof window === 'undefined') return '';
+  const err = new URLSearchParams(window.location.search).get('error');
+  if (err === 'enlace_invalido_o_expirado') {
+    return 'El enlace de invitación o recuperación no es válido o ha expirado. Solicite uno nuevo.';
+  }
+  return '';
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const router = useRouter();
+  const [error, setError] = useState(initialLoginErrorFromUrl);
+  const [mode, setMode] = useState<'login' | 'recover'>('login');
+  const [recoverEmail, setRecoverEmail] = useState('');
+  const [recoverLoading, setRecoverLoading] = useState(false);
+  const [recoverDone, setRecoverDone] = useState(false);
+  const [recoverError, setRecoverError] = useState('');
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const openRecover = () => {
+    setMode('recover');
+    setRecoverDone(false);
+    setRecoverError('');
+    setRecoverEmail(normalizeLoginEmail(email) || email.trim());
+  };
+
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
     try {
-      const authData = await signInWithEmail(email, password);
-      
-      if (authData?.user?.id && authData.user.id !== 'dev-user') {
-        const res = await fetch('/api/auth/session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: authData.user.id })
-        });
-        const sessionData = await res.json();
-        if (sessionData.sessionId) {
-          localStorage.setItem('tcerp_session_id', sessionData.sessionId);
+      const loginIdentifier = normalizeLoginEmail(email);
+
+      const authData = await signInWithEmail(loginIdentifier, password);
+      clearAuthRecoveryHalt();
+
+      if (authData?.user?.id) {
+        // Esperar a que cookies/sesión Auth queden usables (evita bounce al login).
+        const sb = getSupabaseBrowserClient();
+        for (let i = 0; i < 10; i++) {
+          const { data } = sb ? await sb.auth.getSession() : { data: { session: null } };
+          if (data.session?.access_token) break;
+          await new Promise((r) => setTimeout(r, 100));
         }
+        await registerUserSession(authData.user.id);
       }
 
-      router.push('/dashboard');
-    } catch (err: any) {
-      let errorMessage = err.message || 'Error inesperado al iniciar sesión.';
-      if (errorMessage.includes('Invalid login credentials')) {
-        errorMessage = 'Credenciales incorrectas. Por favor verifique que su usuario/correo y contraseña estén bien escritos.';
-      } else if (errorMessage.includes('Email not confirmed')) {
+      // Aterrizaje según permisos: técnicos → Taller; no forzar Dashboard Gerencial.
+      let home = '/dashboard';
+      try {
+        const authz = await fetchAuthzMe();
+        home = resolveHomePath(authz);
+      } catch {
+        home = '/produccion/taller';
+      }
+
+      // Hard navigate: evita race App Router / layout redirect("/") sin cookies.
+      window.location.assign(home);
+    } catch (err: unknown) {
+      const raw =
+        err instanceof Error ? err.message : 'Error inesperado al iniciar sesión.';
+      let errorMessage = raw;
+      if (raw.includes('Invalid login credentials')) {
+        errorMessage =
+          'Credenciales incorrectas. Por favor verifique que su usuario/correo y contraseña estén bien escritos.';
+      } else if (raw.includes('Email not confirmed')) {
         errorMessage = 'Debe confirmar su correo electrónico antes de iniciar sesión.';
       }
       setError(errorMessage);
@@ -47,111 +101,141 @@ export default function LoginPage() {
     }
   };
 
+  const handleRecover = async (e: FormEvent) => {
+    e.preventDefault();
+    setRecoverError('');
+    setRecoverDone(false);
+
+    const targetEmail = normalizeLoginEmail(recoverEmail);
+    if (!targetEmail.includes('@')) {
+      setRecoverError('Ingrese un correo válido.');
+      return;
+    }
+
+    setRecoverLoading(true);
+    try {
+      // generateLink + Resend en servidor (sin correo built-in de Auth / cuota).
+      // Respuesta siempre genérica: no revelar si el correo existe.
+      await requestPasswordResetEmail(
+        targetEmail,
+        typeof window !== 'undefined' ? window.location.origin : undefined
+      );
+      setRecoverDone(true);
+    } catch (err: unknown) {
+      console.error('[recover]', err);
+      setRecoverDone(true);
+    } finally {
+      setRecoverLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--background)] font-sans relative overflow-hidden transition-colors duration-500">
-      {/* Background Decorative Elements */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#2ec4f1] opacity-[0.05] blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#181c3a] opacity-[0.2] blur-[120px] rounded-full" />
-        <div 
-          className="absolute inset-0 opacity-[0.03] pointer-events-none" 
-          style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #ffffff 1px, transparent 0)', backgroundSize: '40px 40px' }} 
+    <LoginLayout
+      brand={<LoginBrand />}
+      footer={<LoginFooter />}
+    >
+      {mode === 'login' ? (
+        <LoginFormCard
+          email={email}
+          password={password}
+          showPassword={showPassword}
+          loading={loading}
+          error={error}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onTogglePassword={() => setShowPassword((v) => !v)}
+          onSubmit={handleLogin}
+          forgotPasswordSlot={
+            <button
+              type="button"
+              className="text-xs font-semibold text-accent hover:underline"
+              onClick={openRecover}
+            >
+              ¿Olvidó su contraseña?
+            </button>
+          }
         />
-      </div>
-
-      <main className="w-full max-w-lg p-6 relative z-10 animate-rise-in mt-8">
-        {/* Logo & Brand */}
-        <div className="mb-10 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-tr from-[var(--primary)] to-[var(--accent)] rounded-[2rem] shadow-2xl shadow-[var(--accent)]/20 p-[1px] mb-8">
-            <div className="w-full h-full bg-[var(--background)] rounded-[1.9rem] flex items-center justify-center">
-              <span className="text-2xl font-black tracking-tighter text-[var(--accent)]">TC</span>
-            </div>
+      ) : (
+        <div className="rounded-[1.2rem] border border-border bg-surface p-6 shadow-[var(--card-shadow)] sm:p-8">
+          <div className="mb-6">
+            <button
+              type="button"
+              onClick={() => setMode('login')}
+              className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+              Volver al inicio de sesión
+            </button>
+            <h1 className="text-xl font-bold text-heading">Recuperar contraseña</h1>
+            <p className="mt-1 text-sm text-muted">
+              Te enviaremos un enlace para restablecer el acceso.
+            </p>
           </div>
-          <h1 className="text-4xl font-black text-[var(--foreground)] tracking-tight mb-3">TC–ERP</h1>
-          <p className="text-[var(--muted)] font-medium text-sm">Enterprise Resource Planning & HRMS</p>
-        </div>
 
-        <div className="relative">
-            <div className="bg-[var(--surface)] border border-[var(--border)] backdrop-blur-2xl p-10 rounded-[2.5rem] shadow-[var(--card-shadow)] transition-all animate-in fade-in zoom-in-95">
-              <div className="mb-10 flex justify-between items-start">
-                <div>
-                  <h2 className="text-xl font-bold text-[var(--foreground)] mb-2">Bienvenido de nuevo</h2>
-                  <p className="text-sm text-[var(--muted)]">Ingrese sus credenciales para acceder al sistema.</p>
+          {recoverDone ? (
+            <div className="space-y-5">
+              <div className="rounded-xl border border-success/25 bg-success/10 p-4 text-sm font-medium leading-snug text-heading">
+                Si el correo está registrado, recibirás un enlace para restablecer tu
+                contraseña.
+              </div>
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="flex h-14 w-full items-center justify-center rounded-xl bg-accent text-base font-bold text-accent-foreground transition-transform hover:bg-accent/90 active:scale-[0.98]"
+              >
+                Volver al Login
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleRecover} className="space-y-5" noValidate>
+              <div className="space-y-2">
+                <label
+                  htmlFor="recover-email"
+                  className="block px-0.5 text-xs font-semibold uppercase tracking-wide text-muted"
+                >
+                  Correo electrónico
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-muted"
+                    aria-hidden
+                  />
+                  <input
+                    id="recover-email"
+                    type="email"
+                    value={recoverEmail}
+                    onChange={(e) => setRecoverEmail(e.target.value)}
+                    placeholder="nombre@techcorps.com"
+                    className="h-14 w-full rounded-xl border border-border bg-surface-hover pl-12 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-surface"
+                    required
+                    autoComplete="email"
+                    disabled={recoverLoading}
+                    autoFocus
+                  />
                 </div>
-                <Link href="/kiosko" title="Abrir Reloj Marcador" className="bg-[#2ec4f1]/10 text-[#2ec4f1] hover:bg-[#2ec4f1]/20 p-3 rounded-2xl transition-colors">
-                  <Fingerprint className="w-6 h-6" />
-                </Link>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-6">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 px-1">Usuario / Email</label>
-                  <div className="relative group">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-[#2ec4f1] transition-colors" />
-                    <input 
-                      type="text"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nombre@techcorps.com"
-                      className="w-full h-14 pl-12 pr-4 bg-[var(--surface-hover)] border border-[var(--border)] rounded-2xl text-[var(--foreground)] text-sm font-medium outline-none focus:border-[var(--accent)] focus:bg-[var(--surface)] transition-all placeholder:text-[var(--muted)]"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center px-1">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Contraseña</label>
-                    <a href="#" className="text-[10px] font-bold text-[#2ec4f1] hover:underline">¿Olvidó su contraseña?</a>
-                  </div>
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-[#2ec4f1] transition-colors" />
-                    <input 
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full h-14 pl-12 pr-4 bg-[var(--surface-hover)] border border-[var(--border)] rounded-2xl text-[var(--foreground)] text-sm font-medium outline-none focus:border-[var(--accent)] focus:bg-[var(--surface)] transition-all placeholder:text-[var(--muted)]"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="bg-rose-500/10 border border-rose-500/20 p-4 rounded-2xl flex items-start gap-3 animate-shake">
-                    <Lock className="w-4 h-4 text-rose-500 mt-0.5" />
-                    <p className="text-xs font-bold text-rose-500 leading-tight">{error}</p>
-                  </div>
-                )}
-
-                <Button 
-                  type="submit"
-                  variant="primary" 
-                  className="w-full h-14 bg-[var(--accent)] hover:scale-[1.02] active:scale-[0.98] text-[var(--primary-foreground)] rounded-2xl text-base font-black shadow-xl shadow-[var(--accent)]/20 flex items-center justify-center gap-2 group transition-all"
-                  disabled={loading}
+              {recoverError ? (
+                <div
+                  className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger/10 p-4"
+                  role="alert"
                 >
-                  {loading ? <Spinner size="sm" /> : (
-                    <>
-                      Iniciar Sesión
-                      <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </>
-                  )}
-                </Button>
-              </form>
-            </div>
-        </div>
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+                  <p className="text-sm font-medium leading-snug text-danger">{recoverError}</p>
+                </div>
+              ) : null}
 
-        {/* Footer */}
-        <div className="mt-12 text-center space-y-6">
-          <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
-            <ShieldCheck className="w-4 h-4 text-[#2ec4f1]" />
-            Acceso Seguro con Encriptación End-to-End
-          </div>
-          <p className="text-slate-600 text-[10px] font-bold uppercase tracking-widest">
-            © 2026 Tech Corps Multimedia • v2.4.0
-          </p>
+              <button
+                type="submit"
+                disabled={recoverLoading}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-accent text-base font-bold text-accent-foreground transition-transform hover:bg-accent/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+              >
+                {recoverLoading ? <Spinner size="sm" /> : 'Enviar enlace'}
+              </button>
+            </form>
+          )}
         </div>
-      </main>
-    </div>
+      )}
+    </LoginLayout>
   );
 }

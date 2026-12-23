@@ -1,545 +1,967 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import * as faceapi from 'face-api.js';
-import { Camera, CheckCircle2, AlertCircle, Loader2, LogIn, Coffee, Utensils, LogOut, ShieldAlert } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import {
+  COMPANY_SHIFT_KIOSK_SELECT,
+  EMPLOYEE_KIOSK_VERIFY_SELECT,
+  EMPLOYEE_REGISTER_LIST_SELECT,
+  HR_POLICY_SETTINGS_SELECT,
+  TIME_LOG_KIOSK_SELECT,
+} from '@/shared/constants/dbProjections';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { notify } from '@/components/ui';
+import {
+  KioskActionBar,
+  KioskCodePad,
+  KioskEnrollmentOverlay,
+  KioskEntryMenu,
+  KioskFaceGuide,
+  KioskIntentConfirm,
+  KioskJustificationPanel,
+  KioskStatusBanner,
+} from '@/components/kiosk';
+import {
+  evaluatePunch,
+  isWithinPermissionWindow,
+  specialMarcajeOptions,
+  type EvaluatePunchResult,
+  type IntentOption,
+  type PunchEvent,
+} from '@/lib/attendance-engine';
+import {
+  ENROLLMENT_POSES,
+  POSE_INSTRUCTIONS,
+  RECOGNITION_CONFIG,
+  faceEmbeddingRepository,
+  getInsightFaceService,
+  getKioskBiometricPin,
+  type EnrollmentCapture,
+} from '@/lib/face-recognition';
+
+type PunchSession = {
+  employee: any;
+  shift: any;
+  logs: any[];
+};
+
+const getShortName = (fullName: string) => {
+  if (!fullName) return '';
+  const cleanName = fullName.trim();
+  
+  if (cleanName.includes(',')) {
+    const [surnames, names] = cleanName.split(',').map(s => s.trim());
+    const firstName = names ? names.split(/\s+/)[0] : '';
+    const firstSurname = surnames ? surnames.split(/\s+/)[0] : '';
+    return `${firstName} ${firstSurname}`.trim();
+  } else {
+    const parts = cleanName.split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    if (parts.length === 2) return `${parts[0]} ${parts[1]}`;
+    if (parts.length === 3) return `${parts[0]} ${parts[1]}`;
+    return `${parts[0]} ${parts[2]}`;
+  }
+};
+
+const formatPolicyHm = (value: string | undefined, fallback: string) => {
+  if (!value) return fallback;
+  return String(value).slice(0, 5);
+};
+
+const permissionWindowLabel = (policies: { horario_permiso_inicio?: string; horario_permiso_fin?: string } | null | undefined) =>
+  `${formatPolicyHm(policies?.horario_permiso_inicio, '00:00')} – ${formatPolicyHm(policies?.horario_permiso_fin, '23:59')}`;
 
 export function BiometricKiosk() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
-  const [loadingMsg, setLoadingMsg] = useState('Cargando modelos neuronales...');
-  const [faceData, setFaceData] = useState<any[]>([]);
+  const [loadingMsg, setLoadingMsg] = useState('Cargando motor InsightFace...');
+  const [policies, setPolicies] = useState<any>(null);
+  
   const [matchStatus, setMatchStatus] = useState<'idle' | 'success' | 'error' | 'verifying'>('idle');
+  const [faceStatus, setFaceStatus] = useState<'searching' | 'adjusting' | 'ready' | 'capturing' | 'unknown'>('searching');
   const [statusMessage, setStatusMessage] = useState('');
+  const [isCameraActive, setIsCameraActive] = useState(false);
   const cooldownRef = useRef(false);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Estados UI
-  const [pendingActionSelect, setPendingActionSelect] = useState<any>(null);
-  const [pendingJustification, setPendingJustification] = useState<any>(null); // { type, data, options }
+  const [pendingSession, setPendingSession] = useState<PunchSession | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<{
+    session: PunchSession;
+    decision: EvaluatePunchResult;
+  } | null>(null);
+  const [pendingJustification, setPendingJustification] = useState<any>(null);
   const [selectedReason, setSelectedReason] = useState('');
   const [otherReason, setOtherReason] = useState('');
   const [specialMode, setSpecialMode] = useState(false);
-  const [specialDirection, setSpecialDirection] = useState('INGRESO_ESPECIAL');
+  const [specialDirection, setSpecialDirection] = useState('INGRESO');
+
+  /** menu = elegir método; face = 1:N; code = teclado + verificación 1:1 */
+  const [entryMode, setEntryMode] = useState<'menu' | 'face' | 'code'>('menu');
+  const [employeeInput, setEmployeeInput] = useState('');
+  const [employeeToVerify, setEmployeeToVerify] = useState<any>(null);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [registerStep, setRegisterStep] = useState<'pin' | 'select' | 'capture'>('pin');
+  const [pinCode, setPinCode] = useState('');
+  const [registerEmployees, setRegisterEmployees] = useState<any[]>([]);
+  const [selectedRegisterEmp, setSelectedRegisterEmp] = useState<any>(null);
+  const [registerStatusMsg, setRegisterStatusMsg] = useState('');
+  const [enrollmentCaptures, setEnrollmentCaptures] = useState<EnrollmentCapture[]>([]);
+  const [enrollmentPoseIndex, setEnrollmentPoseIndex] = useState(0);
+
+  const stateRefs = useRef({
+    isRegistering,
+    registerStep,
+    selectedRegisterEmp,
+    pendingSession,
+    pendingIntent,
+    pendingJustification,
+    employeeToVerify,
+    entryMode,
+    enrollmentCaptures,
+    enrollmentPoseIndex,
+  });
+
+  useEffect(() => {
+    stateRefs.current = {
+      isRegistering,
+      registerStep,
+      selectedRegisterEmp,
+      pendingSession,
+      pendingIntent,
+      pendingJustification,
+      employeeToVerify,
+      entryMode,
+      enrollmentCaptures,
+      enrollmentPoseIndex,
+    };
+  }, [isRegistering, registerStep, selectedRegisterEmp, pendingSession, pendingIntent, pendingJustification, employeeToVerify, entryMode, enrollmentCaptures, enrollmentPoseIndex]);
 
   useEffect(() => {
     loadModels();
+    fetchPolicies();
+    
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 5, 0);
+    const reloadTimer = setTimeout(() => { window.location.reload(); }, nextMidnight.getTime() - now.getTime());
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      clearTimeout(reloadTimer);
+    };
   }, []);
+
+  const fetchPolicies = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('hr_policies_versions')
+      .select(HR_POLICY_SETTINGS_SELECT)
+      .eq('is_active', true)
+      .order('version', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      console.error('[BiometricKiosk] hr_policies_versions:', error.message || error);
+      return;
+    }
+    if (data?.settings) setPolicies(data.settings);
+  };
 
   const loadModels = async () => {
     try {
-      setLoadingMsg('Cargando motor biométrico...');
-      const MODEL_URL = '/models';
-      await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-      ]);
-      setLoadingMsg('Conectando a base de datos...');
-      await fetchEmployeeEmbeddings();
+      setLoadingMsg('Cargando InsightFace (ArcFace)...');
+      await getInsightFaceService().initialize();
+      setLoadingMsg('Motor biométrico listo');
       setIsModelLoaded(true);
-      startVideo();
     } catch (err) {
       console.error(err);
-      setLoadingMsg('Error cargando modelos. Revisa consola.');
+      setLoadingMsg('Error cargando modelos InsightFace. Ejecute npm run download:insightface');
     }
   };
 
-  const fetchEmployeeEmbeddings = async () => {
+  const fetchEmployeesForRegistration = async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    const { data } = await supabase.from('employees').select('id, nombre_completo, face_embedding, status, shift_id, tipo_contrato, inicio_temporada, fin_temporada').not('face_embedding', 'is', null);
-    if (data) setFaceData(data);
+    const { data } = await supabase.from('employees').select(EMPLOYEE_REGISTER_LIST_SELECT).order('nombre_completo');
+    if (data) setRegisterEmployees(data);
+  };
+
+  const startFacePunch = () => {
+    setEntryMode('face');
+    setEmployeeToVerify(null);
+    setEmployeeInput('');
+    setMatchStatus('idle');
+    setStatusMessage('');
+    setFaceStatus('searching');
+    startVideo();
+  };
+
+  const backToMenu = () => {
+    stopVideo();
+    setEntryMode('menu');
+    setEmployeeToVerify(null);
+    setEmployeeInput('');
+    setMatchStatus('idle');
+    setStatusMessage('');
+    setFaceStatus('searching');
+    setSpecialMode(false);
+    cooldownRef.current = false;
+  };
+
+  const fetchEmployeeById = async (employeeId: string) => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return null;
+    const { data: emp, error } = await supabase
+      .from('employees')
+      .select(EMPLOYEE_KIOSK_VERIFY_SELECT)
+      .eq('id', employeeId)
+      .single();
+    if (error || !emp) {
+      console.error('Error fetching employee by id:', error);
+      return null;
+    }
+    return emp;
+  };
+
+  const handleVerifyCode = async () => {
+    if (!employeeInput) return;
+    setMatchStatus('verifying');
+    setStatusMessage('Buscando empleado...');
+    
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    // Si el usuario ingresa "21", buscamos "21" pero también "EMP-0021"
+    const parsedNumber = parseInt(employeeInput, 10);
+    const formattedCode = employeeInput.startsWith('EMP') 
+      ? employeeInput 
+      : (!isNaN(parsedNumber) ? `EMP-${parsedNumber.toString().padStart(4, '0')}` : employeeInput);
+
+    const lookupCodes = Array.from(new Set([employeeInput, formattedCode].filter(Boolean)));
+    const { data: emp, error } = await supabase
+      .from('employees')
+      .select(EMPLOYEE_KIOSK_VERIFY_SELECT)
+      .in('codigo_empleado', lookupCodes)
+      .single();
+
+    if (error) {
+      console.error("Error fetching employee:", error);
+    }
+
+    if (error || !emp) {
+      showError('Empleado no encontrado');
+      return;
+    }
+
+    const hasBio = await faceEmbeddingRepository.countActiveForEmployee(emp.id);
+    if (!hasBio) {
+      showError('Empleado sin biometría InsightFace. Debe re-enrolarse.');
+      return;
+    }
+
+    setEmployeeToVerify(emp);
+    setEntryMode('face');
+    setMatchStatus('idle');
+    setStatusMessage('');
+    startVideo();
   };
 
   const startVideo = () => {
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then((stream) => {
-        if (videoRef.current) videoRef.current.srcObject = stream;
-      })
-      .catch((err) => console.error('Error accessing webcam', err));
+    setIsCameraActive(true);
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    })
+      .then((stream) => { if (videoRef.current) videoRef.current.srcObject = stream; })
+      .catch((err) => console.error('Error webcam', err));
   };
 
-  const handleVideoPlay = () => {
-    if (!videoRef.current || !canvasRef.current) return;
-    
-    setInterval(async () => {
-      if (cooldownRef.current || pendingActionSelect || pendingJustification) return;
+  const stopVideo = () => {
+    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
+    if (videoRef.current?.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraActive(false);
+  };
 
-      if (videoRef.current && videoRef.current.readyState === 4) {
-        const detections = await faceapi.detectSingleFace(videoRef.current)
-          .withFaceLandmarks()
-          .withFaceDescriptor();
+  useEffect(() => {
+    if (!isCameraActive || !isModelLoaded) return;
+    if (intervalRef.current) clearInterval(intervalRef.current);
 
-        if (detections) {
-          let bestMatch = null;
-          let bestDistance = 0.6; 
-          for (const emp of faceData) {
-            const empDescriptor = new Float32Array(emp.face_embedding);
-            const distance = faceapi.euclideanDistance(detections.descriptor, empDescriptor);
-            if (distance < bestDistance) {
-              bestDistance = distance;
-              bestMatch = emp;
-            }
+    const faceService = getInsightFaceService();
+    let busy = false;
+
+    intervalRef.current = setInterval(async () => {
+      const refs = stateRefs.current;
+      if (busy || cooldownRef.current || refs.pendingSession || refs.pendingIntent || refs.pendingJustification) return;
+      if (!videoRef.current || videoRef.current.readyState < 4) return;
+
+      busy = true;
+      try {
+        if (refs.isRegistering && refs.registerStep === 'capture' && refs.selectedRegisterEmp) {
+          const pose = ENROLLMENT_POSES[refs.enrollmentPoseIndex] ?? 'FRONT';
+          const instruction = POSE_INSTRUCTIONS[pose] || pose;
+          setFaceStatus('capturing');
+          setRegisterStatusMsg(
+            `${instruction} (${refs.enrollmentCaptures.length + 1}/${RECOGNITION_CONFIG.MIN_ENROLLMENT_COUNT}–${RECOGNITION_CONFIG.MAX_ENROLLMENT_COUNT})`,
+          );
+
+          const capture = await faceService.captureForEnrollment(videoRef.current, pose);
+          if ('error' in capture) {
+            setFaceStatus('adjusting');
+            setRegisterStatusMsg(capture.error);
+            return;
           }
 
-          if (bestMatch) {
-            prepareActionSelect(bestMatch);
+          cooldownRef.current = true;
+          const nextCaptures = [...refs.enrollmentCaptures, capture];
+          setEnrollmentCaptures(nextCaptures);
+          const nextPose = Math.min(refs.enrollmentPoseIndex + 1, ENROLLMENT_POSES.length - 1);
+          setEnrollmentPoseIndex(nextPose);
+
+          if (nextCaptures.length >= RECOGNITION_CONFIG.MIN_ENROLLMENT_COUNT) {
+            setRegisterStatusMsg('Guardando embeddings...');
+            const ok = await faceService.saveEnrollment(refs.selectedRegisterEmp.id, nextCaptures);
+            setRegisterStatusMsg(ok ? '¡Biometría registrada (InsightFace)!' : 'Error guardando embeddings');
+            setTimeout(() => {
+              setIsRegistering(false);
+              setRegisterStep('pin');
+              setSelectedRegisterEmp(null);
+              setEnrollmentCaptures([]);
+              setEnrollmentPoseIndex(0);
+              stopVideo();
+              cooldownRef.current = false;
+            }, 2500);
+          } else {
+            setTimeout(() => { cooldownRef.current = false; }, 900);
           }
+          return;
         }
+
+        if (refs.isRegistering) return;
+
+        // 1:1 (código + rostro) o 1:N (solo rostro)
+        const useOneToOne = Boolean(refs.employeeToVerify);
+        if (!useOneToOne && refs.entryMode !== 'face') return;
+
+        const { analysis, match } = useOneToOne
+          ? await faceService.verifyEmployee(videoRef.current, refs.employeeToVerify.id)
+          : await faceService.identifyEmployee(videoRef.current);
+
+        if (!analysis.embedding) {
+          if (analysis.rejectReason?.includes('No se detectó')) setFaceStatus('searching');
+          else if (analysis.rejectReason?.includes('más de una')) setFaceStatus('unknown');
+          else setFaceStatus('adjusting');
+          if (analysis.rejectReason) setStatusMessage(analysis.rejectReason);
+          return;
+        }
+
+        if (match?.matched) {
+          setFaceStatus('ready');
+          if (useOneToOne) {
+            processSmartPunch(refs.employeeToVerify);
+          } else if (match.employeeId) {
+            const emp = await fetchEmployeeById(match.employeeId);
+            if (!emp) {
+              setFaceStatus('unknown');
+              setStatusMessage('Empleado reconocido pero no encontrado en RRHH');
+              return;
+            }
+            processSmartPunch(emp);
+          }
+        } else {
+          setFaceStatus('unknown');
+          setStatusMessage(
+            useOneToOne
+              ? `Rostro no coincide (${match?.confidence ?? 0}% · dist ${match?.distance?.toFixed(3) ?? '—'})`
+              : `Rostro no reconocido (${match?.confidence ?? 0}% · dist ${match?.distance?.toFixed(3) ?? '—'})`,
+          );
+        }
+      } catch (err) {
+        console.error('Error face detection', err);
+      } finally {
+        busy = false;
       }
-    }, 1000);
+    }, RECOGNITION_CONFIG.FRAME_INTERVAL_MS);
+
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [isCameraActive, isModelLoaded]);
+
+  const greetingForNow = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Buenos días';
+    if (hour < 18) return 'Buenas tardes';
+    return 'Buenas noches';
   };
 
-  const prepareActionSelect = async (employee: any) => {
+  const applyDecision = (session: PunchSession, decision: EvaluatePunchResult) => {
+    setPendingSession(null);
+    setPendingIntent(null);
+
+    if (decision.needsIntent) {
+      setPendingIntent({ session, decision });
+      setMatchStatus('idle');
+      setStatusMessage('');
+      return;
+    }
+
+    if (!decision.evento) {
+      showError('No se pudo determinar el tipo de marcaje.');
+      return;
+    }
+
+    // Marcaje especial desde intención: pedir dirección + motivo
+    if (decision.evento === 'MARCAJE_ESPECIAL') {
+      setPendingJustification({
+        action: 'MARCAJE_ESPECIAL',
+        data: { ...session, ...decision.metrics },
+        options: decision.justificacionOptions.length
+          ? decision.justificacionOptions
+          : specialMarcajeOptions(policies),
+        prompt: 'Marcaje especial: indique dirección y motivo.',
+      });
+      setMatchStatus('idle');
+      return;
+    }
+
+    const punchData = {
+      employee: session.employee,
+      shift: session.shift,
+      logs: session.logs,
+      action: decision.evento,
+      ...decision.metrics,
+      justificacion_tipo: decision.justificacionTipo || undefined,
+    };
+
+    if (decision.requiereJustificacion) {
+      setPendingJustification({
+        action: decision.evento,
+        data: punchData,
+        options: decision.justificacionOptions,
+        prompt:
+          decision.justificacionTipo === 'MARCAJE_ESPECIAL'
+            ? 'Detectamos marcaje fuera de jornada. Seleccione el motivo:'
+            : 'El sistema ha detectado una excepción. Indique el motivo:',
+        justificacion_tipo: decision.justificacionTipo,
+      });
+      setMatchStatus('idle');
+      return;
+    }
+
+    submitPunchFinal({ ...punchData, razon: null });
+  };
+
+  const processSmartPunch = async (employee: any) => {
     cooldownRef.current = true;
+    stopVideo();
+    const shortName = getShortName(employee.nombre_completo);
     setMatchStatus('verifying');
-    setStatusMessage('Autenticando...');
+    setStatusMessage(`${greetingForNow()}, ${shortName}. Procesando marcaje...`);
 
     try {
       const supabase = getSupabaseBrowserClient();
-      
-      if (employee.tipo_contrato === 'Temporada') {
-        const today = new Date();
-        const start = new Date(employee.inicio_temporada);
-        const end = new Date(employee.fin_temporada);
-        if (today < start || today > end) {
-          showError(`Contrato inactivo para ${employee.nombre_completo}`);
-          return;
-        }
-      }
+      if (!supabase) return;
 
-      const { data: shift } = await supabase.from('company_shifts').select('*').eq('id', employee.shift_id).single();
+      const { data: shift } = await supabase
+        .from('company_shifts')
+        .select(COMPANY_SHIFT_KIOSK_SELECT)
+        .eq('id', employee.shift_id)
+        .single();
       if (!shift) {
         showError(`Horario no asignado para ${employee.nombre_completo}`);
         return;
       }
 
-      const now = new Date();
-      const todayStr = now.toISOString().split('T')[0];
-      const { data: logs } = await supabase.from('time_logs')
-        .select('*')
+      const localMidnight = new Date(new Date().setHours(0, 0, 0, 0));
+      const { data: logs } = await supabase
+        .from('time_logs')
+        .select(TIME_LOG_KIOSK_SELECT)
         .eq('employee_id', employee.id)
-        .gte('timestamp', `${todayStr}T00:00:00Z`)
+        .gte('timestamp', localMidnight.toISOString())
         .order('timestamp', { ascending: false });
 
-      setMatchStatus('idle');
-      setStatusMessage('');
-      
-      // Si está en special mode, directamente le mostramos las justificaciones de "MARCAJE ESPECIAL"
+      const session: PunchSession = { employee, shift, logs: logs || [] };
+
       if (specialMode) {
+        if (!policies?.permitir_marcaje_especial || !isWithinPermissionWindow(policies)) {
+          setSpecialMode(false);
+          notify.warning('Fuera de horario de permisos', {
+            description: `Marcaje especial solo entre ${permissionWindowLabel(policies)}.`,
+          });
+          resetCooldown(100);
+          return;
+        }
+        setSpecialMode(false);
         setPendingJustification({
-          type: 'MARCAJE_ESPECIAL',
-          data: { employee, shift, logs, eventToLog: 'MARCAJE_ESPECIAL' },
-          options: [
-            "Reingreso a Laborar", "Horas Extras", "Trabajo Extraordinario", 
-            "Capacitación", "Reunión Fuera de Horario", "Inventario", 
-            "Soporte de Emergencia", "Visita Técnica", "Comisión Externa", 
-            "Corrección de Marcación", "Permiso Especial", "Otros"
-          ]
+          action: 'MARCAJE_ESPECIAL',
+          data: session,
+          options: specialMarcajeOptions(policies),
+          prompt: 'Marcaje especial: indique dirección y motivo.',
         });
-        setSpecialMode(false); // reset toggle
+        setMatchStatus('idle');
+        setStatusMessage('');
         return;
       }
 
-      setPendingActionSelect({ employee, shift, logs });
-
+      setPendingSession(session);
+      const decision = evaluatePunch({
+        shift,
+        logs: logs || [],
+        policies,
+        now: new Date(),
+      });
+      applyDecision(session, decision);
     } catch (err) {
       console.error(err);
       showError('Error de conexión.');
     }
   };
 
-  const handleActionSelect = (selectedAction: string) => {
-    const { employee, shift, logs } = pendingActionSelect;
-    const now = new Date();
-    const currentDay = (now.getDay() || 7).toString();
-    const daySchedule = shift.weekly_schedule ? shift.weekly_schedule[currentDay] : null;
-    const esDiaExtra = !daySchedule;
-    const currentMins = now.getHours() * 60 + now.getMinutes();
-
-    let minRetraso = 0, minExcesoAlm = 0, minSalidaAnt = 0, minExtra = 0;
-    let shiftEntradaMins = 0, shiftSalidaMins = 0;
-
-    if (daySchedule) {
-      shiftEntradaMins = parseInt(daySchedule.entrada.split(':')[0]) * 60 + parseInt(daySchedule.entrada.split(':')[1]);
-      shiftSalidaMins = parseInt(daySchedule.salida.split(':')[0]) * 60 + parseInt(daySchedule.salida.split(':')[1]);
-    }
-
-    const lastLog = logs && logs.length > 0 ? logs[0] : null;
-
-    // 1. Control de Remarcajes
-    if (lastLog && lastLog.evento_detectado === selectedAction) {
-       showError('Ya existe una marcación registrada para este período.');
-       setPendingActionSelect(null);
-       return;
-    }
-
-    // 2. Cálculos de Tiempos
-    const MAX_TOLERANCIA_INGRESO = 10;
-    const MAX_EXCESO_BREAK = 10;
-
-    if (selectedAction === 'INGRESO') {
-      if (daySchedule && currentMins > shiftEntradaMins + MAX_TOLERANCIA_INGRESO) {
-        minRetraso = currentMins - shiftEntradaMins;
-      }
-    } 
-    else if (selectedAction === 'REGRESO_DESAYUNO') {
-      const salidaRef = logs?.find((l: any) => l.evento_detectado === 'SALIDA_DESAYUNO');
-      if (salidaRef) {
-        const diffMins = Math.floor((now.getTime() - new Date(salidaRef.timestamp).getTime()) / 60000);
-        if (diffMins > MAX_EXCESO_BREAK) minExcesoAlm = diffMins - MAX_EXCESO_BREAK; 
-      }
-    }
-    else if (selectedAction === 'REGRESO_ALMUERZO') {
-      const salidaAlm = logs?.find((l: any) => l.evento_detectado === 'SALIDA_ALMUERZO');
-      if (salidaAlm) {
-        const diffMins = Math.floor((now.getTime() - new Date(salidaAlm.timestamp).getTime()) / 60000);
-        if (diffMins > MAX_EXCESO_BREAK) minExcesoAlm = diffMins - MAX_EXCESO_BREAK;
-      }
-    }
-    else if (selectedAction === 'SALIDA_FINAL') {
-      if (daySchedule && currentMins < shiftSalidaMins) {
-        minSalidaAnt = shiftSalidaMins - currentMins;
-      } else if (daySchedule && currentMins >= shiftSalidaMins) {
-        minExtra = currentMins - shiftSalidaMins;
-      }
-    }
-
-    const punchData = {
-      employee,
-      eventToLog: selectedAction,
-      minRetraso,
-      minExcesoAlm,
-      minSalidaAnt,
-      minExtra,
-      esDiaExtra
-    };
-
-    // 3. Flujos de Justificación Obligatoria
-    setPendingActionSelect(null);
-
-    if (selectedAction === 'INGRESO' && minRetraso > 0) {
-      setPendingJustification({
-        type: 'LLEGADA_TARDE',
-        data: punchData,
-        options: ["Percance en el trayecto al trabajo", "Tráfico", "Permiso autorizado", "Consulta médica", "Problema de transporte", "Otros"]
-      });
-      return;
-    }
-
-    if ((selectedAction === 'REGRESO_DESAYUNO' || selectedAction === 'REGRESO_ALMUERZO') && minExcesoAlm > 0) {
-      setPendingJustification({
-        type: 'EXCESO_RECESO',
-        data: punchData,
-        options: ["Atención de cliente", "Reunión laboral", "Permiso autorizado", "Problema operativo", "Otros"]
-      });
-      return;
-    }
-
-    if (selectedAction === 'SALIDA_FINAL' && minSalidaAnt > 0) {
-      setPendingJustification({
-        type: 'SALIDA_ANTICIPADA',
-        data: punchData,
-        options: ["Indispuesto por salud", "Motivos familiares", "Emergencia en casa", "Permiso autorizado", "Cita médica", "Comisión laboral", "Otros"]
-      });
-      return;
-    }
-
-    // Horas Extras (Silencioso para el empleado según nueva instrucción)
-    // El sistema guarda minExtra matemáticamente sin preguntar.
-    
-    submitPunchFinal({ ...punchData, razon: null });
-  };
-
-  const handleSpecialPunchClick = () => {
-    const { employee, shift, logs } = pendingActionSelect;
-    setPendingActionSelect(null);
-    setPendingJustification({
-      type: 'MARCAJE_ESPECIAL',
-      data: { employee, shift, logs, minRetraso: 0, minExcesoAlm: 0, minSalidaAnt: 0, minExtra: 0, esDiaExtra: false },
-      options: [
-        "Reingreso a Laborar", "Horas Extras", "Trabajo Extraordinario", 
-        "Capacitación", "Reunión Fuera de Horario", "Inventario", 
-        "Soporte de Emergencia", "Visita Técnica", "Comisión Externa", 
-        "Corrección de Marcación", "Permiso Especial", "Otros"
-      ]
+  const handleIntentSelect = (option: IntentOption) => {
+    if (!pendingIntent) return;
+    const { session } = pendingIntent;
+    setPendingIntent(null);
+    setMatchStatus('verifying');
+    setStatusMessage('Procesando marcaje...');
+    const decision = evaluatePunch({
+      shift: session.shift,
+      logs: session.logs,
+      policies,
+      now: new Date(),
+      forcedEvent: option.evento as PunchEvent,
     });
+    applyDecision(session, decision);
   };
 
   const submitJustification = () => {
     if (!pendingJustification) return;
     if (!selectedReason || (selectedReason === 'Otros' && !otherReason)) {
-      alert("Por favor indique el motivo para poder registrar su marcación.");
+      notify.warning('Por favor indique el motivo.');
       return;
     }
     const finalReason = selectedReason === 'Otros' ? otherReason : selectedReason;
-    const finalEvent = pendingJustification.type === 'MARCAJE_ESPECIAL' ? specialDirection : pendingJustification.data.eventToLog;
+    const isSpecial = pendingJustification.action === 'MARCAJE_ESPECIAL';
+    const action = isSpecial ? specialDirection : pendingJustification.action;
+
     submitPunchFinal({
       ...pendingJustification.data,
-      eventToLog: finalEvent,
-      razon: finalReason
+      employee: pendingJustification.data.employee,
+      shift: pendingJustification.data.shift,
+      action,
+      razon: finalReason,
+      justificacion_tipo:
+        pendingJustification.justificacion_tipo ||
+        (isSpecial ? 'MARCAJE_ESPECIAL' : undefined),
     });
   };
 
   const submitPunchFinal = async (punchData: any) => {
     try {
-      setPendingActionSelect(null);
       setPendingJustification(null);
       setMatchStatus('verifying');
       
       const supabase = getSupabaseBrowserClient();
-      await supabase.from('time_logs').insert({
-        employee_id: punchData.employee.id,
-        evento_detectado: punchData.eventToLog,
-        minutos_retraso_entrada: punchData.minRetraso,
-        minutos_exceso_almuerzo: punchData.minExcesoAlm,
-        minutos_salida_anticipada: punchData.minSalidaAnt,
-        minutos_extra: punchData.minExtra,
-        es_dia_extra: punchData.esDiaExtra,
-        justificacion: punchData.razon
-      });
+      if (!supabase) return;
       
-      setMatchStatus('success');
-      
-      let greeting = '';
-      if (punchData.eventToLog === 'INGRESO') greeting = '¡Buenos días';
-      else if (punchData.eventToLog === 'SALIDA_DESAYUNO' || punchData.eventToLog === 'SALIDA_ALMUERZO') greeting = '¡Buen provecho';
-      else if (punchData.eventToLog === 'SALIDA_FINAL') {
-        const hour = new Date().getHours();
-        greeting = hour < 18 ? '¡Feliz tarde' : '¡Feliz noche';
-      } else {
-        greeting = '¡Listo';
+      const normalizeEventForTimeLog = (rawEvent: string): string => {
+        const event = String(rawEvent || '').trim().toUpperCase();
+        const aliases: Record<string, string> = {
+          // Canonicalize legacy aliases to the current event names
+          SALIDA_REFACCION: 'DESAYUNO_INICIO',
+          REGRESO_REFACCION: 'DESAYUNO_FIN',
+          SALIDA_ALMUERZO: 'ALMUERZO_INICIO',
+          REGRESO_ALMUERZO: 'ALMUERZO_FIN',
+          REGRESO_DESAYUNO: 'DESAYUNO_FIN',
+          INGRESO_ESPECIAL: 'INGRESO',
+          SALIDA_ESPECIAL: 'SALIDA_FINAL',
+          SALIDA: 'SALIDA_FINAL',
+          MARCAJE_ESPECIAL: 'INGRESO',
+        };
+        return aliases[event] || event;
+      };
+
+      const normalizeEstadoMarcacionForTimeLog = (rawEstado: string): string | null => {
+        const estado = String(rawEstado || '').trim().toUpperCase();
+        if (!estado) return null;
+        const aliases: Record<string, string> = {
+          EXCESO_DESAYUNO: 'JUSTIFICADO',
+          EXCESO_ALMUERZO: 'JUSTIFICADO',
+          SALIDA_ANTICIPADA: 'TEMPRANO',
+        };
+        return aliases[estado] || estado;
+      };
+
+      const eventToLog = normalizeEventForTimeLog(punchData.action);
+
+      const now = new Date();
+      const currentDay = (now.getDay() || 7).toString();
+      const shift = punchData.shift || punchData.employee?.company_shifts;
+      const daySchedule = shift?.weekly_schedule ? shift.weekly_schedule[currentDay] : null;
+
+      let hora_entrada_prog = null;
+      let hora_salida_prog = null;
+      if (daySchedule) {
+        hora_entrada_prog = daySchedule.entrada;
+        hora_salida_prog = daySchedule.salida;
       }
 
-      const eventName = punchData.eventToLog.replace(/_/g, ' ');
-      setStatusMessage(`${greeting}, ${punchData.employee.nombre_completo}! ${eventName} registrado.`);
-      resetCooldown(4000);
-    } catch (err) {
-      console.error(err);
-      showError('Error guardando marcaje.');
+      const desayuno_inicio_prog = shift?.ventana_desayuno_inicio || '09:00:00';
+      const desayuno_fin_prog = shift?.ventana_desayuno_fin || '10:15:00';
+      const almuerzo_inicio_prog = shift?.ventana_almuerzo_inicio || '12:00:00';
+      const almuerzo_fin_prog = shift?.ventana_almuerzo_fin || '15:30:00';
+
+      let attendance_session_id = '';
+      if (eventToLog === 'INGRESO') {
+        const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+        const randomCode = Math.floor(1000 + Math.random() * 9000);
+        const empCode = punchData.employee.codigo_empleado || punchData.employee.id.substring(0, 6);
+        attendance_session_id = `ATD-${dateStr}-${empCode}-${randomCode}`;
+      } else {
+        const { data: lastLog } = await supabase
+          .from('time_logs')
+          .select('attendance_session_id, evento_detectado')
+          .eq('employee_id', punchData.employee.id)
+          .order('timestamp', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        
+        if (lastLog && lastLog.attendance_session_id && lastLog.evento_detectado !== 'SALIDA_FINAL') {
+          attendance_session_id = lastLog.attendance_session_id;
+        } else {
+          const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+          const randomCode = Math.floor(1000 + Math.random() * 9000);
+          const empCode = punchData.employee.codigo_empleado || punchData.employee.id.substring(0, 6);
+          attendance_session_id = `ATD-${dateStr}-${empCode}-${randomCode}`;
+        }
+      }
+
+      const tipo_jornada = punchData.esDiaExtra ? 'Descanso' : 'Laboral';
+      const minutosJust = Math.max(
+        punchData.minRetraso || 0,
+        punchData.minExcesoAlm || 0,
+        punchData.minExcesoBreak || 0,
+        punchData.minSalidaAnt || 0,
+      );
+
+      let justificacion_tipo: string | null = punchData.justificacion_tipo || null;
+      if (punchData.razon && !justificacion_tipo) {
+        justificacion_tipo = 'LLEGADA_TARDE';
+        if (eventToLog.includes('REGRESO_ALMUERZO') || eventToLog.includes('ALMUERZO_FIN')) {
+          justificacion_tipo = 'EXCESO_ALMUERZO';
+        } else if (eventToLog.includes('REGRESO_REFACCION') || eventToLog.includes('DESAYUNO_FIN')) {
+          justificacion_tipo = 'EXCESO_DESAYUNO';
+        } else if (
+          eventToLog.includes('SALIDA_FINAL') &&
+          (punchData.minSalidaAnt > 0 || punchData.salida_anticipada_segundos > 0)
+        ) {
+          justificacion_tipo = 'SALIDA_ANTICIPADA';
+        }
+      }
+
+      const { data: logData, error } = await supabase.rpc('kiosk_insert_time_log', {
+        p_payload: {
+          employee_id: punchData.employee.id,
+          evento_detectado: eventToLog,
+          attendance_session_id,
+          tipo_jornada,
+          minutos_retraso_entrada: punchData.minRetraso || 0,
+          minutos_exceso_almuerzo: Math.max(punchData.minExcesoAlm || 0, punchData.minExcesoBreak || 0),
+          minutos_salida_anticipada: punchData.minSalidaAnt || 0,
+          minutos_extra: punchData.minExtra || 0,
+          es_dia_extra: !!punchData.esDiaExtra,
+          justificacion: punchData.razon || null,
+          justificacion_tipo: punchData.razon ? justificacion_tipo : null,
+          minutos_justificacion: minutosJust,
+          hora_entrada_prog,
+          hora_salida_prog,
+          desayuno_inicio_prog,
+          desayuno_fin_prog,
+          almuerzo_inicio_prog,
+          almuerzo_fin_prog,
+          estado_marcacion: normalizeEstadoMarcacionForTimeLog(punchData.estado_marcacion),
+          tardanza_segundos: punchData.tardanza_segundos || 0,
+          tiempo_desayuno_segundos:
+            punchData.exceso_desayuno_segundos > 0
+              ? punchData.exceso_desayuno_segundos + (policies?.duracion_desayuno_min || 15) * 60
+              : 0,
+          tiempo_almuerzo_segundos:
+            punchData.exceso_almuerzo_segundos > 0
+              ? punchData.exceso_almuerzo_segundos + (policies?.duracion_almuerzo_min || 60) * 60
+              : 0,
+          salida_anticipada_segundos: punchData.salida_anticipada_segundos || 0,
+          horas_extra_segundos: punchData.horas_extra_segundos || 0,
+        },
+        p_device_pin: getKioskBiometricPin(),
+      });
+
+      if (error) throw error;
+      if (!logData?.id) throw new Error('No se recibió el marcaje.');
+
+      setMatchStatus('success');
+      const shortName = getShortName(punchData.employee.nombre_completo);
+      let text = 'Marcación registrada';
+      if (eventToLog === 'INGRESO') text = `Bienvenido, ${shortName}`;
+      if (eventToLog === 'SALIDA_FINAL') text = `Hasta pronto, ${shortName}`;
+      if (eventToLog === 'DESAYUNO_INICIO' || eventToLog === 'SALIDA_REFACCION') text = `Buen provecho, ${shortName}`;
+      if (eventToLog === 'DESAYUNO_FIN' || eventToLog === 'REGRESO_REFACCION') text = `Bienvenido de vuelta, ${shortName}`;
+      if (eventToLog === 'ALMUERZO_INICIO' || eventToLog === 'SALIDA_ALMUERZO') text = `Buen provecho, ${shortName}`;
+      if (eventToLog === 'ALMUERZO_FIN' || eventToLog === 'REGRESO_ALMUERZO') text = `Bienvenido de vuelta, ${shortName}`;
+      setStatusMessage(text);
+      playTTS(eventToLog, shortName);
+      resetCooldown(policies?.kiosko_tiempo_bloqueo_ms || 4000);
+    } catch (err: any) {
+      console.error('Error guardando marcaje:', err);
+      const detail = err?.message || err?.error_description || '';
+      showError(detail ? `Error guardando marcaje: ${detail}` : 'Error guardando marcaje.');
     }
   };
 
-  const showError = (msg: string) => {
-    setMatchStatus('error');
-    setStatusMessage(msg);
-    resetCooldown(4000);
+  const playTTS = (event: string, shortName: string) => {
+    if (!policies?.kiosko_voz_activa || !('speechSynthesis' in window)) return;
+    
+    const hour = new Date().getHours();
+    let greeting = hour < 12 ? 'Buenos días' : hour < 18 ? 'Buenas tardes' : 'Buenas noches';
+    
+    const msg = `${greeting} ${shortName}. ${event.replace(/_/g, ' ')} registrado correctamente.`;
+
+    const utterance = new SpeechSynthesisUtterance(msg);
+    utterance.lang = 'es-MX';
+    const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('es'));
+    utterance.voice = voices.find(v => v.name.toLowerCase().includes('natural')) || voices[0];
+    window.speechSynthesis.speak(utterance);
   };
 
+  const showError = (msg: string) => { setMatchStatus('error'); setStatusMessage(msg); resetCooldown(4000); };
   const resetCooldown = (ms: number = 3000) => {
     setTimeout(() => {
       setMatchStatus('idle');
       setStatusMessage('');
-      setPendingActionSelect(null);
+      setPendingSession(null);
+      setPendingIntent(null);
       setPendingJustification(null);
       setSelectedReason('');
       setOtherReason('');
       setSpecialMode(false);
-      setSpecialDirection('INGRESO_ESPECIAL');
+      setSpecialDirection('INGRESO');
+      setFaceStatus('searching');
+      setEmployeeInput('');
+      setEmployeeToVerify(null);
+      setEntryMode('menu');
+      setEnrollmentCaptures([]);
+      setEnrollmentPoseIndex(0);
       cooldownRef.current = false;
+      stopVideo();
     }, ms);
   };
 
-  const cancelFlow = () => resetCooldown(100);
-
   if (!isModelLoaded) {
     return (
-      <div className="flex flex-col items-center justify-center h-96 text-[var(--muted)] animate-pulse">
-        <Loader2 className="w-12 h-12 mb-4 animate-spin text-[var(--accent)]" />
-        <p className="font-bold uppercase tracking-widest text-xs">{loadingMsg}</p>
+      <div className="flex h-96 flex-col items-center justify-center text-neutral-500 animate-pulse">
+        <Loader2 className="mb-4 h-12 w-12 animate-spin text-accent" />
+        <p className="text-xs font-bold uppercase tracking-wide text-neutral-700">{loadingMsg}</p>
       </div>
     );
   }
 
+  const bannerTitle =
+    matchStatus === 'idle'
+      ? isCameraActive
+        ? 'Reconocimiento Facial'
+        : 'Sistema en Espera'
+      : matchStatus;
+
+  const bannerSubtitle =
+    matchStatus === 'idle'
+      ? isCameraActive
+        ? statusMessage ||
+          (employeeToVerify
+            ? `Confirme rostro · ${getShortName(employeeToVerify.nombre_completo)}`
+            : 'Ubique su rostro dentro del círculo')
+        : 'Seleccione reconocimiento facial o código'
+      : statusMessage;
+
+  const welcomeMessage =
+    policies?.kiosko_mensaje_bienvenida || 'Bienvenido a Tech Corps Guatemala';
+
+  const specialWindowLabel = permissionWindowLabel(policies);
+  const specialOutsideWindow = !isWithinPermissionWindow(policies);
+
   return (
-    <div className="relative w-full overflow-hidden rounded-[2rem] bg-black shadow-2xl flex flex-col items-center">
-      
-      {/* Botón Marcaje Especial */}
-      <button 
-        onClick={() => setSpecialMode(true)}
-        className={`absolute top-4 right-4 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider transition-all ${specialMode ? 'bg-[#2ec4f1] text-white shadow-[0_0_15px_rgba(46,196,241,0.5)]' : 'bg-white/10 text-white/50 hover:bg-white/20'}`}
-      >
-        <ShieldAlert className="w-3 h-3" />
-        {specialMode ? 'ESCANEA TU ROSTRO' : 'Marcaje Especial'}
-      </button>
+    <div className="relative flex w-full flex-col items-center overflow-hidden rounded-2xl border border-white/40 bg-white/35 shadow-2xl backdrop-blur-md">
+      <KioskActionBar
+        showSpecial={policies?.permitir_marcaje_especial !== false}
+        specialActive={specialMode}
+        specialOutsideWindow={specialOutsideWindow}
+        specialTitle={
+          specialOutsideWindow
+            ? `Disponible solo entre ${specialWindowLabel}`
+            : 'Activar marcaje especial'
+        }
+        showEnroll={!isCameraActive && !isRegistering && entryMode === 'menu'}
+        showCloseCamera={isCameraActive && !isRegistering}
+        onSpecial={() => {
+          if (specialOutsideWindow) {
+            notify.warning('Fuera de horario de permisos', {
+              description: `Marcaje especial solo entre ${specialWindowLabel}. Ajústelo en RRHH → Políticas → Permisos Especiales.`,
+            });
+            return;
+          }
+          setSpecialMode(true);
+          if (!isCameraActive) startFacePunch();
+        }}
+        onEnroll={() => {
+          setIsRegistering(true);
+          setRegisterStep('pin');
+          setPinCode('');
+        }}
+        onCloseCamera={backToMenu}
+      />
 
-      <div className="w-full h-[400px] bg-slate-900 relative">
-        <video 
-          ref={videoRef}
-          autoPlay 
-          muted 
-          onPlay={handleVideoPlay}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#2ec4f1]/10 to-transparent w-full h-1/4 animate-scan-line pointer-events-none" />
-
-        {/* Modal de Selección de Acción Principal */}
-        {pendingActionSelect && (() => {
-           const logs = pendingActionSelect.logs || [];
-           const lastLog = logs.length > 0 ? logs[0] : null;
-           const lastEvent = lastLog?.evento_detectado;
-           const currentMins = new Date().getHours() * 60 + new Date().getMinutes();
-           
-           const showIngreso = !lastEvent;
-           const showRegresoDesayuno = lastEvent === 'SALIDA_DESAYUNO';
-           const showRegresoAlmuerzo = lastEvent === 'SALIDA_ALMUERZO';
-           const isInside = lastEvent === 'INGRESO' || lastEvent === 'REGRESO_DESAYUNO' || lastEvent === 'REGRESO_ALMUERZO';
-           const isFinished = lastEvent === 'SALIDA_FINAL' || lastEvent === 'MARCAJE_ESPECIAL';
-
-           const showSalidaDesayuno = isInside && currentMins < (11 * 60 + 30);
-           const showSalidaAlmuerzo = isInside && currentMins >= (11 * 60 + 30) && currentMins <= (15 * 60 + 30);
-
-           return (
-            <div className="absolute inset-0 z-40 bg-slate-900/95 backdrop-blur-md flex flex-col items-center justify-center p-6 animate-in fade-in zoom-in-95">
-              <h2 className="text-xl font-black text-white mb-1">{pendingActionSelect.employee.nombre_completo}</h2>
-              <p className="text-xs text-[#2ec4f1] font-bold mb-6 uppercase tracking-widest">Seleccione Acción Válida</p>
-              
-              <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
-                {showIngreso && (
-                  <button onClick={() => handleActionSelect('INGRESO')} className="flex flex-col items-center justify-center gap-2 p-4 bg-emerald-500/20 hover:bg-emerald-500/40 border border-emerald-500/30 rounded-2xl text-white transition-colors col-span-2">
-                    <LogIn className="w-6 h-6 text-emerald-400" />
-                    <span className="text-sm font-bold">Ingresar a Laborar</span>
-                  </button>
-                )}
-                
-                {showSalidaDesayuno && (
-                  <button onClick={() => handleActionSelect('SALIDA_DESAYUNO')} className="flex flex-col items-center justify-center gap-2 p-3 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/30 rounded-2xl text-white transition-colors">
-                    <Coffee className="w-6 h-6 text-amber-400" />
-                    <span className="text-xs font-bold">Ir a Desayuno</span>
-                  </button>
-                )}
-                
-                {showRegresoDesayuno && (
-                  <button onClick={() => handleActionSelect('REGRESO_DESAYUNO')} className="flex flex-col items-center justify-center gap-2 p-4 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/30 rounded-2xl text-white transition-colors col-span-2">
-                    <Coffee className="w-6 h-6 text-amber-400" />
-                    <span className="text-sm font-bold">Volver de Desayuno</span>
-                  </button>
-                )}
-
-                {showSalidaAlmuerzo && (
-                  <button onClick={() => handleActionSelect('SALIDA_ALMUERZO')} className="flex flex-col items-center justify-center gap-2 p-3 bg-blue-500/20 hover:bg-blue-500/40 border border-blue-500/30 rounded-2xl text-white transition-colors">
-                    <Utensils className="w-6 h-6 text-blue-400" />
-                    <span className="text-xs font-bold">Ir a Almuerzo</span>
-                  </button>
-                )}
-                
-                {showRegresoAlmuerzo && (
-                  <button onClick={() => handleActionSelect('REGRESO_ALMUERZO')} className="flex flex-col items-center justify-center gap-2 p-4 bg-blue-500/20 hover:bg-blue-500/40 border border-blue-500/30 rounded-2xl text-white transition-colors col-span-2">
-                    <Utensils className="w-6 h-6 text-blue-400" />
-                    <span className="text-sm font-bold">Volver de Almuerzo</span>
-                  </button>
-                )}
-
-                {(isInside || showRegresoDesayuno || showRegresoAlmuerzo) && (
-                  <button onClick={() => handleActionSelect('SALIDA_FINAL')} className={`flex flex-col items-center justify-center gap-2 p-3 bg-rose-500/20 hover:bg-rose-500/40 border border-rose-500/30 rounded-2xl text-white transition-colors ${!showSalidaDesayuno && !showSalidaAlmuerzo ? 'col-span-2 p-4' : 'col-span-2 mt-2'}`}>
-                    <LogOut className="w-6 h-6 text-rose-400" />
-                    <span className="text-sm font-bold">Finalizar Turno Laboral</span>
-                  </button>
-                )}
-
-                <button onClick={handleSpecialPunchClick} className="flex items-center justify-center gap-2 p-3 bg-purple-500/20 hover:bg-purple-500/40 border border-purple-500/30 rounded-xl text-white transition-colors col-span-2 mt-2">
-                  <ShieldAlert className="w-5 h-5 text-purple-400" />
-                  <span className="text-xs font-bold">Registrar Marcaje Especial</span>
-                </button>
-              </div>
-
-              <button onClick={cancelFlow} className="mt-6 text-slate-400 hover:text-white text-xs font-bold underline transition-colors">
-                Cancelar Operación
-              </button>
-            </div>
-          );
-        })()}
-
-        {/* Modal Dinámico de Justificaciones (Tardanzas, Anticipadas, Especiales) */}
-        {pendingJustification && (
-          <div className="absolute inset-0 z-50 bg-slate-900/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in zoom-in-95">
-            <AlertCircle className="w-12 h-12 text-amber-500 mb-3" />
-            <h2 className="text-xl font-black text-white mb-1">
-              {pendingJustification.type === 'MARCAJE_ESPECIAL' ? 'Marcaje Especial' : 'Justificación Requerida'}
-            </h2>
-            <p className="text-[11px] font-medium text-slate-300 mb-4 max-w-xs">
-              {pendingJustification.type === 'MARCAJE_ESPECIAL' 
-                ? 'Seleccione el tipo de marcaje extraordinario a registrar.'
-                : 'Se ha detectado una excepción en sus tiempos laborales. Por favor, indique el motivo.'}
-            </p>
-
-            <div className="w-full max-w-sm space-y-3 mb-6">
-              {pendingJustification.type === 'MARCAJE_ESPECIAL' && (
-                <select 
-                  value={specialDirection} 
-                  onChange={e => setSpecialDirection(e.target.value)}
-                  className="w-full h-12 bg-slate-800 border border-purple-500/50 rounded-xl px-4 text-white font-bold text-sm outline-none focus:border-purple-500 transition-colors"
-                >
-                  <option value="INGRESO_ESPECIAL">Registrar como: Entrada (Ingreso)</option>
-                  <option value="SALIDA_ESPECIAL">Registrar como: Retiro (Salida)</option>
-                </select>
-              )}
-
-              <select 
-                value={selectedReason} 
-                onChange={e => setSelectedReason(e.target.value)}
-                className="w-full h-12 bg-slate-800 border border-slate-700 rounded-xl px-4 text-white font-bold text-sm outline-none focus:border-amber-500 transition-colors"
-              >
-                <option value="" disabled>Seleccione una opción...</option>
-                {pendingJustification.options.map((opt: string) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-
-              {selectedReason === 'Otros' && (
-                <input 
-                  type="text" 
-                  value={otherReason}
-                  onChange={e => setOtherReason(e.target.value)}
-                  placeholder="Especifique el motivo..."
-                  className="w-full h-12 bg-slate-800 border border-slate-700 rounded-xl px-4 text-white font-medium text-sm outline-none focus:border-amber-500 transition-colors"
-                  maxLength={50}
+      <div className="relative flex min-h-[650px] w-full items-center justify-center bg-white/10 py-12">
+        {!isCameraActive ? (
+          <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center animate-in fade-in zoom-in-95 duration-500">
+            <div className="flex w-full max-w-md flex-col items-center rounded-2xl border border-white/50 bg-white/45 p-6 shadow-xl backdrop-blur-sm">
+              {entryMode === 'menu' && (
+                <KioskEntryMenu
+                  welcomeMessage={welcomeMessage}
+                  onFacePunch={startFacePunch}
+                  onCodeEntry={() => {
+                    setEntryMode('code');
+                    setEmployeeInput('');
+                    setStatusMessage('');
+                  }}
                 />
               )}
-            </div>
 
-            <div className="flex gap-3 w-full max-w-sm">
-              <button 
-                onClick={cancelFlow}
-                className="flex-1 h-12 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition-colors"
-              >
-                Cancelar
-              </button>
-              <button 
-                onClick={submitJustification}
-                className="flex-1 h-12 bg-amber-500 hover:bg-amber-400 text-slate-900 font-black rounded-xl transition-colors"
-              >
-                Registrar
-              </button>
+              {entryMode === 'code' && (
+                <KioskCodePad
+                  value={employeeInput}
+                  statusMessage={statusMessage}
+                  isError={matchStatus === 'error'}
+                  isVerifying={matchStatus === 'verifying'}
+                  onChange={setEmployeeInput}
+                  onBack={() => {
+                    setEntryMode('menu');
+                    setEmployeeInput('');
+                    setStatusMessage('');
+                  }}
+                  onSubmit={handleVerifyCode}
+                />
+              )}
+
+              {statusMessage && entryMode === 'menu' ? (
+                <p
+                  className={`mt-3 text-xs font-semibold ${
+                    matchStatus === 'error' ? 'text-danger' : 'text-accent'
+                  }`}
+                >
+                  {statusMessage}
+                </p>
+              ) : null}
             </div>
           </div>
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full scale-x-[-1] object-cover"
+            />
+            <canvas
+              ref={canvasRef}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            />
+
+            <KioskFaceGuide
+              faceStatus={faceStatus}
+              statusMessage={statusMessage}
+              showStatusMessage={isCameraActive && !isRegistering}
+            />
+
+            {isRegistering && registerStatusMsg ? (
+              <div className="absolute top-8 left-1/2 z-20 -translate-x-1/2 rounded-xl bg-success px-6 py-3 font-bold text-white shadow-xl animate-in slide-in-from-top">
+                {registerStatusMsg}
+              </div>
+            ) : null}
+          </>
         )}
+
+        {isRegistering && !isCameraActive ? (
+          <KioskEnrollmentOverlay
+            step={registerStep}
+            pinCode={pinCode}
+            employees={registerEmployees}
+            onPinChange={setPinCode}
+            onCancel={() => {
+              setIsRegistering(false);
+              setRegisterStep('pin');
+              setPinCode('');
+            }}
+            onVerifyPin={() => {
+              if (pinCode === '1234') {
+                setRegisterStep('select');
+                fetchEmployeesForRegistration();
+              } else {
+                notify.error('PIN Incorrecto');
+              }
+            }}
+            onSelectEmployee={(emp) => {
+              setSelectedRegisterEmp(emp);
+              setEnrollmentCaptures([]);
+              setEnrollmentPoseIndex(0);
+              setRegisterStep('capture');
+              setRegisterStatusMsg(POSE_INSTRUCTIONS.FRONT);
+              startVideo();
+            }}
+          />
+        ) : null}
+
+        {pendingIntent ? (
+          <KioskIntentConfirm
+            employeeName={getShortName(
+              pendingIntent.session.employee.nombre_completo,
+            ).toLowerCase()}
+            prompt={pendingIntent.decision.intentPrompt || '¿Motivo del marcaje?'}
+            options={pendingIntent.decision.intentOptions}
+            onSelect={handleIntentSelect}
+            onCancel={() => resetCooldown(100)}
+          />
+        ) : null}
+
+        {pendingJustification ? (
+          <KioskJustificationPanel
+            employeeName={
+              pendingJustification.data?.employee?.nombre_completo
+                ? getShortName(pendingJustification.data.employee.nombre_completo)
+                : undefined
+            }
+            prompt={
+              pendingJustification.prompt ||
+              'El sistema ha detectado una excepción en sus tiempos de marcaje. Para continuar, por favor indique el motivo.'
+            }
+            action={pendingJustification.action}
+            specialDirection={specialDirection}
+            selectedReason={selectedReason}
+            otherReason={otherReason}
+            options={Array.from(new Set((pendingJustification.options || []) as string[]))}
+            onSpecialDirectionChange={setSpecialDirection}
+            onReasonChange={setSelectedReason}
+            onOtherReasonChange={setOtherReason}
+            onCancel={() => resetCooldown(100)}
+            onSubmit={submitJustification}
+          />
+        ) : null}
       </div>
-      
-      {/* Banner de Estado */}
-      <div className={`absolute bottom-0 left-0 w-full p-6 backdrop-blur-xl border-t transition-all duration-300 flex items-center gap-4
-        ${matchStatus === 'idle' ? 'bg-black/60 border-white/10' : ''}
-        ${matchStatus === 'success' ? 'bg-emerald-500/90 border-emerald-400 text-white' : ''}
-        ${matchStatus === 'error' ? 'bg-rose-500/90 border-rose-400 text-white' : ''}
-        ${matchStatus === 'verifying' ? 'bg-[#2ec4f1]/90 border-[#2ec4f1] text-white' : ''}
-      `}>
-        {matchStatus === 'idle' && <Camera className="w-8 h-8 text-white/50" />}
-        {matchStatus === 'verifying' && <Loader2 className="w-8 h-8 animate-spin" />}
-        {matchStatus === 'success' && <CheckCircle2 className="w-8 h-8" />}
-        {matchStatus === 'error' && <AlertCircle className="w-8 h-8" />}
-        
-        <div className="flex-1">
-          <p className="text-xs font-black uppercase tracking-widest opacity-70">
-            {matchStatus === 'idle' ? 'Kiosko Biométrico Activo' : matchStatus}
-          </p>
-          <h3 className="text-lg font-bold leading-tight">
-            {matchStatus === 'idle' ? 'Mira a la cámara para marcar' : statusMessage}
-          </h3>
-        </div>
-      </div>
+
+      <KioskStatusBanner
+        matchStatus={matchStatus}
+        title={bannerTitle}
+        subtitle={bannerSubtitle}
+      />
     </div>
   );
 }

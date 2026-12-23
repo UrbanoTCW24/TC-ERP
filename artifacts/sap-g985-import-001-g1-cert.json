@@ -1,0 +1,141 @@
+{
+  "at": "2026-12-23T00:44:14.534Z",
+  "base": "http://localhost:3001",
+  "supabase": "http://127.0.0.1:54331",
+  "catalogBefore": 50,
+  "catalogAfter": 50,
+  "shaSample": "b07ac130bf77b8caea96823bc6bdb4ef979a689ee11816749f6646bc8468293c",
+  "results": [
+    {
+      "id": "G1-T01",
+      "pass": true,
+      "detail": "UPLOADED transfer=9109ms confirm=5240ms chunks=2 prepare=47B confirm=2B",
+      "fileBytes": 9598324,
+      "transferMs": 9109,
+      "confirmMs": 5240,
+      "tusChunks": 2,
+      "vercelRequests": 2,
+      "maxVercelBodyBytes": 47,
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T02",
+      "pass": true,
+      "detail": "UPLOADED transfer=9500ms confirm=3090ms chunks=3 prepare=49B confirm=2B",
+      "fileBytes": 12956664,
+      "transferMs": 9500,
+      "confirmMs": 3090,
+      "tusChunks": 3,
+      "vercelRequests": 2,
+      "maxVercelBodyBytes": 49,
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T03",
+      "pass": true,
+      "detail": "UPLOADED transfer=13365ms confirm=9542ms chunks=3 prepare=56B confirm=2B",
+      "fileBytes": 17311245,
+      "transferMs": 13365,
+      "confirmMs": 9542,
+      "tusChunks": 3,
+      "vercelRequests": 2,
+      "maxVercelBodyBytes": 56,
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T04",
+      "pass": true,
+      "detail": "interrupted=true offset=6291456 bytes=9598324",
+      "fileBytes": 9598324
+    },
+    {
+      "id": "G1-T05",
+      "pass": true,
+      "detail": "resume+confirm HTTP 200 status=uploaded",
+      "fileBytes": 9598324,
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T07",
+      "pass": true,
+      "detail": "HTTP 403 No autorizado para esta operación",
+      "maxVercelBodyBytes": 40
+    },
+    {
+      "id": "G1-T08",
+      "pass": true,
+      "detail": "HTTP 401 No autenticado",
+      "maxVercelBodyBytes": 40
+    },
+    {
+      "id": "G1-T11",
+      "pass": true,
+      "detail": "TUS create HTTP 409: The resource already exists"
+    },
+    {
+      "id": "G1-T06",
+      "pass": true,
+      "detail": "GET job HTTP 200 status=uploaded",
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T09",
+      "pass": true,
+      "detail": "HTTP 403 No autorizado para consultar este trabajo de importación SAP."
+    },
+    {
+      "id": "G1-T12",
+      "pass": true,
+      "detail": "segunda confirmación HTTP 200 status=uploaded",
+      "jobStatus": "uploaded"
+    },
+    {
+      "id": "G1-T13",
+      "pass": true,
+      "detail": "confirm job inexistente HTTP 422"
+    },
+    {
+      "id": "G1-T14",
+      "pass": true,
+      "detail": "prepare oversize HTTP 400"
+    },
+    {
+      "id": "G1-T15",
+      "pass": true,
+      "detail": "TUS inválida patchOk=true sinBearer=403 bytesTrasPurge=0 confirm=400"
+    },
+    {
+      "id": "G1-T16",
+      "pass": true,
+      "detail": "máximo body Vercel observado 56 bytes; el XLSX viajó a http://127.0.0.1:54331",
+      "maxVercelBodyBytes": 56
+    },
+    {
+      "id": "G1-T17",
+      "pass": true,
+      "detail": "confirm=9542ms con archivo 17311245 bytes (sin descarga completa)",
+      "confirmMs": 9542,
+      "fileBytes": 17311245
+    },
+    {
+      "id": "G1-T18",
+      "pass": true,
+      "detail": "confirm no expone serials"
+    },
+    {
+      "id": "G1-T19",
+      "pass": true,
+      "detail": "sap_g985_serial_inventory antes=50 después=50"
+    },
+    {
+      "id": "G1-T20",
+      "pass": true,
+      "detail": "corrupto confirm=400 jobStatus=uploading"
+    },
+    {
+      "id": "G1-T10",
+      "pass": true,
+      "detail": "TUS patchOk=true create=201 forgedTrasPurge=0 legitBytes=0 confirm=400"
+    }
+  ]
+}

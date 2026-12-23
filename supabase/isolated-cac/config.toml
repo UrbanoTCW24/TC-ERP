@@ -1,0 +1,46 @@
+# Stack aislado exclusivo RC1 CAC — no compartir con tc-erp-isolated-verify (Hardening).
+project_id = "tc-erp-isolated-cac"
+
+[api]
+enabled = true
+port = 54431
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54432
+shadow_port = 54430
+major_version = 15
+
+[db.pooler]
+enabled = false
+
+[studio]
+enabled = true
+port = 54433
+
+[inbucket]
+enabled = true
+port = 54434
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3002"
+additional_redirect_urls = ["http://127.0.0.1:3002"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[edge_runtime]
+enabled = true
+
+[analytics]
+enabled = false

@@ -1,0 +1,38 @@
+import { NextResponse } from 'next/server';
+import { isSapG985ImportV1Enabled } from '@/lib/sap/sapG985ImportFlag';
+import { getLatestSapImportJobForUser } from '@/lib/sap/sapEtlJobService';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  if (!isSapG985ImportV1Enabled()) {
+    return NextResponse.json({ success: false, error: 'Flujo G985 v1 deshabilitado.' }, { status: 404 });
+  }
+
+  const auth = await requireSapPrivilegedApi(request);
+  if (auth instanceof NextResponse) return auth;
+
+  const job = await getLatestSapImportJobForUser(getSupabaseServerClient(), auth.user.id);
+  if (!job) {
+    return NextResponse.json({ success: true, job: null });
+  }
+
+  return NextResponse.json({
+    success: true,
+    job: {
+      id: job.id,
+      status: job.status,
+      stage: job.stage,
+      file_name: job.file_name,
+      file_size: job.file_size,
+      file_hash: job.file_hash,
+      storage_path: job.storage_path,
+      usuario_nombre: job.usuario_nombre,
+      error_message: job.error_message,
+      created_at: job.created_at,
+      updated_at: job.updated_at,
+    },
+  });
+}
