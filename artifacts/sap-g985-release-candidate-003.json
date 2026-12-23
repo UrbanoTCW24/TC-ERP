@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-23T05:05:00.000Z",
+  "gate": "SAP-G985-RELEASE-CANDIDATE-003",
+  "dictamen": "PREVIEW_BLOCKED",
+  "dictamenDetail": "QA aislado PASS (perfil A/B, build, vitest SAP). Estrés 50 MiB no certificado (generador + Next inestable). Vercel Preview sin Supabase no-prod verificado. No READY_FOR_PRODUCTION_APPROVAL.",
+  "git": {
+    "worktree": "C:\\Users\\Usuario01\\TC-ERP-SAP",
+    "branch": "feature/sap-g985-import-001",
+    "baseCommit": "d73d42f",
+    "rc003Commit": null,
+    "originMain": "99428a3ee2e9018f0f080faf7478fe2923417bbf",
+    "vercelProdHistoricalRef": "fb4778e",
+    "commitsSapCore": ["d290878", "657e9d6", "d73d42f"],
+    "push": { "authorized": true, "done": false, "prDraftUrl": null, "previewUrl": null, "previewSha": null },
+    "branchRisk": "Rama incluye commits fuera de SAP (taller/CAC/PX/dev-env); recomendar cherry-pick o rama limpia para prod"
+  },
+  "rc003BlockersClosed": {
+    "profileA": true,
+    "buildIsolated": true,
+    "stress50MiB": false,
+    "vercelPreview": false
+  },
+  "rc003BlockersFromHardening002": {
+    "profileA": "CERRADO — sap-g985-rc003-profile-parity.json",
+    "previewVercel": "ABIERTO — PREVIEW_BLOCKED",
+    "benchmarkRevalidation": "No re-ejecutado 3×; se usaron artefactos HARDENING-002 + perfil A/B",
+    "stress50MiB": "ABIERTO — generador no alcanzó 50 MiB (pad≤200); corrida abortada con Next :3001 sin respuesta",
+    "playwrightSap": "Omitido — sin suite SAP"
+  },
+  "benchmarkQa": {
+    "mvpEtl149k": "artifacts/sap-g985-mvp-etl-001-e2e.json",
+    "hardening3x": "artifacts/sap-g985-mvp-hardening-002-benchmark.json",
+    "profileParity": "artifacts/sap-g985-rc003-profile-parity.json",
+    "profileA": {
+      "finalizeDefLen": 11795,
+      "processMs": 113534,
+      "dictamen": "FUNCTIONAL_PASS"
+    },
+    "profileB": {
+      "finalizeDefLen": 10961,
+      "processMs": 116384,
+      "dictamen": "FUNCTIONAL_PASS"
+    },
+    "vercelPreview": null
+  },
+  "stress50MiB": {
+    "status": "FAIL",
+    "reason": "HARDENING_STRESS_50MB=1: growToMin no superó ~17 MiB con 149159 filas (pad máx 200). Durante corrida Next aislado dejó de responder (HTTP timeout) tras dos E2E 149k.",
+    "artifact": "artifacts/sap-g985-rc003-stress-50mb-run.log",
+    "operationalNote": "Límite efectivo operativo documentado: ~16–17 MiB / ~149k filas dentro de maxDuration 300s en QA; archivo real G985 ~50 MiB requiere validación en Preview con Fluid Compute"
+  },
+  "migrationsMatrix": {
+    "prodApplied": ["290", "307"],
+    "minimumG985V1": ["290", "307", "338"],
+    "recommendedLargeJobs": ["325", "337"],
+    "pxObsChain": ["325", "326", "333", "335", "337"],
+    "notInRepo": ["319"],
+    "candidateOnly": ["337", "338"]
+  },
+  "supabaseProdReadOnly": {
+    "projectId": "gpvocfptmsskgfpacadl",
+    "sap_job_finalize_etl_defLen": 11795,
+    "sap_job_stage_batch_defLen": 1891,
+    "sap_g985_publish_inventory_snapshot": false,
+    "storagePolicies": [
+      "sap_imports_user_insert",
+      "sap_imports_user_select",
+      "sap_imports_user_update",
+      "sap_imports_user_delete"
+    ]
+  },
+  "security": {
+    "g1_20_20": true,
+    "storage338": true,
+    "purgeScoping": "solo uploading + folder job; G1 + sapG985UploadConfirm.ts",
+    "integrityScript": "artifacts/sap-g985-mvp-hardening-002-integrity.json"
+  },
+  "quality": {
+    "vitestSap": { "pass": true, "tests": 65, "files": 17 },
+    "buildIsolated": { "pass": true },
+    "eslintSap": { "pass": true, "warnings": 1, "preexisting": true },
+    "tsc": { "pass": false, "preexistingOutsideSap": true },
+    "playwright": { "status": "SKIPPED", "reason": "No SAP-specific Playwright" }
+  },
+  "regressionMatrix": {
+    "recepcion": "NOT_RUN",
+    "prediagnostico": "NOT_RUN",
+    "taller": "NOT_RUN",
+    "bodega": "NOT_RUN",
+    "despacho": "NOT_RUN",
+    "obsoletos": "NOT_RUN",
+    "pxObs001": "NOT_RUN",
+    "sapIntegrationLegacy": "UNCHANGED_PATH",
+    "auth": "COLORED_BY_EXISTING_GUARDS"
+  },
+  "releasePlanSummary": "docs/audits/SAP-G985-RELEASE-CANDIDATE-003.md §8",
+  "rollbackPlanSummary": "Redeploy Vercel anterior; restore BD; jobs completados sin purge; revert migración 338 solo si políticas UPDATE/DELETE requeridas por consumidor legacy (ninguno identificado en v1)",
+  "pendingRisks": [
+    "PREVIEW_BLOCKED hasta Supabase QA en Vercel",
+    "Estrés 50 MiB no medido",
+    "Rama candidata no limpia vs main",
+    "Prod sin 338: drift Storage vs confirm hardening",
+    "Prod sin timeout 325 en finalize muy grandes"
+  ]
+}
