@@ -10,9 +10,9 @@
     "cleanBranch": {
       "name": "release/sap-g985-rc003-clean",
       "base": "99428a3ee2e9018f0f080faf7478fe2923417bbf",
-      "head": "59d3785",
+      "head": "42c088f",
       "cherryPicks": ["d290878", "657e9d6", "d73d42f", "989267f", "f20dcde"],
-      "unblockCommit": null
+      "unblockCommit": "42c088f"
     },
     "originMain": "99428a3ee2e9018f0f080faf7478fe2923417bbf",
     "ghAuth": {

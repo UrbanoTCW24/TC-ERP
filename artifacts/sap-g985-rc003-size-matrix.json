@@ -1,64 +1,60 @@
 {
-  "at": "2026-12-23T05:47:35.618Z",
-  "reference": {
-    "rows": 149159,
-    "fileBytes": 16867056
-  },
-  "note": "Una pasada de escritura por muestra; filas escaladas linealmente desde referencia real.",
+  "at": "2026-12-23T07:45:36.618Z",
+  "note": "Tamaño en disco = XLSX comprimido (zip). Descomprimido = estimación filas×180.",
   "samples": [
     {
       "targetMiB": 10,
       "targetBytes": 10485760,
-      "rows": 92727,
-      "fileBytes": 10427975,
-      "fileMiB": 9.94,
-      "estimatedUncompressedBytes": 16690860
+      "rows": 93238,
+      "fileBytes": 10485691,
+      "fileMiB": 10,
+      "estimatedUncompressedBytes": 16782840
     },
     {
       "targetMiB": 20,
       "targetBytes": 20971520,
-      "rows": 185455,
-      "fileBytes": 20911688,
-      "fileMiB": 19.94,
-      "estimatedUncompressedBytes": 33381900
+      "rows": 185985,
+      "fileBytes": 20971407,
+      "fileMiB": 20,
+      "estimatedUncompressedBytes": 33477300
     },
     {
       "targetMiB": 30,
       "targetBytes": 31457280,
-      "rows": 278183,
-      "fileBytes": 31396407,
-      "fileMiB": 29.94,
-      "estimatedUncompressedBytes": 50072940
+      "rows": 278721,
+      "fileBytes": 31457201,
+      "fileMiB": 30,
+      "estimatedUncompressedBytes": 50169780
     },
     {
       "targetMiB": 40,
       "targetBytes": 41943040,
-      "rows": 370911,
-      "fileBytes": 41882037,
-      "fileMiB": 39.94,
-      "estimatedUncompressedBytes": 66763980
+      "rows": 371449,
+      "fileBytes": 41942943,
+      "fileMiB": 40,
+      "estimatedUncompressedBytes": 66860820
     },
     {
       "targetMiB": 48,
       "targetBytes": 50331648,
-      "rows": 445093,
-      "fileBytes": 50270160,
-      "fileMiB": 47.94,
-      "estimatedUncompressedBytes": 80116740
+      "rows": 445637,
+      "fileBytes": 50331605,
+      "fileMiB": 48,
+      "estimatedUncompressedBytes": 80214660
     },
     {
       "targetMiB": 49,
       "targetBytes": 51380224,
-      "rows": 454366,
-      "fileBytes": 51318543,
-      "fileMiB": 48.94,
-      "estimatedUncompressedBytes": 81785880
+      "rows": 454912,
+      "fileBytes": 51380181,
+      "fileMiB": 49,
+      "estimatedUncompressedBytes": 81884160
     }
   ],
   "bucketCap50MiB": {
-    "rows": 463196,
-    "fileBytes": 52316983,
-    "fileMiB": 49.89,
-    "estimatedUncompressedBytes": 83375280
+    "rows": 463742,
+    "fileBytes": 52378709,
+    "fileMiB": 49.95,
+    "estimatedUncompressedBytes": 83473560
   }
 }
