@@ -11,18 +11,41 @@ import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import * as XLSX from 'xlsx';
 import { ensureMinimalCatalog } from './incident-qa-catalog.js';
+import {
+  assertPreviewSupabaseUrl,
+  isIsolatedLocalSupabase,
+  SUPABASE_PROD_PROJECT_REF,
+} from './sap-g985-preview-env-guard.js';
 
 const isolatedEnv = join(process.cwd(), '.env.isolated.qa');
 if (existsSync(isolatedEnv)) loadDotenv({ path: isolatedEnv, override: true });
+
+const PREVIEW_CERT = process.env.SAP_G985_PREVIEW_CERT === '1';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3001').replace(
   '127.0.0.1',
   'localhost'
 );
-const apiUrl = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';
-const anonKey = process.env.ISOLATED_SUPABASE_ANON_KEY ?? '';
-const serviceKey = process.env.ISOLATED_SUPABASE_SERVICE_ROLE_KEY ?? '';
-const dbUrl = 'postgresql://postgres:postgres@127.0.0.1:54332/postgres';
+const apiUrl = (
+  process.env.QA_SUPABASE_URL ??
+  process.env.NEXT_PUBLIC_SUPABASE_URL ??
+  process.env.ISOLATED_SUPABASE_URL ??
+  'http://127.0.0.1:54331'
+).replace(/\/+$/, '');
+const anonKey =
+  process.env.QA_SUPABASE_ANON_KEY ??
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+  process.env.ISOLATED_SUPABASE_ANON_KEY ??
+  '';
+const serviceKey =
+  process.env.QA_SUPABASE_SERVICE_ROLE_KEY ??
+  process.env.SUPABASE_SERVICE_ROLE_KEY ??
+  process.env.ISOLATED_SUPABASE_SERVICE_ROLE_KEY ??
+  '';
+const dbUrl =
+  process.env.QA_DATABASE_URL?.trim() ??
+  process.env.DATABASE_URL?.trim() ??
+  'postgresql://postgres:postgres@127.0.0.1:54332/postgres';
 const ROW_COUNT = Number(process.env.MVP_ETL_ROW_COUNT ?? '149159');
 const MATCH_SEED = Number(process.env.MVP_ETL_MATCH_SEED ?? '400');
 const TUS_CHUNK = 6 * 1024 * 1024;
@@ -184,8 +207,33 @@ async function tusUpload(
   return { chunks, bytes: bytes.length };
 }
 
+function assertPreviewVercelBase(): void {
+  const host = new URL(BASE).hostname.toLowerCase();
+  const requiredProject = process.env.VERCEL_QA_PROJECT_SLUG?.trim() || 'tc-erp-qa';
+  if (PREVIEW_CERT) {
+    if (host.includes('tc-erp.vercel.app') && !host.includes('tc-erp-qa')) {
+      throw new Error('BLOQUEO_PROD: LAB_GATE_E2E_BASE_URL parece Vercel productivo tc-erp');
+    }
+    if (!host.includes(requiredProject) && !host.includes('synergycores.vercel.app')) {
+      throw new Error(
+        `Preview base debe ser proyecto ${requiredProject} (hostname actual: ${host})`
+      );
+    }
+  }
+}
+
 async function main() {
-  if (!apiUrl.includes('127.0.0.1') && !apiUrl.includes('localhost')) {
+  const cloudSupabase = !isIsolatedLocalSupabase(apiUrl);
+  if (cloudSupabase) {
+    assertPreviewSupabaseUrl(apiUrl, 'QA_SUPABASE_URL');
+    if (!PREVIEW_CERT) {
+      throw new Error('Supabase cloud requiere SAP_G985_PREVIEW_CERT=1');
+    }
+    if (!process.env.QA_DATABASE_URL?.trim() && !process.env.DATABASE_URL?.trim()) {
+      throw new Error('QA_DATABASE_URL (pooler) requerido para certificación Preview');
+    }
+    assertPreviewVercelBase();
+  } else if (!apiUrl.includes('127.0.0.1') && !apiUrl.includes('localhost')) {
     throw new Error('Solo QA aislado');
   }
   const t0 = Date.now();
@@ -281,6 +329,10 @@ async function main() {
 
   const evidence = {
     at: new Date().toISOString(),
+    previewCert: PREVIEW_CERT,
+    baseUrl: BASE,
+    supabaseHost: new URL(apiUrl).hostname,
+    prodRefBlocked: SUPABASE_PROD_PROJECT_REF,
     dictamen: pass ? 'FUNCTIONAL_PASS' : processRes.ok && job?.status === 'completed' && Number(validatedSeries.rows[0]?.n ?? 0) === 0
       ? 'FUNCTIONAL_BLOCKED'
       : 'FAIL',
@@ -321,7 +373,9 @@ async function main() {
     processResponseHasSerials: processJson.serials !== undefined,
   };
 
-  const outPath = join(process.cwd(), 'artifacts', 'sap-g985-mvp-etl-001-e2e.json');
+  const outName =
+    process.env.SAP_G985_E2E_ARTIFACT?.trim() || 'sap-g985-mvp-etl-001-e2e.json';
+  const outPath = join(process.cwd(), 'artifacts', outName);
   mkdirSync(join(process.cwd(), 'artifacts'), { recursive: true });
   writeFileSync(outPath, JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify(evidence, null, 2));

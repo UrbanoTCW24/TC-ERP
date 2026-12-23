@@ -1,0 +1,67 @@
+{
+  "at": "2026-12-23T21:00:00.000Z",
+  "gate": "SAP-G985-RC003-PREVIEW-CERT-001",
+  "infraUnblockGate": "SAP-G985-RC003-QA-INFRA-UNBLOCK-001",
+  "dictamen": "PREVIEW_BLOCKED",
+  "dictamenExpectedByStakeholder": "READY_FOR_PRODUCTION_APPROVAL",
+  "dictamenReason": "Supabase tc-erp-qa no creado (coste USD 10/mes pendiente aprobación). Vercel tc-erp-qa sin env QA. Git connect UrbanoTCW24 bloqueado. E2E/Playwright/capacity cloud no ejecutados.",
+  "git": {
+    "baseCandidateSha": "32e410dac7aaf54768b8effba61b3651ca80d3d6",
+    "headShaAfterDoc": null,
+    "pr": 2,
+    "branch": "release/sap-g985-rc003-sap-only",
+    "draft": true
+  },
+  "vitestSap": {
+    "accepted": true,
+    "candidateTests": 63,
+    "historicalTests": 65,
+    "deltaCause": "parseSapObsoletoCatalogFile.test.ts PX-OBS fuera alcance sap-only"
+  },
+  "supabaseQa": {
+    "name": "tc-erp-qa",
+    "projectId": null,
+    "created": false,
+    "costUsdMonthly": 10,
+    "costApprovalRequired": true,
+    "prodRefExcluded": "gpvocfptmsskgfpacadl",
+    "migrationsClassic": ["290", "307", "338"],
+    "migrationsPxObsNotInScope": ["325", "333", "335", "337"]
+  },
+  "vercelQa": {
+    "projectSlug": "tc-erp-qa",
+    "projectId": "prj_z2FyITBeKumHDjlbGXKanBqTKRFk",
+    "team": "synergycores",
+    "prodProjectUntouched": "tc-erp",
+    "gitConnectOk": false,
+    "previewUrl": null,
+    "manualDeployReady": true
+  },
+  "previewCertSteps": {
+    "prVerified": true,
+    "auditDocsPushed": false,
+    "supabaseQaProvisioned": false,
+    "vercelEnvPreview": false,
+    "e2eThreeBy149159": false,
+    "capacityTo49MiB": false,
+    "playwrightSap": false
+  },
+  "qaScripts": {
+    "e2eCloud": "scripts/qa/sap-g985-mvp-etl-001-e2e.mts",
+    "e2eTriple": "scripts/qa/sap-g985-rc003-preview-e2e-triple.mts",
+    "capacity": "scripts/qa/sap-g985-rc003-preview-capacity.mts",
+    "playwright": "scripts/qa/sap-g985-rc003-playwright-smoke.mts",
+    "envGuard": "scripts/qa/sap-g985-preview-env-guard.ts"
+  },
+  "blockers": [
+    "Aprobar USD 10/mes Supabase proyecto tc-erp-qa",
+    "Aplicar migraciones TC-ERP + 290/307/338 en QA",
+    "Cargar env Preview en Vercel tc-erp-qa",
+    "Git Vercel acceso UrbanoTCW24/TC-ERP o deploy manual verificado",
+    "Ejecutar triple E2E + capacity + Playwright contra URL tc-erp-qa"
+  ],
+  "auditDocs": [
+    "docs/audits/SAP-G985-RC003-PREVIEW-CERT-001.md",
+    "docs/audits/SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md"
+  ]
+}
