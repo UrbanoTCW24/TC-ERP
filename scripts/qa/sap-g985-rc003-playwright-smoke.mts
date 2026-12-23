@@ -105,8 +105,11 @@ async function main() {
     pass: false,
   };
 
+  const bypass = process.env.VERCEL_PROTECTION_BYPASS?.trim();
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
+  const context = await browser.newContext({
+    extraHTTPHeaders: bypass ? { 'x-vercel-protection-bypass': bypass } : undefined,
+  });
   const payload = JSON.stringify({
     access_token: session.access_token,
     refresh_token: session.refresh_token,

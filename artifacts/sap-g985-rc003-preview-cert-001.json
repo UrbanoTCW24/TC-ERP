@@ -4,7 +4,7 @@
   "infraUnblockGate": "SAP-G985-RC003-QA-INFRA-UNBLOCK-001",
   "dictamen": "PREVIEW_BLOCKED",
   "dictamenExpectedByStakeholder": "READY_FOR_PRODUCTION_APPROVAL",
-  "dictamenReason": "Supabase tc-erp-qa no creado (coste USD 10/mes pendiente aprobación). Vercel tc-erp-qa sin env QA. Git connect UrbanoTCW24 bloqueado. E2E/Playwright/capacity cloud no ejecutados.",
+  "dictamenReason": "Supabase tc-erp-qa provisionado (lfykqayczlfkpiiccptu) y env Vercel QA configurado; Preview deployment responde NOT_FOUND en /api/sap/* por framework Vercel Other+output incorrecto. E2E 149k bloqueado en prepare. Ver SAP-G985-RC003-QA-INFRA-FINAL-001.md.",
   "git": {
     "baseCandidateSha": "32e410dac7aaf54768b8effba61b3651ca80d3d6",
     "headShaAfterDoc": null,
@@ -20,10 +20,12 @@
   },
   "supabaseQa": {
     "name": "tc-erp-qa",
-    "projectId": null,
-    "created": false,
+    "projectRef": "lfykqayczlfkpiiccptu",
+    "projectId": "lfykqayczlfkpiiccptu",
+    "created": true,
+    "region": "us-west-2",
     "costUsdMonthly": 10,
-    "costApprovalRequired": true,
+    "costApprovalRequired": false,
     "prodRefExcluded": "gpvocfptmsskgfpacadl",
     "migrationsClassic": ["290", "307", "338"],
     "migrationsPxObsNotInScope": ["325", "333", "335", "337"]
@@ -34,8 +36,15 @@
     "team": "synergycores",
     "prodProjectUntouched": "tc-erp",
     "gitConnectOk": false,
-    "previewUrl": null,
+    "previewUrl": "https://tc-erp-k5094dyre-synergycores.vercel.app",
+    "deploymentId": "dpl_9o32z4nL89r8sWLuasd6K6nDVvs8",
+    "frameworkMisconfigured": "Other + output . — requiere Next.js como tc-erp prod",
     "manualDeployReady": true
+  },
+  "hourlyBranchAudit": {
+    "prodProjectBranches": [],
+    "g985TempBranchesRemoved": false,
+    "note": "No existían branches; nada que eliminar"
   },
   "previewCertSteps": {
     "prVerified": true,

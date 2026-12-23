@@ -16,9 +16,20 @@ import {
   isIsolatedLocalSupabase,
   SUPABASE_PROD_PROJECT_REF,
 } from './sap-g985-preview-env-guard.js';
+import { RemotePgClient } from './sap-g985-preview-db-remote.js';
+
+const USE_REMOTE_CLI_DB =
+  process.env.SAP_G985_PREVIEW_CERT === '1' && process.env.QA_DB_VIA_SUPABASE_CLI !== '0';
+
+function createPgClient(): Client | RemotePgClient {
+  if (USE_REMOTE_CLI_DB) return new RemotePgClient();
+  return new Client({ connectionString: dbUrl });
+}
 
 const isolatedEnv = join(process.cwd(), '.env.isolated.qa');
-if (existsSync(isolatedEnv)) loadDotenv({ path: isolatedEnv, override: true });
+if (process.env.SAP_G985_PREVIEW_CERT !== '1' && existsSync(isolatedEnv)) {
+  loadDotenv({ path: isolatedEnv, override: true });
+}
 
 const PREVIEW_CERT = process.env.SAP_G985_PREVIEW_CERT === '1';
 
@@ -95,7 +106,7 @@ function writeRepXlsx(path: string): number {
   return statSync(path).size;
 }
 
-async function createSupervisor(): Promise<{ token: string; userId: string }> {
+async function createSupervisor(pgConn: Client | RemotePgClient): Promise<{ token: string; userId: string }> {
   const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
   const email = `qa-mvp-etl-${Date.now()}@isolated.test`;
   const password = 'Qa-Mvp-Etl-9!';
@@ -105,7 +116,7 @@ async function createSupervisor(): Promise<{ token: string; userId: string }> {
     email_confirm: true,
   });
   if (error || !u.user) throw error ?? new Error('createUser');
-  const pg = new Client({ connectionString: dbUrl });
+  const pg = pgConn;
   await pg.connect();
   for (let i = 0; i < 20; i++) {
     const found = await pg.query('SELECT 1 FROM auth.users WHERE id = $1', [u.user.id]);
@@ -120,16 +131,37 @@ async function createSupervisor(): Promise<{ token: string; userId: string }> {
     `INSERT INTO public.user_roles (user_id, role) VALUES ($1,'supervisor'::public.app_role) ON CONFLICT DO NOTHING`,
     [u.user.id]
   );
-  await pg.end();
+  if (!(pg instanceof RemotePgClient)) await pg.end();
   const auth = createClient(apiUrl, anonKey, { auth: { persistSession: false } });
   const { data: s } = await auth.auth.signInWithPassword({ email, password });
   if (!s.session?.access_token) throw new Error('signIn');
   return { token: s.session.access_token, userId: u.user.id };
 }
 
-async function seedMatchSeries(pg: Client, count: number) {
-  const { modelId, brandId } = await ensureMinimalCatalog(pg);
+async function seedMatchSeries(pg: Client | RemotePgClient, count: number) {
+  const { modelId, brandId } = await ensureMinimalCatalog(pg as Client);
   const n = Math.min(count, ROW_COUNT);
+  if (pg instanceof RemotePgClient && n > 0) {
+    await pg.query(`
+      WITH s AS (SELECT i FROM generate_series(0, ${n - 1}) AS i),
+      ins_r AS (
+        INSERT INTO public.receptions (id, guide_number, status, source, version)
+        SELECT gen_random_uuid(), 'QA-SAP-G985-' || i::text, 'CLASIFICADA', 'cac', 1 FROM s
+        RETURNING id, (regexp_replace(guide_number, '[^0-9]', '', 'g'))::int AS i
+      ),
+      ins_so AS (
+        INSERT INTO public.service_orders (id, reception_id, main_serial, status, model_id, brand_id)
+        SELECT gen_random_uuid(), r.id, (13000000000 + r.i)::text, 'INGRESADO',
+          '${modelId}'::uuid, '${brandId}'::uuid
+        FROM ins_r r
+        RETURNING id, main_serial
+      )
+      INSERT INTO public.series (id, serial_number, service_order_id, current_status, brand_id, model_id, sap_status)
+      SELECT gen_random_uuid(), main_serial, id, 'in_workshop', '${brandId}'::uuid, '${modelId}'::uuid, 'Pendiente Validación'
+      FROM ins_so;
+    `);
+    return;
+  }
   for (let i = 0; i < n; i++) {
     const sn = serialAt(i);
     const receptionId = randomUUID();
@@ -152,6 +184,14 @@ async function seedMatchSeries(pg: Client, count: number) {
       [seriesId, sn, soId, brandId, modelId]
     );
   }
+}
+
+function withVercelProtectionBypass(init: RequestInit = {}): RequestInit {
+  const bypass = process.env.VERCEL_PROTECTION_BYPASS?.trim();
+  if (!bypass) return init;
+  const headers = new Headers(init.headers ?? {});
+  headers.set('x-vercel-protection-bypass', bypass);
+  return { ...init, headers };
 }
 
 function tusMeta(bucket: string, objectName: string) {
@@ -229,25 +269,35 @@ async function main() {
     if (!PREVIEW_CERT) {
       throw new Error('Supabase cloud requiere SAP_G985_PREVIEW_CERT=1');
     }
-    if (!process.env.QA_DATABASE_URL?.trim() && !process.env.DATABASE_URL?.trim()) {
-      throw new Error('QA_DATABASE_URL (pooler) requerido para certificación Preview');
+    if (
+      !USE_REMOTE_CLI_DB &&
+      !process.env.QA_DATABASE_URL?.trim() &&
+      !process.env.DATABASE_URL?.trim()
+    ) {
+      throw new Error('QA_DATABASE_URL (pooler) o QA_DB_VIA_SUPABASE_CLI requerido para Preview');
     }
     assertPreviewVercelBase();
   } else if (!apiUrl.includes('127.0.0.1') && !apiUrl.includes('localhost')) {
     throw new Error('Solo QA aislado');
   }
   const t0 = Date.now();
-  const pg = new Client({ connectionString: dbUrl });
+  const pg = createPgClient();
   await pg.connect();
-  await pg.query(`DELETE FROM public.series WHERE serial_number ~ '^13000000'`);
-  await pg.query(`DELETE FROM public.service_orders WHERE main_serial ~ '^13000000'`);
-  await pg.query(
-    `DELETE FROM public.receptions r
-     WHERE NOT EXISTS (SELECT 1 FROM public.service_orders so WHERE so.reception_id = r.id)`
-  );
+  if (pg instanceof RemotePgClient) {
+    await pg.query(`DELETE FROM public.series WHERE serial_number ~ '^13000'`);
+    await pg.query(`DELETE FROM public.service_orders WHERE main_serial ~ '^13000'`);
+    await pg.query(`DELETE FROM public.receptions WHERE guide_number LIKE 'QA-SAP-G985-%'`);
+  } else {
+    await pg.query(`DELETE FROM public.series WHERE serial_number ~ '^13000'`);
+    await pg.query(`DELETE FROM public.service_orders WHERE main_serial ~ '^13000'`);
+    await pg.query(
+      `DELETE FROM public.receptions r
+       WHERE NOT EXISTS (SELECT 1 FROM public.service_orders so WHERE so.reception_id = r.id)`
+    );
+  }
   await seedMatchSeries(pg, MATCH_SEED);
 
-  const { token, userId } = await createSupervisor();
+  const { token, userId } = await createSupervisor(pg);
   const outDir = join(tmpdir(), 'sap-mvp-etl');
   mkdirSync(outDir, { recursive: true });
   const xlsxPath = join(outDir, `g985-${ROW_COUNT}.xlsx`);
@@ -257,14 +307,17 @@ async function main() {
   const bytes = readFileSync(xlsxPath);
 
   const prepStarted = Date.now();
-  const prepRes = await fetch(`${BASE}/api/sap/import-jobs/prepare`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ fileName: `g985-mvp-${ROW_COUNT}.xlsx`, fileSize: bytes.length }),
-  });
+  const prepRes = await fetch(
+    `${BASE}/api/sap/import-jobs/prepare`,
+    withVercelProtectionBypass({
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ fileName: `g985-mvp-${ROW_COUNT}.xlsx`, fileSize: bytes.length }),
+    })
+  );
   const prepJson = (await prepRes.json()) as Record<string, unknown>;
   if (!prepRes.ok || prepJson.success !== true) {
     throw new Error(`prepare failed ${prepRes.status} ${JSON.stringify(prepJson)}`);
@@ -278,11 +331,14 @@ async function main() {
   const transferMs = Date.now() - transferStarted;
 
   const confirmStarted = Date.now();
-  const confirmRes = await fetch(`${BASE}/api/sap/import-jobs/${jobId}/confirm-upload`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: '{}',
-  });
+  const confirmRes = await fetch(
+    `${BASE}/api/sap/import-jobs/${jobId}/confirm-upload`,
+    withVercelProtectionBypass({
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+  );
   const confirmJson = (await confirmRes.json()) as Record<string, unknown>;
   const confirmMs = Date.now() - confirmStarted;
   if (!confirmRes.ok || confirmJson.success !== true) {
@@ -290,11 +346,14 @@ async function main() {
   }
 
   const processStarted = Date.now();
-  const processRes = await fetch(`${BASE}/api/sap/import-jobs/${jobId}/process`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: '{}',
-  });
+  const processRes = await fetch(
+    `${BASE}/api/sap/import-jobs/${jobId}/process`,
+    withVercelProtectionBypass({
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+  );
   const processText = await processRes.text();
   const processJson = processText ? (JSON.parse(processText) as Record<string, unknown>) : {};
   const processMs = Date.now() - processStarted;
@@ -316,7 +375,7 @@ async function main() {
      ) AS exists`
   );
 
-  await pg.end();
+  if (!(pg instanceof RemotePgClient)) await pg.end();
 
   const totalMs = Date.now() - t0;
   const pass =
