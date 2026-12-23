@@ -7,11 +7,11 @@
     "worktree": "C:\\Users\\Usuario01\\TC-ERP-SAP",
     "branch": "feature/sap-g985-import-001",
     "baseCommit": "d73d42f",
-    "rc003Commit": null,
+    "rc003Commit": "989267f",
     "originMain": "99428a3ee2e9018f0f080faf7478fe2923417bbf",
     "vercelProdHistoricalRef": "fb4778e",
     "commitsSapCore": ["d290878", "657e9d6", "d73d42f"],
-    "push": { "authorized": true, "done": false, "prDraftUrl": null, "previewUrl": null, "previewSha": null },
+    "push": { "authorized": true, "done": false, "error": "403 Permission denied (git credential UrbanoTCW24 vs jayurbano24/TC-ERP)", "prDraftUrl": null, "previewUrl": null, "previewSha": null },
     "branchRisk": "Rama incluye commits fuera de SAP (taller/CAC/PX/dev-env); recomendar cherry-pick o rama limpia para prod"
   },
   "rc003BlockersClosed": {
