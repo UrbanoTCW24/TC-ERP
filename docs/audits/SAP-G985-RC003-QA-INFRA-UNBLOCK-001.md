@@ -104,8 +104,24 @@ Tras **PASS** Preview:
 
 ---
 
+## Alternativa branch (elección stakeholder)
+
+| | Proyecto nuevo `tc-erp-qa` | Branch Supabase |
+|--|---------------------------|-----------------|
+| Coste | USD **10/mes** | ~USD **0.01344/h** |
+| Datos prod | No aplica | **No copia datos prod** (BD fresca + migraciones del repo padre) |
+| Ref Preview | Ref nuevo ≠ `gpvocfptmsskgfpacadl` | Ref de branch **distinto** al prod |
+| Política RC-003 | Cumple “proyecto independiente” | **Conflicto** con “excluir proyecto productivo” — el branch se **crea bajo** `gpvocfptmsskgfpacadl` (sin escribir en BD prod) |
+
+**Recomendación:** si la política exige **cero vínculo** al proyecto prod, solo sirve **proyecto nuevo**. Si se acepta branch bajo el padre **solo** con BD aislada y ref distinto, hay que autorizar explícitamente `create_branch` + `confirm_cost` (hourly).
+
 ## Autorización solicitada
 
-**¿Aprobar creación Supabase `tc-erp-qa` a USD 10/mes?** Sin ello no hay Preview E2E Cloud ni dictamen final.
+**Supabase:** proyecto nuevo **USD 10/mes** **o** branch (hourly) con OK explícito sobre padre `gpvocfptmsskgfpacadl`.
 
 **GitHub:** conceder a Vercel (cuenta `synergycores`) acceso **admin** o **install + write** en `UrbanoTCW24/TC-ERP`, **o** autorizar solo deploy manual CLI + env Preview.
+
+## Git (documental)
+
+- **SHA certificado documental:** `3e383b1c9…` (`docs(sap): RC003 QA infra unblock and Preview cert harness`)
+- Push: `urbano/release/sap-g985-rc003-sap-only` → PR **#2** (Draft).
