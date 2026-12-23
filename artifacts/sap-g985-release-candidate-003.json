@@ -22,7 +22,15 @@
       "credentialHelper": "wincred",
       "fix": "gh auth login -h github.com (cuenta con push a jayurbano24/TC-ERP); no cambiar remote"
     },
-    "push": { "done": false, "prDraftUrl": null, "previewUrl": null, "previewSha": null }
+    "push": {
+      "done": true,
+      "remote": "urbano (UrbanoTCW24/TC-ERP)",
+      "branch": "release/sap-g985-rc003-clean",
+      "sha": "cc8d211",
+      "prDraftUrl": "https://github.com/UrbanoTCW24/TC-ERP/pull/1",
+      "previewUrl": null,
+      "previewSha": null
+    }
   },
   "rc003BlockersClosed": {
     "profileA": true,
