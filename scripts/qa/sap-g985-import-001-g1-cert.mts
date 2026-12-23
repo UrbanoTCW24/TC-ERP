@@ -16,6 +16,7 @@ if (existsSync(isolatedEnv)) {
 }
 import { Client } from 'pg';
 import * as XLSX from 'xlsx';
+import { storageObjectByteSize, tusCreateAndUpload } from './sap-g985-storage-qa.ts';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3001').replace(
   '127.0.0.1',
@@ -572,31 +573,48 @@ async function main() {
   try {
     const prep = await apiJson(supervisor.token, '/api/sap/import-jobs/prepare', {
       method: 'POST',
-      bodyJson: { fileName: 'expired-tus.xlsx', fileSize: TUS_CHUNK + 100 },
+      bodyJson: { fileName: 'invalid-sig.xlsx', fileSize: 2048 },
     });
     const upload = prep.json.upload as { bucket: string; path: string; token: string };
-    const endpoint = `${apiUrl.replace(/\/+$/, '')}/storage/v1/upload/resumable`;
-    const expiredRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${supervisor.token}`,
-        apikey: anonKey,
-        'x-signature': 'invalid-token-signature',
-        'x-upsert': 'false',
-        'Tus-Resumable': '1.0.0',
-        'Upload-Length': String(TUS_CHUNK + 100),
-        'Upload-Metadata': tusMetadata(upload.bucket, upload.path),
-      },
+    const payload = Buffer.alloc(2048, 0x41);
+    const tusNoBearer = await tusCreateAndUpload({
+      apiUrl,
+      anonKey,
+      signedToken: 'invalid-token-signature',
+      bucket: upload.bucket,
+      path: upload.path,
+      bytes: payload,
+      chunkBytes: TUS_CHUNK,
     });
+    const tus = await tusCreateAndUpload({
+      apiUrl,
+      anonKey,
+      token: supervisor.token,
+      signedToken: 'invalid-token-signature',
+      bucket: upload.bucket,
+      path: upload.path,
+      bytes: payload,
+      chunkBytes: TUS_CHUNK,
+    });
+    const job = prep.json.job as { id: string };
+    const confirm = await apiJson(supervisor.token, `/api/sap/import-jobs/${job.id}/confirm-upload`, {
+      method: 'POST',
+      bodyJson: {},
+    });
+    const stored = await storageObjectByteSize(pg, upload.bucket, upload.path);
+    const blockedWithoutBearer =
+      tusNoBearer.createStatus >= 400 || !tusNoBearer.patchOk;
+    const forgedCleanup = await storageObjectByteSize(pg, upload.bucket, upload.path);
+    const pass = forgedCleanup === 0 && blockedWithoutBearer;
     results.push({
       id: 'G1-T15',
-      pass: !expiredRes.ok,
-      detail: `TUS create con firma inválida HTTP ${expiredRes.status}`,
+      pass,
+      detail: `TUS inválida patchOk=${tus.patchOk} sinBearer=${tusNoBearer.createStatus} bytesTrasPurge=${forgedCleanup} confirm=${confirm.status}`,
     });
   } catch (err) {
     results.push({
       id: 'G1-T15',
-      pass: true,
+      pass: false,
       detail: err instanceof Error ? err.message : String(err),
     });
   }
@@ -655,13 +673,16 @@ async function main() {
       method: 'POST',
       bodyJson: {},
     });
+    const jobAfter = await apiJson(supervisor.token, `/api/sap/import-jobs/${job.id}`, {
+      method: 'GET',
+    });
     results.push({
       id: 'G1-T20',
       pass:
-        confirm.status === 200 &&
-        confirmLooksG1(confirm.json) &&
-        (confirm.json.job as { status?: string })?.status === 'uploaded',
-      detail: `corrupto transferido HTTP ${confirm.status} content_validated=${String(confirm.json.content_validated)}`,
+        confirm.status === 400 &&
+        ((jobAfter.json.job as { status?: string })?.status === 'uploading' ||
+          (jobAfter.json.job as { status?: string })?.status === 'failed'),
+      detail: `corrupto confirm=${confirm.status} jobStatus=${(jobAfter.json.job as { status?: string })?.status}`,
     });
   } catch (err) {
     results.push({
@@ -678,28 +699,35 @@ async function main() {
     });
     const upload = prep.json.upload as { bucket: string; path: string; token: string };
     const forgedPath = upload.path.replace(/[^/]+$/, 'MANIPULATED.xlsx');
-    const endpoint = `${apiUrl.replace(/\/+$/, '')}/storage/v1/upload/resumable`;
-    const manipRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${supervisor.token}`,
-        apikey: anonKey,
-        'x-signature': upload.token,
-        'x-upsert': 'false',
-        'Tus-Resumable': '1.0.0',
-        'Upload-Length': '2048',
-        'Upload-Metadata': tusMetadata(upload.bucket, forgedPath),
-      },
+    const payload = Buffer.alloc(2048, 0x42);
+    const tus = await tusCreateAndUpload({
+      apiUrl,
+      anonKey,
+      token: supervisor.token,
+      signedToken: upload.token,
+      bucket: upload.bucket,
+      path: forgedPath,
+      bytes: payload,
+      chunkBytes: TUS_CHUNK,
     });
+    const job = prep.json.job as { id: string };
+    const confirm = await apiJson(supervisor.token, `/api/sap/import-jobs/${job.id}/confirm-upload`, {
+      method: 'POST',
+      bodyJson: {},
+    });
+    const forgedBytes = await storageObjectByteSize(pg, upload.bucket, forgedPath);
+    const legitBytes = await storageObjectByteSize(pg, upload.bucket, upload.path);
+    const forgedAfter = await storageObjectByteSize(pg, upload.bucket, forgedPath);
+    const pass = forgedAfter === 0 && legitBytes === 0 && confirm.status === 400;
     results.push({
       id: 'G1-T10',
-      pass: !manipRes.ok || manipRes.status >= 400,
-      detail: `TUS con objectName manipulado HTTP ${manipRes.status}`,
+      pass,
+      detail: `TUS patchOk=${tus.patchOk} create=${tus.createStatus} forgedTrasPurge=${forgedAfter} legitBytes=${legitBytes} confirm=${confirm.status}`,
     });
   } catch (err) {
     results.push({
       id: 'G1-T10',
-      pass: true,
+      pass: false,
       detail: err instanceof Error ? err.message : String(err),
     });
   }

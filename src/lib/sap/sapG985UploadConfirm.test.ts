@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { confirmSapG985Upload } from './sapG985UploadConfirm';
 
@@ -97,6 +97,10 @@ function buildDb(opts: {
               : [{ name: 'G985.xlsx', metadata: { size: storedSize } }],
           error: null,
         }),
+        createSignedUrl: async () => ({
+          data: { signedUrl: 'http://127.0.0.1/signed-mock' },
+          error: null,
+        }),
       }),
     },
   } as unknown as SupabaseClient;
@@ -105,7 +109,15 @@ function buildDb(opts: {
 }
 
 describe('confirmSapG985Upload', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('marca UPLOADED sin hash ni validación de contenido', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(Uint8Array.from([0x50, 0x4b, 0x03, 0x04])))
+    );
     const { supabase, store } = buildDb({ createdBy: 'user-a' });
     const result = await confirmSapG985Upload(supabase, {
       jobId: String(store.id),
@@ -120,6 +132,10 @@ describe('confirmSapG985Upload', () => {
   });
 
   it('es idempotente si la transferencia ya quedó UPLOADED', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(Uint8Array.from([0x50, 0x4b, 0x03, 0x04])))
+    );
     const { supabase, store } = buildDb({
       createdBy: 'user-a',
       status: 'uploaded',
@@ -139,6 +155,10 @@ describe('confirmSapG985Upload', () => {
   });
 
   it('rechaza confirmar una importación ajena', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(Uint8Array.from([0x50, 0x4b, 0x03, 0x04])))
+    );
     const { supabase, store } = buildDb({ createdBy: 'user-a' });
     await expect(
       confirmSapG985Upload(supabase, {
@@ -149,6 +169,10 @@ describe('confirmSapG985Upload', () => {
   });
 
   it('rechaza si el objeto no existe en Storage', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(Uint8Array.from([0x50, 0x4b, 0x03, 0x04])))
+    );
     const { supabase, store } = buildDb({ createdBy: 'user-a', storedSize: null });
     await expect(
       confirmSapG985Upload(supabase, {

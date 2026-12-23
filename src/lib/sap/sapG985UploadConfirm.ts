@@ -4,7 +4,12 @@ import {
   getSapImportJobById,
   type SapImportJobRecord,
 } from '@/lib/sap/sapEtlJobService';
-import { getSapStorageObjectByteSize } from '@/lib/sap/sapG985StorageObjectMeta';
+import {
+  assertSapJobStorageFolderMatchesExpected,
+  assertSapStorageObjectXlsxMagic,
+  getSapStorageObjectByteSize,
+  purgeSapJobStorageFolder,
+} from '@/lib/sap/sapG985StorageObjectMeta';
 import { SAP_G985_STORAGE_MAX_BYTES } from '@/lib/sap/sapUploadLimits';
 import { BusinessException, ValidationException } from '@/shared/errors/Exceptions';
 
@@ -46,22 +51,52 @@ export async function confirmSapG985Upload(
     );
   }
 
+  try {
+    await assertSapJobStorageFolderMatchesExpected(
+      supabase,
+      job.storage_bucket,
+      job.storage_path,
+      params.userId,
+      job.id
+    );
+
+    const storedSize = await getSapStorageObjectByteSize(
+      supabase,
+      job.storage_bucket,
+      job.storage_path
+    );
+
+    await assertSapStorageObjectXlsxMagic(
+      supabase,
+      job.storage_bucket,
+      job.storage_path,
+      job.file_name
+    );
+
+    if (storedSize > SAP_G985_STORAGE_MAX_BYTES) {
+      throw new ValidationException(
+        `El objeto en Storage (${storedSize} bytes) supera el límite permitido.`
+      );
+    }
+    if (storedSize !== job.file_size) {
+      throw new ValidationException(
+        `El tamaño en Storage (${storedSize} bytes) no coincide con el declarado (${job.file_size} bytes).`
+      );
+    }
+  } catch (err) {
+    if (err instanceof ValidationException || err instanceof BusinessException) {
+      await purgeSapJobStorageFolder(supabase, job.storage_bucket, params.userId, job.id).catch(
+        () => undefined
+      );
+    }
+    throw err;
+  }
+
   const storedSize = await getSapStorageObjectByteSize(
     supabase,
     job.storage_bucket,
     job.storage_path
   );
-
-  if (storedSize > SAP_G985_STORAGE_MAX_BYTES) {
-    throw new ValidationException(
-      `El objeto en Storage (${storedSize} bytes) supera el límite permitido.`
-    );
-  }
-  if (storedSize !== job.file_size) {
-    throw new ValidationException(
-      `El tamaño en Storage (${storedSize} bytes) no coincide con el declarado (${job.file_size} bytes).`
-    );
-  }
 
   const { data, error } = await supabase
     .from('sap_import_jobs')

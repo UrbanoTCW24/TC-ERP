@@ -39,6 +39,20 @@ Remove-Item Env:VITE_SUPABASE_URL -ErrorAction SilentlyContinue
 & (Join-Path $PSScriptRoot 'assert-qa-isolated-env.ps1')
 
 $envFile = Join-Path $root '.env.isolated.qa'
+$preserveSapG985 = ''
+$preserveSapG985Public = ''
+if (Test-Path $envFile) {
+  foreach ($line in Get-Content $envFile -ErrorAction SilentlyContinue) {
+    if ($line -match '^SAP_G985_IMPORT_V1=(.+)$') { $preserveSapG985 = $Matches[1].Trim() }
+    if ($line -match '^NEXT_PUBLIC_SAP_G985_IMPORT_V1=(.+)$') { $preserveSapG985Public = $Matches[1].Trim() }
+  }
+}
+if (-not $preserveSapG985 -and $env:SAP_G985_IMPORT_V1) { $preserveSapG985 = $env:SAP_G985_IMPORT_V1.Trim() }
+if (-not $preserveSapG985Public -and $env:NEXT_PUBLIC_SAP_G985_IMPORT_V1) {
+  $preserveSapG985Public = $env:NEXT_PUBLIC_SAP_G985_IMPORT_V1.Trim()
+}
+$sapFlag = if ($preserveSapG985) { $preserveSapG985 } else { '1' }
+$sapFlagPublic = if ($preserveSapG985Public) { $preserveSapG985Public } else { '1' }
 @"
 NEXT_PUBLIC_SUPABASE_URL=$api
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$($status.ANON_KEY)
@@ -48,6 +62,8 @@ ISOLATED_SUPABASE_ANON_KEY=$($status.ANON_KEY)
 ISOLATED_SUPABASE_SERVICE_ROLE_KEY=$($status.SERVICE_ROLE_KEY)
 NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE=isolated-qa
 NEXT_DIST_DIR=.next-isolated
+SAP_G985_IMPORT_V1=$sapFlag
+NEXT_PUBLIC_SAP_G985_IMPORT_V1=$sapFlagPublic
 "@ | Set-Content -Encoding utf8 $envFile
 
 Write-Host "TC-ERP QA isolated → http://127.0.0.1:$port | Supabase $api | DB 127.0.0.1:54332 | dist .next-isolated"
