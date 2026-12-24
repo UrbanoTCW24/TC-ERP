@@ -1,0 +1,23 @@
+{
+  "project": "TC-ERP-DSP-PALLET-001",
+  "gate": "G1",
+  "dictamen": "G1_PASS",
+  "date": "2026-12-24",
+  "branch": "feature/dsp-pallet-001",
+  "base_sha": "99428a3ee2e9018f0f080faf7478fe2923417bbf",
+  "migrations": [
+    "341_dispatch_pallet_unit_box_g1.sql",
+    "342_dispatch_pallet_rpc_g1.sql",
+    "343_dispatch_pallet_g1_foundation.sql"
+  ],
+  "tests": {
+    "dispatchPalletG1.pg.test.ts": { "passed": 10, "failed": 0, "includes_concurrency": true },
+    "dispatchPalletPolicy.test.ts": { "passed": 2, "failed": 0 }
+  },
+  "deferred": [
+    "dispatch API route",
+    "dispatch_pallet_dispatch_tx certification",
+    "G2 UI",
+    "production migrate"
+  ]
+}
