@@ -35,6 +35,7 @@ import {
   materialsConflictForOutbound,
   normMatLot,
 } from '@/modules/despacho/outboundMaterialValuationPolicy';
+import { isDspPalletUnitBoxV1EnabledClient } from '@/lib/despacho/dspPalletClientFlag';
 import { 
   Truck, 
   Package, 
@@ -2187,6 +2188,16 @@ function DespachoContent() {
               </button>
             );
           })}
+          {isDspPalletUnitBoxV1EnabledClient() ? (
+            <Link
+              href="/despacho/tarimas"
+              className={`${erpTab.trigger} px-5 py-2 text-sm normal-case tracking-normal flex items-center gap-2 ${erpTab.triggerInactive}`}
+              data-testid="despacho-nav-tarimas"
+            >
+              <Layers className="w-4 h-4" />
+              Gestión de tarimas
+            </Link>
+          ) : null}
         </div>
 
         {activeTab === 'equipo_listo' ? (

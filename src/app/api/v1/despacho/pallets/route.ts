@@ -18,6 +18,15 @@ const OpenBody = z.object({
 
 const ListQuery = z.object({
   status: z.string().trim().max(40).optional(),
+  revalidationStatus: z.enum(['OK', 'REVALIDATION_REQUIRED', 'CLEARED_BY_SUPERVISOR']).optional(),
+  clientId: z.string().uuid().optional(),
+  destination: z.string().trim().max(200).optional(),
+  materialSap: z.string().trim().max(200).optional(),
+  valuationBucket: z.enum(['VALORADO', 'NOVALORADO']).optional(),
+  brandId: z.string().uuid().optional(),
+  modelId: z.string().uuid().optional(),
+  dateFrom: z.string().max(40).optional(),
+  dateTo: z.string().max(40).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().uuid().optional(),
 });
@@ -36,18 +45,40 @@ export const GET = withErrorHandler(
     }
 
     const { client: supabase } = resolveReadClient(auth.supabase);
-    const { status, limit, cursor } = parsed.data;
+    const {
+      status,
+      revalidationStatus,
+      clientId,
+      destination,
+      materialSap,
+      valuationBucket,
+      brandId,
+      modelId,
+      dateFrom,
+      dateTo,
+      limit,
+      cursor,
+    } = parsed.data;
 
     let q = supabase
       .from('dispatch_pallets')
       .select(
-        'id, pallet_code, status, revalidation_status, client_id, destination, capacity, material_sap, valuation_bucket, item_count, opened_at, closed_at, criteria_confirmed_at'
+        'id, pallet_code, status, revalidation_status, client_id, destination, capacity, material_sap, valuation_bucket, brand_id, model_id, item_count, opened_at, closed_at, criteria_confirmed_at, linked_outbound_box_id'
       )
       .order('opened_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(limit + 1);
 
     if (status) q = q.eq('status', status);
+    if (revalidationStatus) q = q.eq('revalidation_status', revalidationStatus);
+    if (clientId) q = q.eq('client_id', clientId);
+    if (destination) q = q.ilike('destination', `%${destination.replace(/%/g, '')}%`);
+    if (materialSap) q = q.ilike('material_sap', materialSap);
+    if (valuationBucket) q = q.eq('valuation_bucket', valuationBucket);
+    if (brandId) q = q.eq('brand_id', brandId);
+    if (modelId) q = q.eq('model_id', modelId);
+    if (dateFrom) q = q.gte('opened_at', dateFrom);
+    if (dateTo) q = q.lte('opened_at', dateTo);
     if (cursor) q = q.lt('id', cursor);
 
     const { data, error } = await q;

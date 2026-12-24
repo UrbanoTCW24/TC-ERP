@@ -1,0 +1,21 @@
+{
+  "project": "TC-ERP-DSP-PALLET-001",
+  "gate": "G2",
+  "dictamen": "G2_BLOCKED",
+  "date": "2026-12-24",
+  "branch": "feature/dsp-pallet-001",
+  "ui_routes": [
+    "/despacho/tarimas",
+    "/despacho/tarimas/crear",
+    "/despacho/tarimas/lista",
+    "/despacho/tarimas/historial",
+    "/despacho/tarimas/[id]"
+  ],
+  "playwright_script": "npm run test:e2e:dispatch-pallet-g2",
+  "screenshots_dir": "artifacts/dsp-pallet-g2-screenshots",
+  "pending": [
+    "isolated supabase migrations apply",
+    "full playwright matrix with authenticated session",
+    "p95 scan under 1s in QA"
+  ]
+}
