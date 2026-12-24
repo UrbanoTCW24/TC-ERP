@@ -11,7 +11,7 @@
     "pr": 2,
     "branch": "release/sap-g985-rc003-sap-only",
     "previewDeploySha": "2e7bbce107a810b267e96942046f0da752e2f93a",
-    "certCloseSha": "e0708dcc5dff8b9e21580fb24de55da9742f0c8c",
+    "certCloseSha": "882f9fd0ef7a808525ce95f53b0fef5dcc817623",
     "draft": true
   },
   "supabaseQa": {
