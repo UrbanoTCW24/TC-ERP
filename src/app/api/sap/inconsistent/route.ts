@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -21,14 +20,8 @@ type SeriesRow = {
  * mismo equipo cruzó el G985 con 3+ materiales SAP distintos en series cruzadas.
  */
 export async function GET(request: Request) {
-  const auth = await requireApiUser(request);
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'inconsistent_list',
-  });
-  if (denied) return denied;
 
   const db = getSupabaseServerClient();
 

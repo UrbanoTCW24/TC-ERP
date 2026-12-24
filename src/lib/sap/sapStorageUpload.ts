@@ -27,6 +27,8 @@ export type SapStorageUploadOptions = {
   onProgress?: (progress: SapStorageUploadProgress) => void;
   /** Inyección opcional de fetch para pruebas unitarias. */
   fetchImpl?: typeof fetch;
+  /** G985 v1: prohibir sobrescritura en TUS y URL firmada. */
+  allowUpsert?: boolean;
 };
 
 function toBase64Utf8(value: string): string {
@@ -103,6 +105,7 @@ export async function uploadViaTusResumable(
 ): Promise<{ path: string; mode: SapStorageUploadMode }> {
   const { file, bucket, path, token, onProgress } = options;
   const fetchFn = options.fetchImpl ?? fetch;
+  const upsertHeader = options.allowUpsert === false ? 'false' : 'true';
 
   if (!appConfig.supabase.url) {
     throw new Error('URL de Supabase no configurada para carga TUS.');
@@ -135,7 +138,7 @@ export async function uploadViaTusResumable(
         contentType,
         cacheControl: '3600',
       }),
-      'x-upsert': 'true',
+      'x-upsert': upsertHeader,
     },
   });
 
@@ -245,6 +248,7 @@ export async function uploadViaSignedUrl(
   const { file, bucket, path, token, signedUrl, onProgress } = options;
   const fetchFn = options.fetchImpl ?? fetch;
   const contentType = resolveContentType(file);
+  const allowUpsert = options.allowUpsert !== false;
 
   onProgress?.({
     loadedBytes: 0,
@@ -259,7 +263,7 @@ export async function uploadViaSignedUrl(
   if (client && !options.fetchImpl) {
     const { error } = await client.storage.from(bucket).uploadToSignedUrl(path, token, file, {
       contentType,
-      upsert: true,
+      upsert: allowUpsert,
     });
     if (error) {
       throw new Error(`Error al subir a Supabase Storage: ${error.message}`);
@@ -269,7 +273,7 @@ export async function uploadViaSignedUrl(
       method: 'PUT',
       headers: {
         'Content-Type': contentType,
-        'x-upsert': 'true',
+        'x-upsert': allowUpsert ? 'true' : 'false',
       },
       body: file,
     });
