@@ -14,8 +14,19 @@
 | `/despacho/tarimas/historial` | DESPACHADA / CANCELADA / VINCULADA_OUTBOUND |
 | `/despacho/tarimas/[id]` | Detalle, pistoleo, retiro, cierre, reopen/cancel, auditoría |
 
-Navegación desde Despacho: enlace **Gestión de tarimas** si `NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1=1` (OFF por defecto).  
+Navegación: pestaña **Gestión de Tarimas** entre Warranty Pack y Gestión de Outbound (solo con flags). Rutas `/despacho/tarimas/*` reutilizan el mismo panel.  
 Outbound + `TARIMA_STORAGE_KEY` sin cambios.
+
+### Por qué no aparecía en localhost (diagnóstico)
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| Proceso `npm run dev` en terminal | **`C:\Users\Usuario01\TC-ERP`** (rama `fix/dev-env-001` @ `78d1447d`) — **sin código G2** |
+| Worktree G2 | **`C:\Users\Usuario01\TC-ERP-DSP-PALLET`** @ `f663287f` (post-ajuste tab: commit siguiente) |
+| `DSP_PALLET` en `.env.local` principal | **Ausente** |
+| Flags en `npm run dev:isolated` | Escritos en `.env.isolated.qa` generado (`DSP_PALLET_UNIT_BOX_V1=1` + público) |
+
+**URL local (aislado):** `http://127.0.0.1:3001/despacho?tab=gestion_tarimas` tras `cd TC-ERP-DSP-PALLET && npm run dev:isolated` (Supabase aislado 54331/54332; no producción).
 
 ## API ampliada (G2)
 

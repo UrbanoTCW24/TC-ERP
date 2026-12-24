@@ -81,6 +81,7 @@ import { requestBoxDeletion } from '@/modules/inventario/client/warehouseBoxes';
 import { DespachoSalidaModal } from './DespachoSalidaModal';
 import { EquipoListoPanel } from './EquipoListoPanel';
 import { WarrantyPackPanel } from './WarrantyPackPanel';
+import { GestionTarimasPanel } from '@/modules/despacho/pallet/ui/GestionTarimasPanel';
 import { printOutboundLabel, printOutboundLabels } from './printOutboundLabel';
 import { printOutboundDetalle } from './printOutboundDetalle';
 import {
@@ -269,7 +270,7 @@ async function fetchDespachoData(): Promise<{ history: any[]; dispatches: Dispat
 function DespachoContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
-  type DespachoTabId = 'equipo_listo' | 'warranty_pack' | 'operacion' | 'historial';
+  type DespachoTabId = 'equipo_listo' | 'warranty_pack' | 'gestion_tarimas' | 'operacion' | 'historial';
   const [activeTab, setActiveTab] = useState<DespachoTabId>('equipo_listo');
 
   useEffect(() => {
@@ -278,7 +279,8 @@ function DespachoContent() {
       tab === 'historial' ||
       tab === 'operacion' ||
       tab === 'equipo_listo' ||
-      tab === 'warranty_pack'
+      tab === 'warranty_pack' ||
+      tab === 'gestion_tarimas'
     ) {
       setActiveTab(tab);
     }
@@ -2166,6 +2168,15 @@ function DespachoContent() {
             [
               { id: 'equipo_listo' as const, label: 'Equipo Listo', icon: CheckCircle2 },
               { id: 'warranty_pack' as const, label: 'Warranty Pack', icon: null },
+              ...(isDspPalletUnitBoxV1EnabledClient()
+                ? [
+                    {
+                      id: 'gestion_tarimas' as const,
+                      label: 'Gestión de Tarimas',
+                      icon: Layers,
+                    },
+                  ]
+                : []),
               { id: 'operacion' as const, label: 'Gestión de Outbound', icon: null },
               { id: 'historial' as const, label: 'Historial de Despachos', icon: null },
             ] satisfies Array<{ id: DespachoTabId; label: string; icon: typeof CheckCircle2 | null }>
@@ -2175,6 +2186,7 @@ function DespachoContent() {
               <button
                 key={id}
                 type="button"
+                data-testid={id === 'gestion_tarimas' ? 'despacho-nav-tarimas' : undefined}
                 onClick={() => setActiveTab(id)}
                 className={[
                   erpTab.trigger,
@@ -2188,22 +2200,14 @@ function DespachoContent() {
               </button>
             );
           })}
-          {isDspPalletUnitBoxV1EnabledClient() ? (
-            <Link
-              href="/despacho/tarimas"
-              className={`${erpTab.trigger} px-5 py-2 text-sm normal-case tracking-normal flex items-center gap-2 ${erpTab.triggerInactive}`}
-              data-testid="despacho-nav-tarimas"
-            >
-              <Layers className="w-4 h-4" />
-              Gestión de tarimas
-            </Link>
-          ) : null}
         </div>
 
         {activeTab === 'equipo_listo' ? (
           <EquipoListoPanel />
         ) : activeTab === 'warranty_pack' ? (
           <WarrantyPackPanel />
+        ) : activeTab === 'gestion_tarimas' ? (
+          <GestionTarimasPanel />
         ) : activeTab === 'operacion' ? (
           <div className="space-y-4 animate-in fade-in">
         

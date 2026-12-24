@@ -32,9 +32,9 @@ async function main() {
 
     if (process.env.NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1 === '1') {
       await page.getByTestId('despacho-nav-tarimas').click();
-      await page.waitForURL('**/despacho/tarimas**');
+      await page.waitForSelector('[data-testid="gestion-tarimas-panel"]', { timeout: 30_000 });
       await page.screenshot({ path: join(EVIDENCE_DIR, '02-dashboard.png'), fullPage: true });
-      steps.push({ id: 'dashboard-load', ok: page.url().includes('/despacho/tarimas'), detail: page.url() });
+      steps.push({ id: 'dashboard-tab', ok: true, detail: page.url() });
 
       await page.goto(`${BASE}/despacho/tarimas/crear`);
       steps.push({
