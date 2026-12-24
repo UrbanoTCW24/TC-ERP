@@ -151,7 +151,55 @@ export type SapUploadSerialIndex = {
   rowCount: number;
 };
 
+export type SapSerialConflictReport = {
+  duplicateExactRows: number;
+  conflictCount: number;
+};
+
+/**
+ * Detecta duplicados exactos y bloquea series repetidas con material/valoración distinta
+ * (evita que ON CONFLICT en staging descarte el conflicto en silencio).
+ */
+export function assertSapSerialIndexConsistency(rows: SapUploadRow[]): SapSerialConflictReport {
+  const byNorm = new Map<
+    string,
+    { material: string; valuation: string; displaySerial: string }
+  >();
+  let duplicateExactRows = 0;
+  const conflicts: string[] = [];
+
+  for (const row of rows) {
+    const sn = String(row['Número de serie'] || '').trim();
+    if (!sn || sn.length > 80) continue;
+    const norm = normalizeSerial(sn);
+    if (!norm) continue;
+    const material = extractSapMaterial(row);
+    const valuation = extractSapValuation(row);
+    const prev = byNorm.get(norm);
+    if (!prev) {
+      byNorm.set(norm, { material, valuation, displaySerial: sn });
+      continue;
+    }
+    if (prev.material === material && prev.valuation === valuation) {
+      duplicateExactRows += 1;
+      continue;
+    }
+    conflicts.push(`${norm} (material/valoración distinta entre filas)`);
+  }
+
+  if (conflicts.length > 0) {
+    const sample = conflicts.slice(0, 8).join('; ');
+    const extra = conflicts.length > 8 ? ` (+${conflicts.length - 8} más)` : '';
+    throw new Error(
+      `El archivo G985 tiene ${conflicts.length} serie(s) repetida(s) con material o valoración contradictoria. ${sample}${extra}`
+    );
+  }
+
+  return { duplicateExactRows, conflictCount: 0 };
+}
+
 export function buildSapSerialIndex(rows: SapUploadRow[]): SapUploadSerialIndex {
+  const report = assertSapSerialIndexConsistency(rows);
   const serialSet = new Set<string>();
   const materials: Record<string, string> = {};
   const valuations: Record<string, string> = {};
@@ -168,6 +216,7 @@ export function buildSapSerialIndex(rows: SapUploadRow[]): SapUploadSerialIndex 
   if (serials.length === 0) {
     throw new Error('No se encontraron números de serie válidos en el archivo.');
   }
+  void report;
   return { serials, materials, valuations, rowCount: rows.length };
 }
 

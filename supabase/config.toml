@@ -20,10 +20,6 @@ enabled = false
 enabled = true
 port = 54323
 
-[inbucket]
-enabled = true
-port = 54324
-
 [storage]
 enabled = true
 file_size_limit = "50MiB"

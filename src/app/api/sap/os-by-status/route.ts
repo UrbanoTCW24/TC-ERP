@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 import { isSapIntegrationStatus } from '@/lib/sap/sapDashboardStates';
 import type { SapValidationState } from '@/modules/sap-integration/domain/sap-validation-status';
 
@@ -188,14 +187,8 @@ function excelResponse(status: SapValidationState, rows: Awaited<ReturnType<type
  * Solo OS en planta — excluye despachadas (misma base que tarjetas SAP).
  */
 export async function GET(request: Request) {
-  const auth = await requireApiUser(request);
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'os_by_status_list',
-  });
-  if (denied) return denied;
 
   const { searchParams } = new URL(request.url);
   const statusParam = searchParams.get('status') || '';

@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-24T13:20:00.000Z",
+  "gate": "SAP-G985-RC003-USER-WAIT-METRICS",
+  "source": "artifacts/sap-g985-rc003-preview-e2e-triple.json (3 runs; no re-run)",
+  "rowCountPerFile": 149159,
+  "filesProcessedTotal": 3,
+  "rowsProcessedCumulative": 447477,
+  "fileBytesPerRun": 16867056,
+  "fileMiBPerRun": 16.09,
+  "definitions": {
+    "userCloudPathMs": "prepare + transfer (TUS) + confirm + process — tiempo que el usuario espera tras elegir el archivo en UI (excluye generación local de XLSX del harness).",
+    "processMs": "solo POST process hasta job completed (ETL servidor).",
+    "harnessWallMs": "total del script E2E (incluye seed QA, generación XLSX local, limpieza y sondeos).",
+    "generateXlsxMs": "solo harness; no aplica a usuario con archivo SAP real."
+  },
+  "perRun": [
+    {
+      "run": 1,
+      "timingsMs": {
+        "generateXlsx": 38345,
+        "prepare": 4062,
+        "transfer": 6216,
+        "confirm": 5472,
+        "process": 33464,
+        "userCloudPath": 49214,
+        "harnessWall": 821658
+      }
+    },
+    {
+      "run": 2,
+      "timingsMs": {
+        "generateXlsx": 36603,
+        "prepare": 3675,
+        "transfer": 6125,
+        "confirm": 4848,
+        "process": 35129,
+        "userCloudPath": 49777,
+        "harnessWall": 732088
+      }
+    },
+    {
+      "run": 3,
+      "timingsMs": {
+        "generateXlsx": 35294,
+        "prepare": 4526,
+        "transfer": 4602,
+        "confirm": 4309,
+        "process": 30375,
+        "userCloudPath": 43812,
+        "harnessWall": 628226
+      }
+    }
+  ],
+  "aggregates": {
+    "processMs": { "min": 30375, "max": 35129, "mean": 32989, "meanSeconds": 33 },
+    "userCloudPathMs": { "min": 43812, "max": 49777, "mean": 47601, "meanSeconds": 48 },
+    "harnessWallMs": { "mean": 727324, "note": "No usar como SLA de UX; incluye setup QA." }
+  },
+  "playwrightUiSmoke": {
+    "dictamen": "PLAYWRIGHT_PASS",
+    "rows": 50,
+    "artifact": "artifacts/sap-g985-rc003-playwright-smoke.json",
+    "wallScriptSecondsApprox": 168,
+    "note": "Smoke UI pequeño; no extrapolar a 149k."
+  },
+  "recommendedUxSlaPreviewQa": {
+    "userCloudPathSecondsP50": 48,
+    "processSecondsMean": 33,
+    "disclaimer": "Medido en tc-erp-qa Preview; prod puede variar por red y carga."
+  }
+}

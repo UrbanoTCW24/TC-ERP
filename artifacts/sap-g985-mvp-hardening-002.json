@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-23T04:15:00.000Z",
+  "dictamen": "HARDENING_PASS",
+  "rc003Blockers": [
+    "Perfil A (paridad finalize prod 290+307) sin corrida aislada dedicada",
+    "Preview Vercel + Supabase no productiva sin ejecutar",
+    "Benchmark 3×150k: timings registrados; métricas job en 2ª corrida requieren revalidación con Next estable",
+    "Prueba estrés ~50 MiB no ejecutada en este cierre",
+    "Playwright operativo fuera de alcance aislado SAP"
+  ],
+  "g1": {
+    "artifact": "artifacts/sap-g985-import-001-g1-cert.json",
+    "at": "2026-12-23T00:44:14.534Z",
+    "pass": true,
+    "tests": "T01-T20",
+    "notes": "T10/T15: purge Storage en confirm tras validación; bytes efectivos 0 post-rechazo"
+  },
+  "storage338": {
+    "artifact": "scripts/qa/sap-g985-storage-security-p0.mts",
+    "pass": true,
+    "policies": "sin UPDATE/DELETE authenticated; upsert bloqueado; delete sin efecto"
+  },
+  "benchmark": {
+    "artifact": "artifacts/sap-g985-mvp-hardening-002-benchmark.json",
+    "runs": 3,
+    "rowCount": 149159,
+    "aggregateMs": {
+      "transfer": { "min": 2862, "max": 6247, "avg": 4300 },
+      "confirm": { "min": 2224, "max": 4583, "avg": 3161 },
+      "process": { "min": 118851, "max": 185175, "avg": 161754 },
+      "total": { "min": 185914, "max": 277036, "avg": 241709 }
+    },
+    "heapUsedMaxMbScript": { "min": 314.35, "max": 316.2, "avg": 315 },
+    "referenceE2E149k": "artifacts/sap-g985-mvp-etl-001-e2e.json",
+    "referenceProcessMs": 92365
+  },
+  "concurrency": {
+    "artifact": "artifacts/sap-g985-mvp-hardening-002-concurrency.json",
+    "pass": true
+  },
+  "idempotency": {
+    "artifact": "artifacts/sap-g985-mvp-hardening-002-idempotency.json",
+    "pass": true
+  },
+  "integrity": {
+    "artifact": "artifacts/sap-g985-mvp-hardening-002-integrity.json",
+    "pass": true
+  },
+  "vitestSap": { "files": 17, "tests": 65, "pass": true },
+  "migrationsCandidate": {
+    "minimumProdV1": ["290", "307", "325", "337"],
+    "withPxObsolete": ["326", "333", "335"],
+    "hardeningStorage": ["338"],
+    "note319": "timeout finalize cubierto por 325; no archivo 319 en repo"
+  }
+}

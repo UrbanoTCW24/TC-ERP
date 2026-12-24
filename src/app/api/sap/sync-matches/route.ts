@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { rpcInternal } from '@/lib/supabase/rpcInternal';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
@@ -146,6 +147,9 @@ async function syncChunked(
 
 export const POST = withErrorHandler(
   async (req: Request) => {
+    const auth = await requireSapPrivilegedApi(req);
+    if (auth instanceof NextResponse) return auth;
+
     const body = await parseJsonBody(req, SyncMatchesSchema);
     const supabase = getSupabaseServerClient();
 
