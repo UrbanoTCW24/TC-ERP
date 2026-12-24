@@ -51,7 +51,10 @@ async function main() {
   if (!devStartAllowed(resolveDevSupabaseUrl(process.cwd()).effectiveTarget)) {
     throw new Error('Entorno no local');
   }
-  const devEnv = parseEnvFile(join(process.cwd(), '.env.development.local'));
+  const localEnvFile = existsSync(join(process.cwd(), '.env.supabase-local'))
+    ? '.env.supabase-local'
+    : '.env.development.local';
+  const devEnv = parseEnvFile(join(process.cwd(), localEnvFile));
   const supaUrl = devEnv.NEXT_PUBLIC_SUPABASE_URL!;
   const anon = devEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
   const { email, password } = loadCreds();

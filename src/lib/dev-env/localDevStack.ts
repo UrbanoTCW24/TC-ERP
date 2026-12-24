@@ -1,10 +1,17 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { devStartAllowed, parseEnvFile, resolveDevSupabaseUrl } from './resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from './resolveDevSupabaseEnv.ts';
 
 export const LOCAL_API_URL = 'http://127.0.0.1:54321';
 export const LOCAL_PROJECT_ID = 'tc-erp-local';
+
+/** Archivo de override local; Next no lo carga solo (a diferencia de `.env.development.local`). */
+export function localDevEnvFilePath(cwd: string): string {
+  const preferred = join(cwd, '.env.supabase-local');
+  if (existsSync(preferred)) return preferred;
+  return join(cwd, '.env.development.local');
+}
 
 export type LocalSupabaseStatus = {
   API_URL: string;
@@ -97,21 +104,23 @@ export function buildDevelopmentLocalEnvContent(status: LocalSupabaseStatus): st
 }
 
 export function writeDevelopmentLocalEnv(cwd: string, status: LocalSupabaseStatus): string {
-  const path = join(cwd, '.env.development.local');
+  const path = join(cwd, '.env.supabase-local');
   const body = buildDevelopmentLocalEnvContent(status);
   writeFileSync(path, body, { encoding: 'utf8', mode: 0o600 });
   return path;
 }
 
-/** Tras escribir override, confirma que npm run dev no apunta a cloud. */
+/** Tras escribir override local, confirma que el archivo apunta a 54321. */
 export function assertEffectiveDevIsLocal(cwd: string): void {
-  const r = resolveDevSupabaseUrl(cwd);
-  if (!devStartAllowed(r.effectiveTarget)) {
-    throw new Error(`Tras dev:setup, effective target sigue siendo ${r.effectiveTarget}`);
+  const localPath = join(cwd, '.env.supabase-local');
+  const fallback = join(cwd, '.env.development.local');
+  const devOnly = parseEnvFile(existsSync(localPath) ? localPath : fallback);
+  const url = devOnly.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  if (!url.includes(':54321')) {
+    throw new Error(`Tras dev:setup, URL local inválida (${url || 'vacía'})`);
   }
-  const devOnly = parseEnvFile(join(cwd, '.env.development.local'));
   const db = devOnly.DATABASE_URL ?? '';
   if (db.includes('supabase.com') || db.includes('gpvocfpt')) {
-    throw new Error('DATABASE_URL en .env.development.local no debe ser productiva');
+    throw new Error('DATABASE_URL local no debe ser productiva');
   }
 }

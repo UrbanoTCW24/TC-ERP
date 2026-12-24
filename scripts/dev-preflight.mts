@@ -1,18 +1,13 @@
-import { devStartAllowed, resolveDevSupabaseUrl } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import {
+  isCloudDevTarget,
+  resolveDevSupabaseUrl,
+} from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
 
-const r = resolveDevSupabaseUrl(process.cwd());
-if (!devStartAllowed(r.effectiveTarget)) {
-  console.error('');
-  console.error('================================================================');
-  console.error(' TC-ERP: npm run dev no arranca contra Supabase cloud/producción.');
-  console.error(' Su .env.local apunta a remoto y no hay override local en .env.development.local');
-  console.error('');
-  console.error(' Opciones:');
-  console.error('   • Certificación / PX / QA UI  →  npm run dev:isolated   (:3001, 54331)');
-  console.error('   • Recuperar DEV local (recomendado)  →  npm run dev:setup');
-  console.error('   • Diagnóstico                 →  npm run dev:doctor');
-  console.error('================================================================');
-  console.error('');
+const localMode = process.env.TC_ERP_DEV_TARGET === 'local';
+const r = resolveDevSupabaseUrl(process.cwd(), { ignoreDevelopmentLocal: !localMode });
+
+if (!r.effectiveUrl) {
+  console.error('TC-ERP: falta NEXT_PUBLIC_SUPABASE_URL (.env.local o modo local).');
   process.exit(2);
 }
 
@@ -22,4 +17,11 @@ try {
 } catch {
   /* keep */
 }
-console.log(`TC-ERP dev: ${host} (OK)`);
+
+if (localMode) {
+  console.log(`TC-ERP dev local: ${host}`);
+} else if (isCloudDevTarget(r.effectiveTarget)) {
+  console.log(`TC-ERP dev Cloud: ${host}`);
+} else {
+  console.log(`TC-ERP dev: ${host} (OK)`);
+}

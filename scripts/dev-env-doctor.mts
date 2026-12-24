@@ -82,7 +82,7 @@ async function main() {
   const docker = tryDocker();
   record('DOCKER', docker, docker ? 'Docker Engine responde' : 'Docker no disponible (¿Docker Desktop apagado?)');
 
-  const env = resolveDevSupabaseUrl(cwd);
+  const env = resolveDevSupabaseUrl(cwd, { ignoreDevelopmentLocal: true });
   for (const s of env.sources) {
     record(
       `ENV-${s.file}`,
@@ -96,7 +96,7 @@ async function main() {
     devOk,
     devOk
       ? `npm run dev permitido: ${targetLabel(env.effectiveTarget)}`
-      : `npm run dev bloqueado: ${targetLabel(env.effectiveTarget)}. Use npm run dev:isolated o .env.development.local (ver .env.development.local.example)`,
+      : `npm run dev: ${targetLabel(env.effectiveTarget)}. Cloud: .env.local. Local opcional: npm run dev:local`,
   );
 
   const qaCred = join(cwd, '.local', 'qa-isolated-login.credentials');

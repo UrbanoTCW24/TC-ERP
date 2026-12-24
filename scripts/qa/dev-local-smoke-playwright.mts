@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { stringToBase64URL } from '@supabase/ssr/dist/module/utils/base64url.js';
-import { devStartAllowed, parseEnvFile, resolveDevSupabaseUrl } from '../../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from '../../src/lib/dev-env/resolveDevSupabaseEnv.ts';
 import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
 
 const BASE = (process.env.DEV_LOCAL_E2E_BASE_URL ?? 'http://localhost:3000').replace(/127\.0\.0\.1/, 'localhost');
@@ -71,19 +71,14 @@ function loadCreds() {
 
 async function main() {
   const cwd = process.cwd();
-  const env = resolveDevSupabaseUrl(cwd);
-  if (!devStartAllowed(env.effectiveTarget)) {
-    throw new Error(`Guard: effective env no es local (${env.effectiveTarget})`);
-  }
-  if (env.effectiveUrl.includes('gpvocfpt') || env.effectiveUrl.includes('.supabase.co')) {
-    throw new Error('Refusing: URL productiva');
-  }
-
-  const devEnv = parseEnvFile(join(cwd, '.env.development.local'));
+  const localEnvFile = existsSync(join(cwd, '.env.supabase-local'))
+    ? '.env.supabase-local'
+    : '.env.development.local';
+  const devEnv = parseEnvFile(join(cwd, localEnvFile));
   const anon = devEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   const supaUrl = devEnv.NEXT_PUBLIC_SUPABASE_URL?.trim();
   if (!anon || !supaUrl || !supaUrl.includes(':54321')) {
-    throw new Error('Falta .env.development.local válido — npm run dev:setup');
+    throw new Error('Falta .env.supabase-local válido — npm run dev:setup');
   }
 
   const { email, password } = loadCreds();

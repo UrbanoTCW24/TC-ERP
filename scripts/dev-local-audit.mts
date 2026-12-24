@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
-import { parseEnvFile, resolveDevSupabaseUrl, devStartAllowed } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
 
 const cwd = process.cwd();
 const OUT = join(cwd, 'artifacts', 'dev-local-audit.json');
@@ -42,11 +42,13 @@ function migrationFilesOnDisk(): string[] {
 }
 
 async function main() {
-  const env = resolveDevSupabaseUrl(cwd);
-  const devFile = parseEnvFile(join(cwd, '.env.development.local'));
+  const localEnvName = existsSync(join(cwd, '.env.supabase-local'))
+    ? '.env.supabase-local'
+    : '.env.development.local';
+  const devFile = parseEnvFile(join(cwd, localEnvName));
   const dbUrl = devFile.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-
-  if (!devStartAllowed(env.effectiveTarget)) {
+  const localUrl = devFile.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  if (!localUrl.includes(':54321')) {
     throw new Error(`Effective Supabase no es local. Ejecute npm run dev:setup`);
   }
   if (dbUrl.includes('supabase.com') || dbUrl.includes('gpvocfpt')) {

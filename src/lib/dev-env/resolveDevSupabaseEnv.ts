@@ -41,12 +41,17 @@ export function classifySupabaseUrl(url: string | undefined): SupabaseTarget {
   return 'cloud-unknown';
 }
 
-export function resolveDevSupabaseUrl(cwd: string): {
+export function resolveDevSupabaseUrl(
+  cwd: string,
+  opts?: { ignoreDevelopmentLocal?: boolean },
+): {
   effectiveUrl: string;
   effectiveTarget: SupabaseTarget;
   sources: { file: string; url: string; target: SupabaseTarget }[];
 } {
-  const files = ['.env', '.env.local', '.env.development', '.env.development.local'];
+  const files = opts?.ignoreDevelopmentLocal
+    ? ['.env', '.env.local', '.env.development']
+    : ['.env', '.env.local', '.env.development', '.env.development.local'];
   const sources: { file: string; url: string; target: SupabaseTarget }[] = [];
   const merged: Record<string, string> = {};
   for (const name of files) {
@@ -68,6 +73,16 @@ export function resolveDevSupabaseUrl(cwd: string): {
   };
 }
 
+/** Arranque `npm run dev`: Cloud autorizado (.env.local) o stacks locales. */
 export function devStartAllowed(effectiveTarget: SupabaseTarget): boolean {
-  return effectiveTarget === 'local-default' || effectiveTarget === 'isolated-verify';
+  return (
+    effectiveTarget === 'local-default' ||
+    effectiveTarget === 'isolated-verify' ||
+    effectiveTarget === 'cloud-prod' ||
+    effectiveTarget === 'cloud-unknown'
+  );
+}
+
+export function isCloudDevTarget(effectiveTarget: SupabaseTarget): boolean {
+  return effectiveTarget === 'cloud-prod' || effectiveTarget === 'cloud-unknown';
 }

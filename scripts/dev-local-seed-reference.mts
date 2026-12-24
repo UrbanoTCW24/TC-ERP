@@ -9,7 +9,10 @@ import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
 
 async function main() {
   const cwd = process.cwd();
-  const devFile = parseEnvFile(join(cwd, '.env.development.local'));
+  const localName = existsSync(join(cwd, '.env.supabase-local'))
+    ? '.env.supabase-local'
+    : '.env.development.local';
+  const devFile = parseEnvFile(join(cwd, localName));
   const dbUrl = devFile.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
   if (dbUrl.includes('supabase.com')) throw new Error('Refusing cloud DATABASE_URL');
 

@@ -112,6 +112,16 @@ npm run dev:setup   # tras clone o reset autorizado
 npm run dev
 ```
 
+### Login corporativo local (DEV)
+
+Tras `dev:setup` (o reconstrucción autorizada), además de `dev-admin@tc-erp.local`:
+
+- Usuario extra por defecto: `gurbano@techcommwireless.com` (solo Auth **local**).
+- Variables opcionales en `.env.development.local`: `DEV_LOCAL_EXTRA_LOGIN_EMAIL`, `DEV_LOCAL_EXTRA_LOGIN_PASSWORD`, `DEV_LOCAL_EXTRA_LOGIN_FULL_NAME` (ver `.env.development.local.example`).
+- Contraseñas solo en `.local/dev-login*.credentials` (gitignored). No rotan en cada `dev:setup` salvo que defina las variables `DEV_LOCAL_*_PASSWORD`.
+- Validación: `npm run test:qa:dev-local:corporate` → `artifacts/dev-local-corporate-login-playwright.json`.
+- **Nota:** con `.env.local` apuntando a cloud, `npm run dev` fuerza service-role local vía `scripts/dev.mts` + `web/src/lib/dev-env/localServiceRoleKey.ts` para que `/api/authz/me` lea permisos de 54321.
+
 **Reconstrucción autorizada (solo 54322):**
 
 ```powershell

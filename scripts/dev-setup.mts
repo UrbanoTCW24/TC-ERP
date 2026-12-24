@@ -13,6 +13,7 @@ import {
   readLocalSupabaseStatus,
   writeDevelopmentLocalEnv,
 } from '../src/lib/dev-env/localDevStack.ts';
+import { applyDevLocalLoginEnvFromFile } from '../src/lib/dev-env/provisionLocalDevLoginUser.ts';
 import { fetchIsolatedHealth } from '../src/lib/dev-env/isolatedStack.ts';
 
 const cwd = process.cwd();
@@ -47,6 +48,8 @@ async function main() {
     console.warn('Aviso: seed de referencia falló (catálogos pueden estar vacíos).');
   }
 
+  applyDevLocalLoginEnvFromFile(cwd);
+
   const provision = spawnSync('npx', ['--yes', 'tsx', join(cwd, 'scripts', 'provision-local-dev-login.mts')], {
     cwd,
     stdio: 'inherit',
@@ -62,6 +65,7 @@ async function main() {
     supabaseApi: LOCAL_API_URL,
     envFile: envPath,
     credentialsFile: join(cwd, '.local', 'dev-login.credentials'),
+    extraCredentialsFile: join(cwd, '.local', 'dev-login-extra.credentials'),
     prodGuard: 'effective URL local-only (no cloud)',
     ts: new Date().toISOString(),
   };
@@ -78,8 +82,17 @@ async function main() {
     );
   }
 
+  const mergeVars = spawnSync('npx', ['--yes', 'tsx', join(cwd, 'scripts', 'merge-dev-local-env-vars.mts')], {
+    cwd,
+    stdio: 'inherit',
+    shell: true,
+  });
+  if (mergeVars.status !== 0) {
+    console.warn('Aviso: no se pudieron fusionar DEV_LOCAL_* en .env.development.local');
+  }
+
   console.log('\nTC-ERP dev local listo. Ejecute: npm run dev → http://127.0.0.1:3000');
-  console.log(`Credenciales en .local/dev-login.credentials (no se imprimen en consola).`);
+  console.log(`Credenciales: .local/dev-login.credentials y .local/dev-login-extra.credentials (no se imprimen en consola).`);
 }
 
 main().catch((e) => {
