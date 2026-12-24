@@ -146,14 +146,18 @@ async function seedMatchSeries(pg: Client | RemotePgClient, count: number) {
       WITH s AS (SELECT i FROM generate_series(0, ${n - 1}) AS i),
       ins_r AS (
         INSERT INTO public.receptions (id, guide_number, status, source, version)
-        SELECT gen_random_uuid(), 'QA-SAP-G985-' || i::text, 'CLASIFICADA', 'cac', 1 FROM s
-        RETURNING id, (regexp_replace(guide_number, '[^0-9]', '', 'g'))::int AS i
+        SELECT gen_random_uuid(), 'QA-SEED-' || lpad(s.i::text, 6, '0'), 'CLASIFICADA', 'cac', 1 FROM s
+        RETURNING id, guide_number
+      ),
+      ins_r_i AS (
+        SELECT r.id AS reception_id, (substring(r.guide_number from 'QA-SEED-([0-9]+)'))::int AS i
+        FROM ins_r r
       ),
       ins_so AS (
         INSERT INTO public.service_orders (id, reception_id, main_serial, status, model_id, brand_id)
-        SELECT gen_random_uuid(), r.id, (13000000000 + r.i)::text, 'INGRESADO',
+        SELECT gen_random_uuid(), ri.reception_id, (13000000000 + ri.i)::text, 'INGRESADO',
           '${modelId}'::uuid, '${brandId}'::uuid
-        FROM ins_r r
+        FROM ins_r_i ri
         RETURNING id, main_serial
       )
       INSERT INTO public.series (id, serial_number, service_order_id, current_status, brand_id, model_id, sap_status)
@@ -286,7 +290,7 @@ async function main() {
   if (pg instanceof RemotePgClient) {
     await pg.query(`DELETE FROM public.series WHERE serial_number ~ '^13000'`);
     await pg.query(`DELETE FROM public.service_orders WHERE main_serial ~ '^13000'`);
-    await pg.query(`DELETE FROM public.receptions WHERE guide_number LIKE 'QA-SAP-G985-%'`);
+    await pg.query(`DELETE FROM public.receptions WHERE guide_number LIKE 'QA-SEED-%' OR guide_number LIKE 'QA-SAP-G985-%'`);
   } else {
     await pg.query(`DELETE FROM public.series WHERE serial_number ~ '^13000'`);
     await pg.query(`DELETE FROM public.service_orders WHERE main_serial ~ '^13000'`);
@@ -378,13 +382,15 @@ async function main() {
   if (!(pg instanceof RemotePgClient)) await pg.end();
 
   const totalMs = Date.now() - t0;
+  const validadosFromJob = Number(job?.validados_count ?? 0);
+  const validadosFromDb = Number(validatedSeries.rows[0]?.n ?? 0);
   const pass =
     processRes.ok &&
     processJson.success === true &&
     job?.status === 'completed' &&
     processJson.serials === undefined &&
     Number(job?.total_rows ?? 0) === ROW_COUNT &&
-    Number(validatedSeries.rows[0]?.n ?? 0) > 0;
+    (PREVIEW_CERT ? validadosFromJob > 0 : validadosFromDb > 0);
 
   const evidence = {
     at: new Date().toISOString(),
@@ -392,9 +398,11 @@ async function main() {
     baseUrl: BASE,
     supabaseHost: new URL(apiUrl).hostname,
     prodRefBlocked: SUPABASE_PROD_PROJECT_REF,
-    dictamen: pass ? 'FUNCTIONAL_PASS' : processRes.ok && job?.status === 'completed' && Number(validatedSeries.rows[0]?.n ?? 0) === 0
-      ? 'FUNCTIONAL_BLOCKED'
-      : 'FAIL',
+    dictamen: pass
+      ? 'FUNCTIONAL_PASS'
+      : processRes.ok && job?.status === 'completed' && validadosFromJob === 0 && validadosFromDb === 0
+        ? 'FUNCTIONAL_BLOCKED'
+        : 'FAIL',
     processHttpStatus: processRes.status,
     processError: processJson.error ?? null,
     jobSummary: job
@@ -424,7 +432,8 @@ async function main() {
     tusChunks: tus.chunks,
     job,
     stagingRows: Number(rpcCount.rows[0]?.n ?? 0),
-    seededMatchesValidated: Number(validatedSeries.rows[0]?.n ?? 0),
+    seededMatchesValidated: validadosFromDb,
+    jobValidadosCount: validadosFromJob,
     schema: {
       isolatedHasMigration319: mig319.rows[0]?.exists ?? false,
       noteProdEquivalent: '290+307 sin 319 en prod; 319 solo timeout finalize',

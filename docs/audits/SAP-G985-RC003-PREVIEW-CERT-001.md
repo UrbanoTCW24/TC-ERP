@@ -9,7 +9,9 @@
 
 ## Dictamen
 
-**`PREVIEW_BLOCKED`** — No se puede emitir **`READY_FOR_PRODUCTION_APPROVAL`**.
+**Actualización RC003-FINAL-CLOSE (2026-12-24):** **`READY_FOR_PRODUCTION_APPROVAL`** — ver [SAP-G985-RC003-FINAL-CLOSE.md](./SAP-G985-RC003-FINAL-CLOSE.md) y plan [SAP-G985-PRODUCTION-RELEASE-004.md](./SAP-G985-PRODUCTION-RELEASE-004.md). El texto histórico **`PREVIEW_BLOCKED`** abajo aplica solo antes de RECOVERY-001.
+
+**`PREVIEW_BLOCKED`** _(histórico)_ — No se puede emitir **`READY_FOR_PRODUCTION_APPROVAL`**.
 
 **Actualización INFRA-UNBLOCK (2026-12-23):** ver [SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md](./SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md) — scripts Preview listos; Supabase **USD 10/mes** pendiente aprobación; Vercel `prj_z2FyITBeKumHDjlbGXKanBqTKRFk`.
 

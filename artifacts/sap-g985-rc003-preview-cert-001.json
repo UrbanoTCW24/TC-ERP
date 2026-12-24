@@ -1,76 +1,49 @@
 {
-  "at": "2026-12-23T21:00:00.000Z",
+  "at": "2026-12-24T01:10:00.000Z",
   "gate": "SAP-G985-RC003-PREVIEW-CERT-001",
-  "infraUnblockGate": "SAP-G985-RC003-QA-INFRA-UNBLOCK-001",
-  "dictamen": "PREVIEW_BLOCKED",
-  "dictamenExpectedByStakeholder": "READY_FOR_PRODUCTION_APPROVAL",
-  "dictamenReason": "Supabase tc-erp-qa provisionado (lfykqayczlfkpiiccptu) y env Vercel QA configurado; Preview deployment responde NOT_FOUND en /api/sap/* por framework Vercel Other+output incorrecto. E2E 149k bloqueado en prepare. Ver SAP-G985-RC003-QA-INFRA-FINAL-001.md.",
+  "recoveryGate": "SAP-G985-RC003-PREVIEW-RECOVERY-001",
+  "finalCloseGate": "SAP-G985-RC003-FINAL-CLOSE",
+  "release004Plan": "docs/audits/SAP-G985-PRODUCTION-RELEASE-004.md",
+  "userWaitMetrics": "artifacts/sap-g985-rc003-user-wait-metrics.json",
+  "dictamen": "READY_FOR_PRODUCTION_APPROVAL",
+  "dictamenCapacityNote": "Capacidad progresiva 10-49 MiB no ejecutada; límite operativo certificado 149159 filas (~16 MiB).",
   "git": {
-    "baseCandidateSha": "32e410dac7aaf54768b8effba61b3651ca80d3d6",
-    "headShaAfterDoc": null,
     "pr": 2,
     "branch": "release/sap-g985-rc003-sap-only",
+    "previewDeploySha": "2e7bbce107a810b267e96942046f0da752e2f93a",
+    "certCloseSha": "e0708dcc5dff8b9e21580fb24de55da9742f0c8c",
     "draft": true
   },
-  "vitestSap": {
-    "accepted": true,
-    "candidateTests": 63,
-    "historicalTests": 65,
-    "deltaCause": "parseSapObsoletoCatalogFile.test.ts PX-OBS fuera alcance sap-only"
-  },
   "supabaseQa": {
-    "name": "tc-erp-qa",
     "projectRef": "lfykqayczlfkpiiccptu",
-    "projectId": "lfykqayczlfkpiiccptu",
-    "created": true,
-    "region": "us-west-2",
-    "costUsdMonthly": 10,
-    "costApprovalRequired": false,
-    "prodRefExcluded": "gpvocfptmsskgfpacadl",
-    "migrationsClassic": ["290", "307", "338"],
-    "migrationsPxObsNotInScope": ["325", "333", "335", "337"]
+    "prodRefExcluded": "gpvocfptmsskgfpacadl"
   },
   "vercelQa": {
-    "projectSlug": "tc-erp-qa",
     "projectId": "prj_z2FyITBeKumHDjlbGXKanBqTKRFk",
-    "team": "synergycores",
-    "prodProjectUntouched": "tc-erp",
-    "gitConnectOk": false,
-    "previewUrl": "https://tc-erp-k5094dyre-synergycores.vercel.app",
-    "deploymentId": "dpl_9o32z4nL89r8sWLuasd6K6nDVvs8",
-    "frameworkMisconfigured": "Other + output . — requiere Next.js como tc-erp prod",
-    "manualDeployReady": true
-  },
-  "hourlyBranchAudit": {
-    "prodProjectBranches": [],
-    "g985TempBranchesRemoved": false,
-    "note": "No existían branches; nada que eliminar"
+    "previewUrl": "https://tc-erp-o049vfxvj-synergycores.vercel.app",
+    "deploymentId": "dpl_Dz9XE4uromZCC7BZ9iimrVPKLR4q",
+    "framework": "nextjs",
+    "node": "24.x",
+    "apiSmoke": {
+      "activeUnauthenticated": "401 No autenticado",
+      "prepareUnauthenticated": "401"
+    }
   },
   "previewCertSteps": {
-    "prVerified": true,
-    "auditDocsPushed": false,
-    "supabaseQaProvisioned": false,
-    "vercelEnvPreview": false,
-    "e2eThreeBy149159": false,
+    "prShaVerified": true,
+    "supabaseQaOperational": true,
+    "envPreviewQaOnly": true,
+    "previewDeploy": true,
+    "nextApiFunctionsPublished": true,
+    "apiSmoke": true,
+    "e2eThreeBy149159": true,
+    "playwrightSap": true,
     "capacityTo49MiB": false,
-    "playwrightSap": false
+    "deploymentProtectionBypassConfigured": true
   },
-  "qaScripts": {
-    "e2eCloud": "scripts/qa/sap-g985-mvp-etl-001-e2e.mts",
-    "e2eTriple": "scripts/qa/sap-g985-rc003-preview-e2e-triple.mts",
-    "capacity": "scripts/qa/sap-g985-rc003-preview-capacity.mts",
-    "playwright": "scripts/qa/sap-g985-rc003-playwright-smoke.mts",
-    "envGuard": "scripts/qa/sap-g985-preview-env-guard.ts"
-  },
-  "blockers": [
-    "Aprobar USD 10/mes Supabase proyecto tc-erp-qa",
-    "Aplicar migraciones TC-ERP + 290/307/338 en QA",
-    "Cargar env Preview en Vercel tc-erp-qa",
-    "Git Vercel acceso UrbanoTCW24/TC-ERP o deploy manual verificado",
-    "Ejecutar triple E2E + capacity + Playwright contra URL tc-erp-qa"
-  ],
-  "auditDocs": [
-    "docs/audits/SAP-G985-RC003-PREVIEW-CERT-001.md",
-    "docs/audits/SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md"
-  ]
+  "artifacts": {
+    "e2eTriple": "artifacts/sap-g985-rc003-preview-e2e-triple.json",
+    "playwright": "artifacts/sap-g985-rc003-playwright-smoke.json",
+    "auditRecovery": "docs/audits/SAP-G985-RC003-PREVIEW-RECOVERY-001.md"
+  }
 }

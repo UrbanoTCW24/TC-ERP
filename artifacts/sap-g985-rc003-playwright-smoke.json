@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-24T01:01:36.119Z",
+  "baseUrl": "https://tc-erp-o049vfxvj-synergycores.vercel.app",
+  "supabaseHost": "lfykqayczlfkpiiccptu.supabase.co",
+  "prodRefBlocked": "gpvocfptmsskgfpacadl",
+  "rowCount": 50,
+  "pass": false,
+  "finalPath": "/integracion-sap",
+  "dashboardVisible": true,
+  "priorE2eSyncVisible": true,
+  "uploadPanelVisible": true,
+  "dictamen": "PLAYWRIGHT_FAIL",
+  "error": "locator.waitFor: Timeout 600000ms exceeded.\nCall log:\n  - waiting for getByText(/COMPLETED/i) to be visible\n",
+  "screenshot": "C:\\Users\\Usuario01\\TC-ERP-SAP\\artifacts\\sap-g985-rc003-playwright-smoke.png",
+  "uiError": "7:01:59 p.m. - ERROR: Estructura inválida. Faltan las columnas: Status del sistema, Lote de stock"
+}
