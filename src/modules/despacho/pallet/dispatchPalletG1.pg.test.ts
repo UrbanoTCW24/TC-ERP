@@ -67,7 +67,12 @@ describe('dispatch_pallet G1 PostgreSQL efímero', () => {
     } catch {
       /* ignore */
     }
-    pg?.stop();
+    try {
+      await admin?.end();
+    } catch {
+      /* ignore */
+    }
+    await pg?.stop();
   });
 
   beforeEach(async () => {

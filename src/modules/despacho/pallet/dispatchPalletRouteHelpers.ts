@@ -1,13 +1,25 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
-import { ROLES_BODEGA_DESPACHO, logOnlyRoleCheck } from '@/shared/authz/roleGuard';
+import {
+  ROLES_BODEGA_DESPACHO,
+  authzEnforced,
+  logOnlyRoleCheck,
+  requireOperationalRole,
+} from '@/shared/authz/roleGuard';
+import type { ApiAuthResult } from '@/shared/infrastructure/http/requireApiUser';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { assertDspPalletApiEnabled } from '@/modules/despacho/pallet/dispatchPalletApiGuard';
 import { mapDispatchPalletRpcError } from '@/modules/despacho/pallet/dispatchPalletRpc';
 import { asUuidOrNull } from '@/lib/database/warehouse';
 
 export const PalletIdParams = z.object({ id: z.string().uuid() });
+
+/** RBAC efectivo con identidad ya resuelta (Bearer o cookie). Solo rutas Tarimas. */
+export async function enforceDispatchPalletRole(auth: ApiAuthResult): Promise<NextResponse | null> {
+  if (!authzEnforced()) return null;
+  return requireOperationalRole(auth.user.id, ROLES_BODEGA_DESPACHO);
+}
 
 export async function palletRoutePreflight(
   req: Request,
@@ -19,6 +31,9 @@ export async function palletRoutePreflight(
 
   const auth = await requireApiUser(req);
   if (auth instanceof NextResponse) return { response: auth } as const;
+
+  const palletRole = await enforceDispatchPalletRole(auth);
+  if (palletRole) return { response: palletRole } as const;
 
   const roleCheck = await logOnlyRoleCheck(req, roles, { module: 'despacho', action });
   if (roleCheck) return { response: roleCheck } as const;

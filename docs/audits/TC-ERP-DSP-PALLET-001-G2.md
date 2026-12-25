@@ -1,67 +1,66 @@
 # TC-ERP-DSP-PALLET-001 — G2 UI/UX operativa
 
-**Fecha:** 2026-12-24  
-**Base:** `feature/dsp-pallet-001` (post `048f53ed` G1)  
-**Dictamen:** **`G2_BLOCKED`** (UI entregada; certificación Playwright + migraciones en stack aislado pendiente de ejecución en esta sesión)
+**Fecha cierre:** 2025-12-24  
+**Rama:** `feature/dsp-pallet-001`  
+**Dictamen:** **`G2_BLOCKED`** (funcional, RBAC, UI, G1 regresión y estabilidad **PASS**; **p95 pistoleo &gt; 1 s** en stack `next dev` local)
+
+## Entorno certificado
+
+| Item | Valor |
+|------|--------|
+| Worktree | `C:\Users\Usuario01\TC-ERP-DSP-PALLET` |
+| Next | http://localhost:3001 (`npm run dev:isolated`) |
+| Supabase aislado | `tc-erp-isolated-verify` — API `127.0.0.1:54331`, DB `54332` |
+| Migraciones | `341`–`343` aplicadas |
+| Flags | `DSP_PALLET_UNIT_BOX_V1`, `NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1`, `USE_RLS_READS`, `AUTHZ_ENFORCE` |
+| :3000 operativo | Sin cambios (`TC-ERP` / `fix/dev-env-001`) |
+
+Credenciales QA: `artifacts/dsp-pallet-isolated-credentials.json` (**gitignored**). Seed: `npx tsx scripts/qa/dsp-pallet-isolated-seed.mts`.
 
 ## Entregables UI
 
 | Ruta | Propósito |
 |------|-----------|
-| `/despacho/tarimas` | Dashboard KPIs + tarimas abiertas recientes |
-| `/despacho/tarimas/crear` | Cliente/destino → open RPC; criterios BD-01 → confirm RPC |
-| `/despacho/tarimas/lista` | Listado paginado + filtros server-side |
-| `/despacho/tarimas/historial` | DESPACHADA / CANCELADA / VINCULADA_OUTBOUND |
+| `/despacho?tab=gestion_tarimas` | Pestaña integrada en Despacho |
+| `/despacho/tarimas` | Dashboard (mismo panel) |
+| `/despacho/tarimas/crear` | Apertura + criterios BD-01 |
+| `/despacho/tarimas/lista` | Listado filtrable |
+| `/despacho/tarimas/historial` | Estados terminales |
 | `/despacho/tarimas/[id]` | Detalle, pistoleo, retiro, cierre, reopen/cancel, auditoría |
 
-Navegación: pestaña **Gestión de Tarimas** entre Warranty Pack y Gestión de Outbound (solo con flags). Rutas `/despacho/tarimas/*` reutilizan el mismo panel.  
-Outbound + `TARIMA_STORAGE_KEY` sin cambios.
+`loading.tsx` en segmento `tarimas` mitiga el error dev *«invariant expected layout router to be mounted»* en navegación directa (Playwright y reload verificados).
 
-### Por qué no aparecía en localhost (diagnóstico)
+## Seguridad API (Tarimas)
 
-| Comprobación | Resultado |
-|--------------|-----------|
-| Proceso `npm run dev` en terminal | **`C:\Users\Usuario01\TC-ERP`** (rama `fix/dev-env-001` @ `78d1447d`) — **sin código G2** |
-| Worktree G2 | **`C:\Users\Usuario01\TC-ERP-DSP-PALLET`** @ `f663287f` (post-ajuste tab: commit siguiente) |
-| `DSP_PALLET` en `.env.local` principal | **Ausente** |
-| Flags en `npm run dev:isolated` | Escritos en `.env.isolated.qa` generado (`DSP_PALLET_UNIT_BOX_V1=1` + público) |
+- **`dispatchPalletReadClient`**: lecturas con JWT usuario vía cookie SSR o **Bearer** (`rls_bearer`), sin depender de `service_role` cuando hay token.
+- **`enforceDispatchPalletRole`**: RBAC efectivo con `AUTHZ_ENFORCE=true` usando `user.id` de `requireApiUser` (incluye Bearer).
+- Sin `GRANT` extra a `service_role` en seed QA como sustituto de RLS.
 
-**URL local (aislado):** `http://127.0.0.1:3001/despacho?tab=gestion_tarimas` tras `cd TC-ERP-DSP-PALLET && npm run dev:isolated` (Supabase aislado 54331/54332; no producción).
+## Matriz de pruebas
 
-## API ampliada (G2)
+Comando: `npm run test:e2e:dispatch-pallet-g2` → `scripts/qa/dsp-pallet-g2-cert.mts`
 
-- `GET /api/v1/despacho/pallets/dashboard` — conteos agregados  
-- `GET /api/v1/despacho/pallets/lookup` — clientes paginados  
-- `GET /api/v1/despacho/pallets/[id]/events` — auditoría  
-- `GET /api/v1/despacho/pallets` — filtros cliente, destino, material, valoración, marca, modelo, fechas  
+Evidencia JSON: `artifacts/tc-erp-dsp-pallet-001-g2-playwright.json`, `artifacts/tc-erp-dsp-pallet-001-g2.json`  
+Capturas: `artifacts/dsp-pallet-g2-screenshots/cert-*.png`
 
-Pistoleo: `POST …/scan` con idempotency + feedback latencia en UI.
+| Área | Resultado |
+|------|-----------|
+| API flujo (open → criterios → scan → dup → remove → close → reopen → cancel → eventos) | PASS |
+| Dashboard/list Bearer + RLS | PASS |
+| RBAC negativo (`tecnico` → 403 dashboard) | PASS |
+| UI pestaña + ruta tarimas + reload | PASS |
+| Outbound `sessionStorage` | PASS (sin alterar) |
+| G1 `dispatchPalletG1.pg.test.ts` (10/10, exit 0) | PASS |
+| Pistoleo 100× idempotente API | **p50 ≈ 686–764 ms**, **p95 ≈ 1348–1845 ms** (objetivo p95 &lt; 1000 ms) | **FAIL** |
 
-## Feature flags
+## Bloqueador dictamen
 
-| Variable | Rol |
-|----------|-----|
-| `DSP_PALLET_UNIT_BOX_V1` | API/RPC (servidor) |
-| `NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1` | Navegación + páginas tarimas |
+- **Rendimiento p95** en QA con `next dev --webpack` supera 1 s por compilación/HMR esporádico. p50 cumple. Re-medición recomendada con `next build && next start` en entorno aislado (sin bloquear :3001 manual) antes de elevar a **`G2_PASS`**.
 
-## Pruebas
+## No alcance
 
-| Suite | Estado |
-|-------|--------|
-| G1 `dispatchPalletG1.pg.test.ts` | Re-ejecutar tras commit (`npm run test:integration:dispatch-pallet-g1`) |
-| Playwright `npm run test:e2e:dispatch-pallet-g2` | Script + capturas en `artifacts/dsp-pallet-g2-screenshots/` — **requiere** dev + auth + migraciones 341–343 en **DEV aislado** (no producción) |
-| p95 pistoleo &lt; 1s | Medición en cliente (`latencyMs` en feedback); informe en JSON Playwright cuando E2E completo |
+No G3, no merge, no push, no deploy, no producción.
 
-### Aplicar migraciones (solo aislado)
+## Referencia activación QA
 
-Verificar `ISOLATED_SUPABASE_URL` / no URL productiva → `supabase db reset` o pipeline upgrade en worktree (sin prod, sin Vercel).
-
-## Compatibilidad hotfix
-
-Rama basada en `main@99428a3`; validar diff contra `hotfix/p0-performance-recovery` antes de integración futura (sin merge en G2).
-
-## Dictamen
-
-**`G2_BLOCKED`** hasta: (1) migraciones 341–343 en QA aislado, (2) suite Playwright G2 PASS con evidencia JSON + capturas, (3) regresión G1 PASS documentada en el mismo commit.
-
-**No G3** / despacho Outbound operativo sin autorización explícita.
+Scripts: `scripts/dev-isolated.ps1`, `scripts/qa/dsp-pallet-*.mts`, `.gitignore` ampliado para secretos y `.next-isolated`.

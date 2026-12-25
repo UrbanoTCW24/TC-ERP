@@ -4,8 +4,9 @@ import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
 import { ROLES_BODEGA_DESPACHO, logOnlyRoleCheck } from '@/shared/authz/roleGuard';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { resolveReadClient } from '@/shared/infrastructure/http/resolveReadClient';
+import { dispatchPalletReadSupabase } from '@/modules/despacho/pallet/dispatchPalletReadClient';
 import { assertDspPalletApiEnabled } from '@/modules/despacho/pallet/dispatchPalletApiGuard';
+import { enforceDispatchPalletRole } from '@/modules/despacho/pallet/dispatchPalletRouteHelpers';
 import { mapDispatchPalletRpcError, rpcDispatchPalletOpen } from '@/modules/despacho/pallet/dispatchPalletRpc';
 import { asUuidOrNull } from '@/lib/database/warehouse';
 
@@ -39,12 +40,15 @@ export const GET = withErrorHandler(
     const auth = await requireApiUser(req);
     if (auth instanceof NextResponse) return auth;
 
+    const denied = await enforceDispatchPalletRole(auth);
+    if (denied) return denied;
+
     const parsed = ListQuery.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!parsed.success) {
       return NextResponse.json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten() }, { status: 400 });
     }
 
-    const { client: supabase } = resolveReadClient(auth.supabase);
+    const supabase = dispatchPalletReadSupabase(auth);
     const {
       status,
       revalidationStatus,
@@ -105,6 +109,9 @@ export const POST = withErrorHandler(
 
     const auth = await requireApiUser(req);
     if (auth instanceof NextResponse) return auth;
+
+    const openDenied = await enforceDispatchPalletRole(auth);
+    if (openDenied) return openDenied;
 
     const roleCheck = await logOnlyRoleCheck(req, ROLES_BODEGA_DESPACHO, {
       module: 'despacho',

@@ -2,20 +2,20 @@
   "project": "TC-ERP-DSP-PALLET-001",
   "gate": "G2",
   "dictamen": "G2_BLOCKED",
-  "date": "2026-12-24",
+  "blocker": "perf_p95_pistoleo_api_ms > 1000 en next dev local",
+  "date": "2025-12-24",
   "branch": "feature/dsp-pallet-001",
-  "ui_routes": [
-    "/despacho/tarimas",
-    "/despacho/tarimas/crear",
-    "/despacho/tarimas/lista",
-    "/despacho/tarimas/historial",
-    "/despacho/tarimas/[id]"
-  ],
   "playwright_script": "npm run test:e2e:dispatch-pallet-g2",
   "screenshots_dir": "artifacts/dsp-pallet-g2-screenshots",
-  "pending": [
-    "isolated supabase migrations apply",
-    "full playwright matrix with authenticated session",
-    "p95 scan under 1s in QA"
-  ]
+  "evidence_json": "artifacts/tc-erp-dsp-pallet-001-g2-playwright.json",
+  "g1_regression": "dispatchPalletG1.pg.test.ts 10/10 exit 0",
+  "functional_matrix_pass": true,
+  "performance_target_p95_ms": 1000,
+  "performance_observed": {
+    "p50_ms": 764,
+    "p95_ms": 1845,
+    "p99_ms": 2094,
+    "max_ms": 2099,
+    "context": "100 POST scan idempotente API, warmup 50, next dev :3001"
+  }
 }
