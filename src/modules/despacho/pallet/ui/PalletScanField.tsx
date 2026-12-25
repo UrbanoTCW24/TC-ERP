@@ -13,7 +13,7 @@ type Props = {
 
 export function PalletScanField({ palletId, disabled, onScanned }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [token, setToken] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string; latencyMs?: number } | null>(null);
 
@@ -27,8 +27,8 @@ export function PalletScanField({ palletId, disabled, onScanned }: Props) {
 
   async function submit(raw: string) {
     const value = raw.trim();
-    if (!value || busyRef.current || disabled) return;
-    busyRef.current = true;
+    if (!value || busy || disabled) return;
+    setBusy(true);
     setFeedback(null);
     try {
       const idempotencyKey = crypto.randomUUID();
@@ -50,7 +50,7 @@ export function PalletScanField({ palletId, disabled, onScanned }: Props) {
       });
       focusInput();
     } finally {
-      busyRef.current = false;
+      setBusy(false);
     }
   }
 
@@ -64,7 +64,7 @@ export function PalletScanField({ palletId, disabled, onScanned }: Props) {
           ref={inputRef}
           className={erpFieldClass}
           value={token}
-          disabled={disabled || busyRef.current}
+          disabled={disabled || busy}
           autoComplete="off"
           data-testid="pallet-scan-input"
           onChange={(e) => setToken(e.target.value)}

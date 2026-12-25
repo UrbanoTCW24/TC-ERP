@@ -5,6 +5,7 @@
   "date": "2025-12-25",
   "branch": "feature/dsp-pallet-001",
   "commit_base": "eb78bd61",
+  "commit_fix_g2": "f2fa16e7",
   "playwright_script": "npm run test:e2e:dispatch-pallet-g2",
   "perf_gate_script": "npm run test:perf:dispatch-pallet-g2",
   "controls_script": "npm run test:controls:dispatch-pallet-g2",

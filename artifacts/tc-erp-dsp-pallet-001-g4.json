@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-25T23:34:30.807Z",
+  "gate": "G4",
+  "dictamen": "G4_PASS",
+  "commit": "f2fa16e7d58764c4740d9ec9445d9748efd25ae9",
+  "g2_frozen": "f2fa16e7",
+  "steps": [
+    {
+      "id": "g4-g1-pg-10",
+      "ok": true
+    },
+    {
+      "id": "g4-policy-unit",
+      "ok": true
+    },
+    {
+      "id": "g4-g3-cert",
+      "ok": true
+    },
+    {
+      "id": "g4-g3-artifact",
+      "ok": true
+    }
+  ]
+}

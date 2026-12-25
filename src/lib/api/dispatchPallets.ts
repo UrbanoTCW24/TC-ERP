@@ -224,8 +224,85 @@ export async function cancelPalletApi(palletId: string, reason: string, idempote
   return data;
 }
 
+export async function linkPalletOutboundApi(
+  palletId: string,
+  boxId: string,
+  idempotencyKey: string
+) {
+  const res = await apiFetch(`/api/v1/despacho/pallets/${palletId}/link-outbound`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ boxId, idempotencyKey }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.detail ?? data.error ?? `HTTP ${res.status}`) as Error & { code?: string };
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
+export async function unlinkPalletOutboundApi(palletId: string, reason: string, idempotencyKey: string) {
+  const res = await apiFetch(`/api/v1/despacho/pallets/${palletId}/unlink-outbound`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, idempotencyKey }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.detail ?? data.error ?? `HTTP ${res.status}`) as Error & { code?: string };
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
+export async function clearPalletRevalidationApi(
+  palletId: string,
+  reason: string,
+  idempotencyKey: string
+) {
+  const res = await apiFetch(`/api/v1/despacho/pallets/${palletId}/clear-revalidation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason, ackPayload: { allows_outbound: true }, idempotencyKey }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.detail ?? data.error ?? `HTTP ${res.status}`) as Error & { code?: string };
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
+export async function dispatchPalletFinalApi(
+  palletId: string,
+  body: {
+    destination?: string;
+    guideNumber?: string;
+    idempotencyKey: string;
+  }
+) {
+  const res = await apiFetch(`/api/v1/despacho/pallets/${palletId}/dispatch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.detail ?? data.error ?? `HTTP ${res.status}`) as Error & { code?: string };
+    err.code = data.error;
+    throw err;
+  }
+  return data as { success: boolean; dispatch_id: string; guide_number: string; series_count: number };
+}
+
 export function palletErrorMessage(code: string | undefined, fallback: string): string {
   switch (code) {
+    case 'REVALIDATION_REQUIRED':
+      return 'Revalidación SAP pendiente. Un supervisor debe autorizar antes de Outbound o despacho.';
     case 'CRITERIA_NOT_CONFIRMED':
       return 'Confirme criterios de tarima antes de pistolear.';
     case 'NOT_IN_EQUIPO_LISTO':

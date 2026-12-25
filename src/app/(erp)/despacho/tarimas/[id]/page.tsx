@@ -9,11 +9,15 @@ import { confirmDialog } from '@/components/ui/messaging/messageStore';
 import {
   cancelPalletApi,
   closePalletApi,
+  clearPalletRevalidationApi,
+  dispatchPalletFinalApi,
   fetchPalletById,
   fetchPalletEvents,
   fetchPalletItems,
+  linkPalletOutboundApi,
   reopenPalletApi,
   removePalletItemApi,
+  unlinkPalletOutboundApi,
   palletErrorMessage,
 } from '@/lib/api/dispatchPallets';
 import { PalletScanField } from '@/modules/despacho/pallet/ui/PalletScanField';
@@ -34,6 +38,8 @@ export default function TarimaDetallePage() {
   const qc = useQueryClient();
   const catalogs = usePalletCatalogs();
   const [actionBusy, setActionBusy] = useState(false);
+  const [outboundBoxId, setOutboundBoxId] = useState('');
+  const [guideNumber, setGuideNumber] = useState('');
 
   const palletQ = useQuery({
     queryKey: ['pallet', palletId],
@@ -113,6 +119,75 @@ export default function TarimaDetallePage() {
     }
   }
 
+  async function handleLinkOutbound() {
+    if (!outboundBoxId.trim()) {
+      notify.error('Indique el UUID de la caja Outbound.');
+      return;
+    }
+    setActionBusy(true);
+    try {
+      await linkPalletOutboundApi(palletId, outboundBoxId.trim(), crypto.randomUUID());
+      notify.success('Tarima vinculada a Outbound.');
+      await refresh();
+    } catch (e) {
+      const err = e as Error & { code?: string };
+      notify.error(palletErrorMessage(err.code, err.message));
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleUnlinkOutbound() {
+    const reason = window.prompt('Motivo de desvincular Outbound (supervisor):');
+    if (!reason?.trim()) return;
+    setActionBusy(true);
+    try {
+      await unlinkPalletOutboundApi(palletId, reason.trim(), crypto.randomUUID());
+      notify.success('Outbound desvinculado.');
+      await refresh();
+    } catch (e) {
+      const err = e as Error & { code?: string };
+      notify.error(palletErrorMessage(err.code, err.message));
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleClearRevalidation() {
+    const reason = window.prompt('Motivo supervisor — autorizar despacho tras divergencia SAP:');
+    if (!reason?.trim()) return;
+    setActionBusy(true);
+    try {
+      await clearPalletRevalidationApi(palletId, reason.trim(), crypto.randomUUID());
+      notify.success('Revalidación autorizada.');
+      await refresh();
+    } catch (e) {
+      notify.error((e as Error).message);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleDispatchFinal() {
+    const ok = await confirmDialog('¿Confirmar despacho final de la tarima y sus equipos?');
+    if (!ok) return;
+    setActionBusy(true);
+    try {
+      const result = await dispatchPalletFinalApi(palletId, {
+        destination: pallet?.destination,
+        guideNumber: guideNumber.trim() || pallet?.destination,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      notify.success(`Despacho ${result.guide_number} — ${result.series_count} equipos.`);
+      await refresh();
+    } catch (e) {
+      const err = e as Error & { code?: string };
+      notify.error(palletErrorMessage(err.code, err.message));
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function handleRemove(row: ItemRow) {
     const reason = window.prompt('Motivo de retiro del equipo:');
     if (!reason?.trim()) return;
@@ -170,10 +245,14 @@ export default function TarimaDetallePage() {
         pallet ? (
           <motionActions
             status={pallet.status}
+            revalidationStatus={pallet.revalidation_status}
             busy={actionBusy}
             onClose={() => void handleClose()}
             onReopen={() => void handleReopen()}
             onCancel={() => void handleCancel()}
+            onClearRevalidation={() => void handleClearRevalidation()}
+            onUnlinkOutbound={() => void handleUnlinkOutbound()}
+            onDispatchFinal={() => void handleDispatchFinal()}
           />
         ) : null
       }
@@ -200,6 +279,49 @@ export default function TarimaDetallePage() {
             <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm">
               Criterios no confirmados. Complete la creación antes de pistolear.
             </p>
+          ) : null}
+
+          {pallet.status === 'CERRADA' || pallet.status === 'VINCULADA_OUTBOUND' ? (
+            <Card className="p-4 space-y-3" data-testid="pallet-outbound-dispatch">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">
+                Outbound y despacho final
+              </h2>
+              {pallet.revalidation_status === 'REVALIDATION_REQUIRED' ? (
+                <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  Divergencia SAP detectada. Requiere autorización de supervisor antes de vincular o despachar.
+                </p>
+              ) : null}
+              {pallet.status === 'CERRADA' && pallet.revalidation_status !== 'REVALIDATION_REQUIRED' ? (
+                <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+                  <label className="text-sm flex-1">
+                    <span className="text-[var(--muted)] block mb-1">Caja Outbound (UUID)</span>
+                    <input
+                      className="w-full border rounded-md px-3 py-2 text-sm"
+                      value={outboundBoxId}
+                      onChange={(e) => setOutboundBoxId(e.target.value)}
+                      placeholder="Opcional — vincular antes del despacho"
+                    />
+                  </label>
+                  <Button variant="outline" disabled={actionBusy} onClick={() => void handleLinkOutbound()}>
+                    Vincular OB
+                  </Button>
+                </div>
+              ) : null}
+              {pallet.linked_outbound_box_id ? (
+                <p className="text-sm">
+                  <span className="text-[var(--muted)]">Outbound:</span> {String(pallet.linked_outbound_box_id)}
+                </p>
+              ) : null}
+              <label className="text-sm block max-w-md">
+                <span className="text-[var(--muted)] block mb-1">Guía / conduce</span>
+                <input
+                  className="w-full border rounded-md px-3 py-2 text-sm"
+                  value={guideNumber}
+                  onChange={(e) => setGuideNumber(e.target.value)}
+                  placeholder={pallet.destination}
+                />
+              </label>
+            </Card>
           ) : null}
 
           <section className="space-y-2">
@@ -237,16 +359,24 @@ export default function TarimaDetallePage() {
 
 function motionActions({
   status,
+  revalidationStatus,
   busy,
   onClose,
   onReopen,
   onCancel,
+  onClearRevalidation,
+  onUnlinkOutbound,
+  onDispatchFinal,
 }: {
   status: string;
+  revalidationStatus: string;
   busy: boolean;
   onClose: () => void;
   onReopen: () => void;
   onCancel: () => void;
+  onClearRevalidation: () => void;
+  onUnlinkOutbound: () => void;
+  onDispatchFinal: () => void;
 }) {
   return (
     <div className="flex gap-2 flex-wrap">
@@ -263,6 +393,26 @@ function motionActions({
       {status === 'CERRADA' ? (
         <Button variant="outline" disabled={busy} onClick={onReopen} data-testid="pallet-reopen">
           Reabrir (supervisor)
+        </Button>
+      ) : null}
+      {revalidationStatus === 'REVALIDATION_REQUIRED' ? (
+        <Button variant="outline" disabled={busy} onClick={onClearRevalidation}>
+          Autorizar revalidación
+        </Button>
+      ) : null}
+      {status === 'VINCULADA_OUTBOUND' ? (
+        <Button variant="outline" disabled={busy} onClick={onUnlinkOutbound}>
+          Desvincular OB
+        </Button>
+      ) : null}
+      {status === 'CERRADA' || status === 'VINCULADA_OUTBOUND' ? (
+        <Button
+          variant="primary"
+          disabled={busy || revalidationStatus === 'REVALIDATION_REQUIRED'}
+          onClick={onDispatchFinal}
+          data-testid="pallet-dispatch-final"
+        >
+          Confirmar despacho
         </Button>
       ) : null}
     </div>

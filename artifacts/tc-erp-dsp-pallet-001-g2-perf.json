@@ -1,6 +1,7 @@
 {
   "at": "2026-12-25T22:36:45.550Z",
-  "commit": "eb78bd61",
+  "commit_base": "eb78bd61",
+  "commit_fix_g2": "f2fa16e7",
   "buildBase": "http://localhost:3002",
   "devBase": "http://localhost:3001",
   "dictamen": "G2_PASS",

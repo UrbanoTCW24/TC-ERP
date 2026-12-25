@@ -2,7 +2,8 @@
 
 **Fecha cierre:** 2025-12-25  
 **Rama:** `feature/dsp-pallet-001`  
-**Dictamen:** **`G2_PASS`** (controles 1–4 BUILD, RBAC/RLS en RPC con JWT usuario, G1 **10/10**)
+**Dictamen:** **`G2_PASS`** (controles 1–4 BUILD, RBAC/RLS en RPC con JWT usuario, G1 **10/10**)  
+**Commit corrección G2:** `f2fa16e7` (base funcional certificada: `eb78bd61`)
 
 ## Entorno certificado
 
@@ -50,7 +51,7 @@ Capturas: `artifacts/dsp-pallet-g2-screenshots/cert-*.png`
 | RBAC negativo (`tecnico` → 403 dashboard) | PASS |
 | UI pestaña + ruta tarimas + reload | PASS |
 | Outbound `sessionStorage` | PASS (sin alterar) |
-| G1 `dispatchPalletG1.pg.test.ts` (10/10, exit 0) | PASS |
+| G1 `dispatchPalletG1.pg.test.ts` (10/10, exit 0) | PASS (`npx vitest run --root <worktree> --config vitest.pg.config.ts …` desde repo padre si `npm run` en worktree falla por cwd Vitest) |
 | Pistoleo 100× idempotente (DEV `:3001`) | p95 ≈ 1720 ms (referencia) | ver BUILD |
 | Gate 3×100 BUILD (`test:perf:dispatch-pallet-g2`) | p95 **391 / 271 / 400 ms** | **PASS** |
 

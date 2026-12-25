@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { appConfig } from '@/lib/app-config';
 import type { ApiAuthResult } from '@/shared/infrastructure/http/requireApiUser';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { useRlsReads } from '@/shared/feature-flags/rlsReads';
+import { isRlsReadsEnabled } from '@/shared/feature-flags/rlsReads';
 
 /**
  * Lecturas Tarimas: JWT del usuario (cookies o Bearer), sin caer a service_role si hay token.
@@ -21,7 +21,7 @@ export function resolveDispatchPalletReadClient(auth: ApiAuthResult): {
     });
     return { client, mode: 'rls_bearer' };
   }
-  if (useRlsReads()) {
+  if (isRlsReadsEnabled()) {
     throw new Error('DISPATCH_PALLET_RLS_CLIENT_UNAVAILABLE');
   }
   return { client: getSupabaseServerClient(), mode: 'service_role' };

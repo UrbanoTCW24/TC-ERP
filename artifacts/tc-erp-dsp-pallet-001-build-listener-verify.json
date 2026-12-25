@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-25T23:24:49.597Z",
+  "dictamen": "BUILD_LISTENER_OK",
+  "worktree": "C:\\Users\\Usuario01\\TC-ERP-DSP-PALLET",
+  "gitHead": "f2fa16e7d58764c4740d9ec9445d9748efd25ae9",
+  "nextDist": ".next-isolated-prod",
+  "buildId": "2x3gwpk1ndnzvi0sW7x2O",
+  "buildBase": "http://127.0.0.1:3002",
+  "isolatedSupabaseApi": "http://127.0.0.1:54331",
+  "dashboardHttpStatus": 200,
+  "dashboardSample": {
+    "openCount": 71,
+    "closedCount": 0,
+    "reservedEquipmentCount": 2585,
+    "revalidationPendingCount": 0,
+    "linkedOutboundCount": 0,
+    "dispatchedCount": 0,
+    "cancelledCount": 8
+  },
+  "listenerPid": null
+}
