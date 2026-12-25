@@ -29,5 +29,5 @@ export const POST = withErrorHandler(
     if (error) return palletRpcErrorResponse(error);
     return NextResponse.json(data);
   },
-  { module: 'despacho', action: 'pallet_close', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'despacho', action: 'pallet_close' }
 );

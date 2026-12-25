@@ -15,6 +15,7 @@ export function mapDispatchPalletRpcError(message: string): { code: string; mess
   if (/CONSOLIDATION_MISMATCH/i.test(m)) return { code: 'CONSOLIDATION_MISMATCH', message: m };
   if (/REVALIDATION_REQUIRED/i.test(m)) return { code: 'REVALIDATION_REQUIRED', message: m };
   if (/REOPEN_FORBIDDEN|UNLINK_REQUIRED/i.test(m)) return { code: 'REOPEN_FORBIDDEN', message: m };
+  if (/FORBIDDEN|authentication required|insufficient role/i.test(m)) return { code: 'FORBIDDEN', message: m };
   return { code: 'RPC_ERROR', message: m };
 }
 

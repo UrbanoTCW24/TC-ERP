@@ -1,4 +1,4 @@
-import { Client } from 'pg';
+import { Client, Pool } from 'pg';
 
 /**
  * Normaliza URL de Postgres para conexiones server-side (RPC / TX).
@@ -8,7 +8,18 @@ import { Client } from 'pg';
  *
  * No usa `new URL().toString()` para no corromper passwords con caracteres especiales.
  */
+let serverPool: Pool | null = null;
+
 export function getDirectDatabaseUrl(): string | null {
+  const profile = process.env.NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE?.trim();
+  const isolatedDb = process.env.ISOLATED_DATABASE_URL?.trim();
+  if (
+    isolatedDb &&
+    (profile === 'isolated-qa' || profile === 'isolated-cac-qa' || isolatedDb.includes('127.0.0.1'))
+  ) {
+    return isolatedDb;
+  }
+
   const raw = process.env.DIRECT_URL || process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
   if (!raw) return null;
 
@@ -31,6 +42,23 @@ export function getDirectDatabaseUrl(): string | null {
   out = out.replace('?pgbouncer=true', '').replace('&pgbouncer=true', '');
   out = out.replace(':6543/', ':5432/');
   return out;
+}
+
+/** Pool server-side (next start / Node long-lived). No usar en edge. */
+export function getServerPgPool(): Pool | null {
+  const connectionString = getDirectDatabaseUrl();
+  if (!connectionString) return null;
+  if (!serverPool) {
+    const useSsl =
+      connectionString.includes('sslmode=require') || connectionString.includes('supabase.co');
+    serverPool = new Pool({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    });
+  }
+  return serverPool;
 }
 
 function assertSafeSqlIdent(name: string, label: string): string {
@@ -126,6 +154,22 @@ export async function rpcViaDirectPostgresNamed<T>(
       ? ''
       : keys.map((k, i) => `${k} := $${i + 1}`).join(', ');
   const sql = `SELECT ${schema}.${fn}(${callArgs}) AS result`;
+
+  const pool = getServerPgPool();
+  if (pool) {
+    const client = await pool.connect();
+    try {
+      const timeout = options?.statementTimeout ?? '300s';
+      await client.query(`SET statement_timeout = '${timeout}'`);
+      const res = await client.query(sql, values);
+      return { data: (res.rows[0]?.result ?? null) as T, error: null };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { data: null, error: { message: msg } };
+    } finally {
+      client.release();
+    }
+  }
 
   return withDirectClient(options, async (client) => {
     const res = await client.query(sql, values);

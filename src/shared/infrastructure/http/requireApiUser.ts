@@ -2,14 +2,18 @@ import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { appConfig } from '@/lib/app-config';
 import { getSupabaseUserServerClient } from '@/lib/supabase/server-user';
+import {
+  resolveSupabaseJwtSecret,
+  verifySupabaseAccessToken,
+} from '@/shared/infrastructure/http/verifySupabaseAccessToken';
 
 /**
  * Verificación de autenticación para rutas /api/*.
  *
  * Orden de resolución:
- *  1) Sesión en cookies (`@supabase/ssr`) — vía principal. El cliente devuelto
- *     respeta RLS (lleva el JWT del usuario), apto para lecturas RLS-first.
- *  2) `Authorization: Bearer <token>` — compatibilidad durante la transición.
+ *  1) `Authorization: Bearer <token>` — verificación local HS256 si hay secreto JWT;
+ *     si no, `auth.getUser(token)` contra GoTrue.
+ *  2) Sesión en cookies (`@supabase/ssr`) — respeta RLS en lecturas.
  *
  * No hay bypass de desarrollo: en cualquier entorno se exige sesión/token real.
  *
@@ -34,6 +38,38 @@ function getAuthVerificationClient() {
   });
 }
 
+function userFromSub(sub: string): User {
+  return {
+    id: sub,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: '',
+    created_at: '',
+    app_metadata: {},
+    user_metadata: {},
+  } as User;
+}
+
+const bearerUserCache = new Map<string, { user: User; until: number }>();
+const BEARER_USER_CACHE_MAX = 256;
+
+function cacheBearerUser(token: string, user: User, payloadB64: string): void {
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      exp?: number;
+    };
+    const until =
+      typeof payload.exp === 'number' ? payload.exp * 1000 - 30_000 : Date.now() + 60_000;
+    if (bearerUserCache.size >= BEARER_USER_CACHE_MAX) {
+      const firstKey = bearerUserCache.keys().next().value as string | undefined;
+      if (firstKey) bearerUserCache.delete(firstKey);
+    }
+    bearerUserCache.set(token, { user, until });
+  } catch {
+    bearerUserCache.set(token, { user, until: Date.now() + 60_000 });
+  }
+}
+
 function extractBearerToken(req: Request): string | null {
   const header = req.headers.get('authorization') ?? req.headers.get('Authorization');
   if (!header) return null;
@@ -47,22 +83,48 @@ export async function requireApiUser(req: Request): Promise<ApiAuthResult | Next
     return NextResponse.json({ error: 'Autenticación no configurada' }, { status: 500 });
   }
 
-  // 1) Sesión en cookies (vía principal, respeta RLS).
+  const bearerToken = extractBearerToken(req);
+
+  // Bearer primero: evita `cookies()` cuando el cliente API ya envía JWT.
+  if (bearerToken) {
+    const cached = bearerUserCache.get(bearerToken);
+    if (cached && cached.until > Date.now()) {
+      return { user: cached.user, token: bearerToken, supabase: null };
+    }
+    const parts = bearerToken.split('.');
+    if (parts.length === 3) {
+      try {
+        const header = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8')) as {
+          alg?: string;
+        };
+        const jwtSecret = resolveSupabaseJwtSecret();
+        if (header.alg === 'HS256' && jwtSecret) {
+          const claims = verifySupabaseAccessToken(bearerToken, jwtSecret);
+          if (claims) {
+            const user = userFromSub(claims.sub);
+            cacheBearerUser(bearerToken, user, parts[1]!);
+            return { user, token: bearerToken, supabase: null };
+          }
+        }
+      } catch {
+        // GoTrue
+      }
+    }
+    const supabase = getAuthVerificationClient();
+    const { data, error } = await supabase.auth.getUser(bearerToken);
+    if (!error && data?.user) {
+      const parts = bearerToken.split('.');
+      if (parts.length === 3) cacheBearerUser(bearerToken, data.user, parts[1]!);
+      return { user: data.user, token: bearerToken, supabase: null };
+    }
+  }
+
+  // Sesión en cookies (vía principal, respeta RLS).
   const userClient = await getSupabaseUserServerClient();
   if (userClient) {
     const { data, error } = await userClient.auth.getUser();
     if (!error && data?.user) {
       return { user: data.user, token: '', supabase: userClient };
-    }
-  }
-
-  // 2) Bearer token (compatibilidad).
-  const token = extractBearerToken(req);
-  if (token) {
-    const supabase = getAuthVerificationClient();
-    const { data, error } = await supabase.auth.getUser(token);
-    if (!error && data?.user) {
-      return { user: data.user, token, supabase: null };
     }
   }
 

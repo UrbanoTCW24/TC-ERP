@@ -41,5 +41,5 @@ export const POST = withErrorHandler(
     if (error) return palletRpcErrorResponse(error);
     return NextResponse.json(data);
   },
-  { module: 'despacho', action: 'confirm_pallet_criteria', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'despacho', action: 'confirm_pallet_criteria' }
 );

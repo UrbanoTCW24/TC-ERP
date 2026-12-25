@@ -4,10 +4,8 @@ import type { ApiAuthResult } from '@/shared/infrastructure/http/requireApiUser'
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { useRlsReads } from '@/shared/feature-flags/rlsReads';
 
-export const DISPATCH_PALLET_RLS_IDENTITY_REQUIRED = 'DISPATCH_PALLET_RLS_IDENTITY_REQUIRED';
-
 /**
- * Lecturas Tarimas: JWT del usuario (cookies o Bearer). Sin service_role si hay Bearer válido.
+ * Lecturas Tarimas: JWT del usuario (cookies o Bearer), sin caer a service_role si hay token.
  */
 export function resolveDispatchPalletReadClient(auth: ApiAuthResult): {
   client: SupabaseClient;
@@ -24,7 +22,7 @@ export function resolveDispatchPalletReadClient(auth: ApiAuthResult): {
     return { client, mode: 'rls_bearer' };
   }
   if (useRlsReads()) {
-    throw new Error(DISPATCH_PALLET_RLS_IDENTITY_REQUIRED);
+    throw new Error('DISPATCH_PALLET_RLS_CLIENT_UNAVAILABLE');
   }
   return { client: getSupabaseServerClient(), mode: 'service_role' };
 }

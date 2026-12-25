@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev --webpack",
     "dev:isolated": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-isolated.ps1",
+    "build:start:isolated-prod": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-start-isolated-prod.ps1",
+    "test:perf:dispatch-pallet-g2": "npx --yes tsx scripts/qa/dsp-pallet-g2-perf-gate.mts",
+    "test:controls:dispatch-pallet-g2": "npx --yes tsx scripts/qa/dsp-pallet-g2-controls.mts",
     "dev:cac-isolated": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-cac-isolated.ps1",
     "test:integration:lab-gate-jwt": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-lab-gate-jwt-isolated.ps1",
     "build": "npm run download:insightface && next build",

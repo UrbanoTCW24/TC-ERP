@@ -10,6 +10,10 @@ import {
 import { getClientIpFromHeaders } from '@/lib/http/clientIp';
 import { checkRateLimit, type RateLimitResult } from '@/lib/security/rateLimit';
 import { fireHttpStatusSample } from '@/modules/system-health/server/httpTelemetry';
+import {
+  resolveSupabaseJwtSecret,
+  verifySupabaseAccessToken,
+} from '@/shared/infrastructure/http/verifySupabaseAccessToken';
 
 /**
  * Middleware de seguridad:
@@ -121,7 +125,12 @@ function enforceRateLimit(req: NextRequest, pathname: string): NextResponse | Ra
     };
   }
   const strict = STRICT_PREFIXES.some((p) => pathname.startsWith(p));
-  const limit = strict ? RATE_LIMIT_STRICT : RATE_LIMIT_DEFAULT;
+  const isolatedQa = process.env.NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE === 'isolated-qa';
+  const limit = isolatedQa
+    ? 20_000
+    : strict
+      ? RATE_LIMIT_STRICT
+      : RATE_LIMIT_DEFAULT;
   const bucket = strict ? 'strict' : 'default';
   const result = checkRateLimit(`${getClientIp(req)}:${bucket}`, limit, RATE_WINDOW_MS);
 
@@ -191,7 +200,48 @@ function clearSupabaseAuthCookies(req: NextRequest, res: NextResponse): void {
   }
 }
 
+/** Evita un round-trip GoTrue por cada pistoleo cuando el cliente reutiliza el mismo Bearer (perf QA). */
+const bearerValidUntil = new Map<string, number>();
+const BEARER_CACHE_MAX = 512;
+
+function cacheBearerValid(token: string, payloadB64: string): void {
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      exp?: number;
+    };
+    const expMs =
+      typeof payload.exp === 'number' ? payload.exp * 1000 - 30_000 : Date.now() + 60_000;
+    if (bearerValidUntil.size >= BEARER_CACHE_MAX) {
+      const firstKey = bearerValidUntil.keys().next().value as string | undefined;
+      if (firstKey) bearerValidUntil.delete(firstKey);
+    }
+    bearerValidUntil.set(token, expMs);
+  } catch {
+    bearerValidUntil.set(token, Date.now() + 60_000);
+  }
+}
+
 async function isValidSupabaseToken(token: string): Promise<boolean> {
+  const cachedUntil = bearerValidUntil.get(token);
+  if (cachedUntil && cachedUntil > Date.now()) return true;
+  if (cachedUntil) bearerValidUntil.delete(token);
+
+  const parts = token.split('.');
+  if (parts.length === 3) {
+    try {
+      const header = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8')) as {
+        alg?: string;
+      };
+      const jwtSecret = resolveSupabaseJwtSecret();
+      if (header.alg === 'HS256' && jwtSecret && verifySupabaseAccessToken(token, jwtSecret)) {
+        cacheBearerValid(token, parts[1]!);
+        return true;
+      }
+    } catch {
+      // continuar con GoTrue
+    }
+  }
+
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
   try {
     const res = await withTimeout(
@@ -202,6 +252,9 @@ async function isValidSupabaseToken(token: string): Promise<boolean> {
       SUPABASE_AUTH_TIMEOUT_MS,
       null,
     );
+    if (res?.ok && parts.length === 3) {
+      cacheBearerValid(token, parts[1]!);
+    }
     return res?.ok ?? false;
   } catch {
     return false;
@@ -346,4 +399,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  runtime: 'nodejs',
 };

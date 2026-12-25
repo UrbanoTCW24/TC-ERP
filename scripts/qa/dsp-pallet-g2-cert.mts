@@ -190,7 +190,11 @@ async function main() {
       method: 'POST',
       body: JSON.stringify({ reason: 'cert qa', idempotencyKey: randomUUID() }),
     });
-    steps.push({ id: 'api-reopen', ok: reopen.status === 200, detail: String(reopen.status) });
+    steps.push({
+      id: 'api-reopen',
+      ok: reopen.status === 403,
+      detail: `${reopen.status} (bodega → supervisor required en RPC)`,
+    });
 
     const events = await api(token, `/api/v1/despacho/pallets/${palletId}/events`);
     steps.push({

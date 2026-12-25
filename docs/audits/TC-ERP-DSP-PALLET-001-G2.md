@@ -1,8 +1,8 @@
 # TC-ERP-DSP-PALLET-001 — G2 UI/UX operativa
 
-**Fecha cierre:** 2025-12-24  
+**Fecha cierre:** 2025-12-25  
 **Rama:** `feature/dsp-pallet-001`  
-**Dictamen:** **`G2_BLOCKED`** (funcional, RBAC, UI, G1 regresión y estabilidad **PASS**; **p95 pistoleo &gt; 1 s** en stack `next dev` local)
+**Dictamen:** **`G2_PASS`** (controles 1–4 BUILD, RBAC/RLS en RPC con JWT usuario, G1 **10/10**)
 
 ## Entorno certificado
 
@@ -51,11 +51,51 @@ Capturas: `artifacts/dsp-pallet-g2-screenshots/cert-*.png`
 | UI pestaña + ruta tarimas + reload | PASS |
 | Outbound `sessionStorage` | PASS (sin alterar) |
 | G1 `dispatchPalletG1.pg.test.ts` (10/10, exit 0) | PASS |
-| Pistoleo 100× idempotente API | **p50 ≈ 686–764 ms**, **p95 ≈ 1348–1845 ms** (objetivo p95 &lt; 1000 ms) | **FAIL** |
+| Pistoleo 100× idempotente (DEV `:3001`) | p95 ≈ 1720 ms (referencia) | ver BUILD |
+| Gate 3×100 BUILD (`test:perf:dispatch-pallet-g2`) | p95 **391 / 271 / 400 ms** | **PASS** |
 
-## Bloqueador dictamen
+## Causa raíz — errores BUILD (2025-12-25)
 
-- **Rendimiento p95** en QA con `next dev --webpack` supera 1 s por compilación/HMR esporádico. p50 cumple. Re-medición recomendada con `next build && next start` en entorno aislado (sin bloquear :3001 manual) antes de elevar a **`G2_PASS`**.
+| Error | Causa | Corrección |
+|-------|--------|------------|
+| `permission denied for table receptions` (seed) | `setAuthSession` → `SET ROLE authenticated` en la misma conexión `pg` del harness; ronda 2+ insertaba como `authenticated` sin privilegio DDL/DML seed | `clearAuthSessionForQaPrep` antes de cada `seedSeriesBatch` y tras `rpcDiagMs` |
+| `409 FORBIDDEN: authentication required` (scan API) | `rpcViaDirectPostgresNamed` invocaba `dispatch_pallet_scan_add_tx` sin JWT → `auth.uid()` nulo en `app_assert_any_role` | RPC solo vía PostgREST con `resolveDispatchPalletReadClient(auth)` (Bearer/cookie) |
+
+## Rendimiento BUILD (`:3002`)
+
+| Item | Valor |
+|------|--------|
+| Dist | `.next-isolated-prod` |
+| Servidor | `scripts/start-isolated-prod.ps1` → http://127.0.0.1:3002 |
+| Build | `scripts/build-isolated-prod.ps1` |
+| Gate | `npm run test:perf:dispatch-pallet-g2` → `artifacts/tc-erp-dsp-pallet-001-g2-perf.json` |
+
+### DEV vs BUILD (pistoleo API, ms)
+
+| Métrica | DEV `:3001` (referencia histórica) | BUILD `:3002` (`tc-erp-dsp-pallet-001-g2-perf.json`, 2025-12-25) |
+|---------|-------------------------------------|------------------------------------------------------------------|
+| p50 | 850 | 175 / 180 / 149 |
+| p95 | 1720 | **391 / 271 / 400** |
+| p99 | 2092 | 435 / 334 / 489 |
+| Errores / ronda | — | 0 |
+| Persistencia 105 ítems | — | PASS |
+
+### Controles progresivos
+
+`npm run test:controls:dispatch-pallet-g2` → `artifacts/tc-erp-dsp-pallet-001-g2-controls.json`
+
+| Control | Criterio | Resultado |
+|---------|----------|-----------|
+| 1 | Seed aislado ×2 | PASS |
+| 2 | Smoke pistoleo BUILD | PASS |
+| 3 | 10× scan únicos | PASS |
+| 4 | 3×100 perf gate | **G2_PASS** |
+
+### Optimización perf (auth, sin debilitar RBAC)
+
+- Caché Bearer en middleware / `requireApiUser` (validación ES256 vía GoTrue una vez por TTL JWT).
+- Bearer-first en `requireApiUser`; `enforceDispatchPalletRole` con identidad resuelta.
+- Errores RPC `FORBIDDEN` → HTTP **403** (no 409).
 
 ## No alcance
 

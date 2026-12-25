@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
-import { ROLES_BODEGA_DESPACHO, logOnlyRoleCheck } from '@/shared/authz/roleGuard';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { dispatchPalletReadSupabase } from '@/modules/despacho/pallet/dispatchPalletReadClient';
+import { ROLES_BODEGA_DESPACHO } from '@/shared/authz/roleGuard';
+import {
+  dispatchPalletReadSupabase,
+  resolveDispatchPalletReadClient,
+} from '@/modules/despacho/pallet/dispatchPalletReadClient';
 import { assertDspPalletApiEnabled } from '@/modules/despacho/pallet/dispatchPalletApiGuard';
 import { enforceDispatchPalletRole } from '@/modules/despacho/pallet/dispatchPalletRouteHelpers';
 import { mapDispatchPalletRpcError, rpcDispatchPalletOpen } from '@/modules/despacho/pallet/dispatchPalletRpc';
@@ -110,14 +112,8 @@ export const POST = withErrorHandler(
     const auth = await requireApiUser(req);
     if (auth instanceof NextResponse) return auth;
 
-    const openDenied = await enforceDispatchPalletRole(auth);
-    if (openDenied) return openDenied;
-
-    const roleCheck = await logOnlyRoleCheck(req, ROLES_BODEGA_DESPACHO, {
-      module: 'despacho',
-      action: 'open_pallet',
-    });
-    if (roleCheck) return roleCheck;
+    const denied = await enforceDispatchPalletRole(auth);
+    if (denied) return denied;
 
     let body: unknown;
     try {
@@ -131,7 +127,7 @@ export const POST = withErrorHandler(
       return NextResponse.json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten() }, { status: 422 });
     }
 
-    const db = getSupabaseServerClient();
+    const { client: db } = resolveDispatchPalletReadClient(auth);
     const { data, error } = await rpcDispatchPalletOpen(db, {
       clientId: parsed.data.clientId,
       destination: parsed.data.destination,
@@ -147,5 +143,5 @@ export const POST = withErrorHandler(
 
     return NextResponse.json(data, { status: 201 });
   },
-  { module: 'despacho', action: 'open_pallet', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'despacho', action: 'open_pallet' }
 );

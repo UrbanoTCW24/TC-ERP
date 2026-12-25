@@ -147,6 +147,13 @@ export async function setAuthSession(
   }
 }
 
+/** Tras setAuthSession: volver a rol de conexión (postgres) para seeds QA directos. */
+export async function clearAuthSessionForQaPrep(client: Client): Promise<void> {
+  await client.query('RESET ROLE');
+  await client.query(`SELECT set_config('request.jwt.claim.sub', '', false)`);
+  await client.query(`SELECT set_config('request.jwt.claims', '', false)`);
+}
+
 export async function seedDispatchPalletFixtures(client: Client): Promise<void> {
   await client.query(`TRUNCATE public.dispatch_pallet_rpc_idempotency CASCADE`);
   await client.query(`TRUNCATE public.dispatch_pallet_events CASCADE`);

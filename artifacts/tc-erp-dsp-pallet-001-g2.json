@@ -1,21 +1,32 @@
 {
   "project": "TC-ERP-DSP-PALLET-001",
   "gate": "G2",
-  "dictamen": "G2_BLOCKED",
-  "blocker": "perf_p95_pistoleo_api_ms > 1000 en next dev local",
-  "date": "2025-12-24",
+  "dictamen": "G2_PASS",
+  "date": "2025-12-25",
   "branch": "feature/dsp-pallet-001",
+  "commit_base": "eb78bd61",
   "playwright_script": "npm run test:e2e:dispatch-pallet-g2",
-  "screenshots_dir": "artifacts/dsp-pallet-g2-screenshots",
-  "evidence_json": "artifacts/tc-erp-dsp-pallet-001-g2-playwright.json",
-  "g1_regression": "dispatchPalletG1.pg.test.ts 10/10 exit 0",
+  "perf_gate_script": "npm run test:perf:dispatch-pallet-g2",
+  "controls_script": "npm run test:controls:dispatch-pallet-g2",
   "functional_matrix_pass": true,
+  "g1_regression": "dispatchPalletG1.pg.test.ts 10/10 exit 0",
+  "root_causes_fixed": {
+    "seed_permission_denied": "SET ROLE authenticated en rpcDiagMs sin RESET; fix clearAuthSessionForQaPrep antes de seeds",
+    "scan_403_forbidden": "rpcViaDirectPostgresNamed sin JWT → auth.uid() null; fix PostgREST con resolveDispatchPalletReadClient"
+  },
   "performance_target_p95_ms": 1000,
-  "performance_observed": {
-    "p50_ms": 764,
-    "p95_ms": 1845,
-    "p99_ms": 2094,
-    "max_ms": 2099,
-    "context": "100 POST scan idempotente API, warmup 50, next dev :3001"
-  }
+  "performance_build_3x100": {
+    "base": "http://127.0.0.1:3002",
+    "rounds_p95_ms": [391, 271, 400],
+    "rounds_p50_ms": [175, 180, 149],
+    "rounds_p99_ms": [435, 334, 489],
+    "dictamen": "G2_PASS",
+    "artifact": "artifacts/tc-erp-dsp-pallet-001-g2-perf.json"
+  },
+  "performance_dev_reference": {
+    "base": "http://localhost:3001",
+    "p95_ms": 1720,
+    "artifact": "artifacts/tc-erp-dsp-pallet-001-g2-playwright.json"
+  },
+  "controls": "artifacts/tc-erp-dsp-pallet-001-g2-controls.json"
 }
