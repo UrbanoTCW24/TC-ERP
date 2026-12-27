@@ -1,6 +1,7 @@
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadWorkshopTreatmentEvidence } from '@/modules/workshop/server/workshopTreatmentEvidence';
+import { perfMark } from './ops-monthly-report-perf';
 import {
   mergeSeriesTreatmentEvidence,
   opsMonthlyCategoryFromEvidence,
@@ -10,6 +11,36 @@ import type { ReportDataResult, ReportFilterParams, ReportRow } from '../../doma
 
 export const MONTH_LABELS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'] as const;
 const CHUNK = 200;
+/** Consultas `.in(id)` en paralelo (Entregado). */
+const CHUNK_CONCURRENCY = 8;
+
+let brandModelMapsCache: ReturnType<typeof loadBrandModelMaps> | null = null;
+let catalogNameMapsCache: ReturnType<typeof loadCatalogNameMaps> | null = null;
+
+export function resetOpsMonthlyLookupCaches(): void {
+  brandModelMapsCache = null;
+  catalogNameMapsCache = null;
+}
+
+async function mapParallelIdChunks<T>(
+  ids: string[],
+  chunkSize: number,
+  run: (chunk: string[]) => Promise<T[]>,
+): Promise<T[]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    chunks.push(unique.slice(i, i + chunkSize));
+  }
+  const out: T[] = [];
+  for (let i = 0; i < chunks.length; i += CHUNK_CONCURRENCY) {
+    const wave = chunks.slice(i, i + CHUNK_CONCURRENCY);
+    const parts = await Promise.all(wave.map(run));
+    for (const part of parts) out.push(...part);
+  }
+  return out;
+}
 
 /**
  * Status de cola Taller (mismo criterio que count_workshop_os_all_tabs,
@@ -415,11 +446,13 @@ async function loadListoWorkshopSeries(
 ): Promise<WorkshopSeriesRow[]> {
   const osIds: string[] = [];
   let cursor: string | null = null;
+  let cursorId: string | null = null;
 
   for (let page = 0; page < 100 && osIds.length < 20_000; page++) {
     const rpcResult = await supabase.rpc('workshop_list_listo_os_page', {
       p_cursor: cursor,
       p_limit: 200,
+      p_cursor_id: cursorId,
     });
     const error = rpcResult.error;
     const data = (rpcResult.data ?? []) as ListoRpcRow[];
@@ -434,7 +467,9 @@ async function loadListoWorkshopSeries(
       if (id) osIds.push(id);
     }
     if (data.length < 200) break;
-    cursor = String(data[data.length - 1]?.sort_ts || '') || null;
+    const last = data[data.length - 1];
+    cursor = String(last?.sort_ts || '') || null;
+    cursorId = last?.service_order_id ? String(last.service_order_id) : null;
     if (!cursor) break;
   }
 
@@ -559,43 +594,41 @@ async function loadSeriesDetailByIds(
   seriesIds: string[],
 ): Promise<Map<string, SeriesDetailRow>> {
   const map = new Map<string, SeriesDetailRow>();
-  const unique = [...new Set(seriesIds.filter(Boolean))];
-  for (let i = 0; i < unique.length; i += CHUNK) {
-    const chunk = unique.slice(i, i + CHUNK);
-    const rows = await fetchPaged<{
-      id: string;
-      service_order_id: string | null;
-      serial_number: string | null;
-      model_id: string | null;
-      brand_id: string | null;
-      material: string | null;
-      valuation: string | null;
-      entry_source: string | null;
-      current_diagnostics: string[] | null;
-    }>((from, to) =>
-      supabase
-        .from('series')
-        .select(
-          'id, service_order_id, serial_number, model_id, brand_id, material, valuation, entry_source, current_diagnostics',
-        )
-        .in('id', chunk)
-        .range(from, to)
-    );
-    for (const r of rows) {
-      map.set(String(r.id), {
-        id: String(r.id),
-        service_order_id: r.service_order_id ? String(r.service_order_id) : null,
-        serial_number: r.serial_number ? String(r.serial_number) : null,
-        model_id: r.model_id ? String(r.model_id) : null,
-        brand_id: r.brand_id ? String(r.brand_id) : null,
-        material: r.material ? String(r.material) : null,
-        valuation: r.valuation ? String(r.valuation) : null,
-        entry_source: r.entry_source ? String(r.entry_source).toLowerCase() : null,
-        current_diagnostics: Array.isArray(r.current_diagnostics)
-          ? r.current_diagnostics.map(String)
-          : null,
-      });
-    }
+  type SeriesRow = {
+    id: string;
+    service_order_id: string | null;
+    serial_number: string | null;
+    model_id: string | null;
+    brand_id: string | null;
+    material: string | null;
+    valuation: string | null;
+    entry_source: string | null;
+    current_diagnostics: string[] | null;
+  };
+  const rows = await mapParallelIdChunks<SeriesRow>(seriesIds, CHUNK, async (chunk) => {
+    const { data, error } = await supabase
+      .from('series')
+      .select(
+        'id, service_order_id, serial_number, model_id, brand_id, material, valuation, entry_source, current_diagnostics',
+      )
+      .in('id', chunk);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as SeriesRow[];
+  });
+  for (const r of rows) {
+    map.set(String(r.id), {
+      id: String(r.id),
+      service_order_id: r.service_order_id ? String(r.service_order_id) : null,
+      serial_number: r.serial_number ? String(r.serial_number) : null,
+      model_id: r.model_id ? String(r.model_id) : null,
+      brand_id: r.brand_id ? String(r.brand_id) : null,
+      material: r.material ? String(r.material) : null,
+      valuation: r.valuation ? String(r.valuation) : null,
+      entry_source: r.entry_source ? String(r.entry_source).toLowerCase() : null,
+      current_diagnostics: Array.isArray(r.current_diagnostics)
+        ? r.current_diagnostics.map(String)
+        : null,
+    });
   }
   return map;
 }
@@ -605,27 +638,23 @@ async function loadPoNumberByOs(
   osIds: string[],
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  const unique = [...new Set(osIds.filter(Boolean))];
-  for (let i = 0; i < unique.length; i += CHUNK) {
-    const chunk = unique.slice(i, i + CHUNK);
-    const rows = await fetchPaged<{
-      id: string;
-      production_order_id: string | null;
-      production_orders: { po_number: string | null } | { po_number: string | null }[] | null;
-    }>((from, to) =>
-      supabase
-        .from('service_orders')
-        .select('id, production_order_id, production_orders(po_number)')
-        .in('id', chunk)
-        .range(from, to)
-    );
-    for (const r of rows) {
-      const po = Array.isArray(r.production_orders)
-        ? r.production_orders[0]
-        : r.production_orders;
-      const num = String(po?.po_number || '').trim();
-      if (num) map.set(String(r.id), num);
-    }
+  type OsPoRow = {
+    id: string;
+    production_order_id: string | null;
+    production_orders: { po_number: string | null } | { po_number: string | null }[] | null;
+  };
+  const rows = await mapParallelIdChunks<OsPoRow>(osIds, CHUNK, async (chunk) => {
+    const { data, error } = await supabase
+      .from('service_orders')
+      .select('id, production_order_id, production_orders(po_number)')
+      .in('id', chunk);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as OsPoRow[];
+  });
+  for (const r of rows) {
+    const po = Array.isArray(r.production_orders) ? r.production_orders[0] : r.production_orders;
+    const num = String(po?.po_number || '').trim();
+    if (num) map.set(String(r.id), num);
   }
   return map;
 }
@@ -635,30 +664,33 @@ async function loadWorkshopLabelsFromAudit(
   seriesIds: string[],
 ): Promise<Map<string, { diagnostico: string; accion: string }>> {
   const out = new Map<string, { diagnostico: string; accion: string }>();
-  const unique = [...new Set(seriesIds.filter(Boolean))];
-  for (let i = 0; i < unique.length; i += CHUNK) {
-    const chunk = unique.slice(i, i + CHUNK);
-    const logs = await fetchPaged<{
-      record_id: string | null;
-      action: string;
-      new_values: Record<string, unknown> | null;
-      created_at: string;
-    }>((from, to) =>
-      supabase
-        .from('erp_audit_logs')
-        .select('record_id, action, new_values, created_at')
-        .in('record_id', chunk)
-        .in('action', [
-          'DIAGNÓSTICO INICIAL COMPLETADO',
-          'REPARACIÓN COMPLETADA',
-          'REPARACIÓN L3 COMPLETADA',
-          'REACONDICIONADO COMPLETADO',
-        ])
-        .order('created_at', { ascending: false })
-        .range(from, to)
-    );
+  type AuditLogRow = {
+    record_id: string | null;
+    action: string;
+    new_values: Record<string, unknown> | null;
+    created_at: string;
+  };
+  const logBatches = await mapParallelIdChunks<AuditLogRow>(seriesIds, CHUNK, async (chunk) => {
+    const { data: logRows, error: logError } = await supabase
+      .from('erp_audit_logs')
+      .select('record_id, action, new_values, created_at')
+      .in('record_id', chunk)
+      .in('action', [
+        'DIAGNÓSTICO INICIAL COMPLETADO',
+        'REPARACIÓN COMPLETADA',
+        'REPARACIÓN L3 COMPLETADA',
+        'REACONDICIONADO COMPLETADO',
+      ])
+      .order('created_at', { ascending: false })
+      .limit(2_000);
+    if (logError) throw new Error(logError.message);
+    return (logRows ?? []) as AuditLogRow[];
+  });
+  const logs = logBatches.sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
 
-    for (const log of logs) {
+  for (const log of logs) {
       const sid = String(log.record_id || '');
       if (!sid) continue;
       const current = out.get(sid) || { diagnostico: '', accion: '' };
@@ -699,7 +731,6 @@ async function loadWorkshopLabelsFromAudit(
       }
 
       out.set(sid, current);
-    }
   }
   return out;
 }
@@ -734,10 +765,12 @@ export async function buildEntregadoDetailRows(
   const allSeriesIds = [...new Set(hits.flatMap((h) => h.seriesIds))];
   const allOsIds = [...new Set(hits.map((h) => h.osId))];
 
+  if (!brandModelMapsCache) brandModelMapsCache = loadBrandModelMaps(supabase);
+  if (!catalogNameMapsCache) catalogNameMapsCache = loadCatalogNameMaps(supabase);
   const [seriesMap, brandModel, catalogs, poByOs, auditLabels] = await Promise.all([
     loadSeriesDetailByIds(supabase, allSeriesIds),
-    loadBrandModelMaps(supabase),
-    loadCatalogNameMaps(supabase),
+    brandModelMapsCache,
+    catalogNameMapsCache,
     loadPoNumberByOs(supabase, allOsIds),
     loadWorkshopLabelsFromAudit(supabase, allSeriesIds),
   ]);
@@ -852,18 +885,31 @@ type TreatmentCandidateSeries = WorkshopSeriesRow & {
 /** Candidatos a RP/RC: ubicaciones post-reparación / reacondicionado (foto operativa). */
 async function loadDispatchSeriesForReport(
   supabase: SupabaseClient,
+  startIso?: string,
+  endIso?: string,
 ): Promise<TreatmentCandidateSeries[]> {
-  return fetchPaged<TreatmentCandidateSeries>((from, to) =>
-    supabase
+  return fetchPaged<TreatmentCandidateSeries>((from, to) => {
+    let q = supabase
       .from('series')
       .select(
-        'id, service_order_id, model_id, current_reception_id, current_status, entry_source, updated_at, current_repairs, current_reacondicionado',
+        'id, service_order_id, model_id, current_reception_id, current_status, entry_source, updated_at, current_repairs',
       )
       .in('current_status', ['in_validation', 'in_central_warehouse', 'ready_to_dispatch'])
-      .not('service_order_id', 'is', null)
-      .order('updated_at', { ascending: false })
-      .range(from, to),
-  );
+      .not('service_order_id', 'is', null);
+    if (startIso) q = q.gte('updated_at', startIso);
+    if (endIso) q = q.lte('updated_at', endIso);
+    return q.order('updated_at', { ascending: false }).range(from, to);
+  });
+}
+
+/**
+ * Cola Taller + Equipo Listo = foto operativa actual.
+ * En export **mensual cerrado** no se atribuye la cola de hoy a un mes pasado;
+ * el bucket Taller del mes histórico sale de entradas/auditoría del período.
+ */
+export function isCalendarMonthOpenForSnapshot(year: number, month: number): boolean {
+  const now = new Date();
+  return now.getFullYear() === year && now.getMonth() + 1 === month;
 }
 
 function buildCurrentByOsFromSeries(seriesList: WorkshopSeriesRow[]): Map<string, WorkshopSeriesRow[]> {
@@ -891,6 +937,7 @@ export async function aggregateOpsMonthlyTechData(
   filters: ReportFilterParams,
   options?: OpsMonthlyAggregationOptions,
 ): Promise<OpsMonthlyAggregation> {
+    const endAggregate = perfMark('aggregateOpsMonthlyTechData-total');
     const now = new Date();
     const year = Number(filters.year) || now.getFullYear();
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -1103,9 +1150,14 @@ export async function aggregateOpsMonthlyTechData(
         });
       };
 
-      const queueSeries = await loadCurrentWorkshopQueueSeries(supabase);
-      const listoSeries = await loadListoWorkshopSeries(supabase);
-      const currentByOs = buildCurrentByOsFromSeries([...queueSeries, ...listoSeries]);
+      let currentByOs = new Map<string, WorkshopSeriesRow[]>();
+      if (!monthFilter || isCalendarMonthOpenForSnapshot(year, monthFilter)) {
+        const endQueue = perfMark('taller-queue-listo');
+        const queueSeries = await loadCurrentWorkshopQueueSeries(supabase);
+        const listoSeries = await loadListoWorkshopSeries(supabase);
+        endQueue();
+        currentByOs = buildCurrentByOsFromSeries([...queueSeries, ...listoSeries]);
+      }
 
       for (const [osId, seriesList] of currentByOs) {
         let m: number;
@@ -1229,9 +1281,16 @@ export async function aggregateOpsMonthlyTechData(
 
     // --- RP/RC por equipo (series.id): evidencia histórica, no current_status. ---
     // Candidatos = ubicaciones post-taller (QC / Listo / Reacondicionado). in_qc no entra.
-    const treatmentCandidates = await loadDispatchSeriesForReport(supabase);
+    const treatmentCandidates = await loadDispatchSeriesForReport(
+      supabase,
+      monthFilter ? startIso : undefined,
+      monthFilter ? endIso : undefined,
+    );
     const treatmentSeriesIds = treatmentCandidates.map((s) => String(s.id));
-    const treatmentEvidence = await loadWorkshopTreatmentEvidence(supabase, treatmentSeriesIds);
+    const treatmentEvidence =
+      treatmentSeriesIds.length > 0
+        ? await loadWorkshopTreatmentEvidence(supabase, treatmentSeriesIds)
+        : new Map();
     const treatmentSeriesSeen = new Set<string>();
 
     for (const s of treatmentCandidates) {
@@ -1320,7 +1379,7 @@ export async function aggregateOpsMonthlyTechData(
       metricKeys.some((k) => typeof r[k] === 'number' && (r[k] as number) > 0)
     );
 
-  return {
+  const out: OpsMonthlyAggregation = {
     buckets: [...buckets.values()],
     ingresadoHits,
     detailHits,
@@ -1334,18 +1393,25 @@ export async function aggregateOpsMonthlyTechData(
     hasData,
     matrixRows: hasData ? rows : [],
   };
+  endAggregate();
+  return out;
 }
 
 export class OpsMonthlyTechReportProvider implements IReportDataProvider {
   readonly code = 'OPERACIONES_MENSUAL_TECNOLOGIA';
 
   async fetch(filters: ReportFilterParams): Promise<ReportDataResult> {
+    resetOpsMonthlyLookupCaches();
     const supabase = getSupabaseServerClient();
+    const endAgg = perfMark('fetch-aggregate');
     const agg = await aggregateOpsMonthlyTechData(supabase, filters);
+    endAgg();
 
+    const endEntregado = perfMark('fetch-entregado-detail');
     const entregadoRows = agg.hasData
       ? await buildEntregadoDetailRows(supabase, agg.detailHits, agg.country, agg.year)
       : [];
+    endEntregado();
 
     return {
       rows: agg.matrixRows,

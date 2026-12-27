@@ -14,7 +14,8 @@ export class AccessoryDirectDispatchReportProvider implements IReportDataProvide
       )
       .eq('movement_type', 'OUT')
       // Sin lote: explícito WITHOUT_BATCH o legacy (columnas nuevas NULL + sin batch)
-      .or('dispatch_mode.eq.WITHOUT_BATCH,and(dispatch_mode.is.null,dispatch_batch_id.is.null)')
+      .is('dispatch_batch_id', null)
+      .or('dispatch_mode.eq.WITHOUT_BATCH,dispatch_mode.is.null')
       .order('created_at', { ascending: false })
       .limit(10000);
 

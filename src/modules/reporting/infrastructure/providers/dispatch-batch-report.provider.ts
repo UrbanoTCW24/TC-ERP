@@ -1,6 +1,7 @@
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import type { IReportDataProvider } from '../../domain/ports/report-data-provider.port';
 import type { ReportDataResult, ReportFilterParams, ReportRow } from '../../domain/types/report.types';
+import { buildDispatchBatchReportRows } from './dispatch-batch-report-rows';
 
 export class DispatchBatchReportProvider implements IReportDataProvider {
   readonly code = 'DESPACHO_POR_LOTE_SALIDA';
@@ -13,8 +14,8 @@ export class DispatchBatchReportProvider implements IReportDataProvider {
       .order('created_at', { ascending: false })
       .limit(500);
 
-    if (filters.from) batchQuery = batchQuery.gte('created_at', `${filters.from}T00:00:00`);
-    if (filters.to) batchQuery = batchQuery.lte('created_at', `${filters.to}T23:59:59`);
+    if (filters.from) batchQuery = batchQuery.gte('created_at', `${filters.from}T00:00:00-06:00`);
+    if (filters.to) batchQuery = batchQuery.lte('created_at', `${filters.to}T23:59:59.999-06:00`);
     if (filters.batchNumber?.trim()) {
       batchQuery = batchQuery.ilike('batch_number', `%${filters.batchNumber.trim()}%`);
     }
@@ -34,49 +35,34 @@ export class DispatchBatchReportProvider implements IReportDataProvider {
           .eq('movement_type', 'OUT'),
         supabase
           .from('dispatches')
-          .select('id, guide_number, notes, created_at')
+          .select('id, guide_number, notes, dispatched_at')
           .eq('dispatch_batch_id', batch.id),
       ]);
 
-      for (const line of accessoryLines || []) {
-        const acc = line.accessories as { name?: string } | null;
-        rows.push({
-          Lote: batch.batch_number,
-          'Estado Lote': batch.status,
-          Tipo: 'Accesorio',
-          Referencia: acc?.name || '---',
-          Detalle: line.condition || '---',
-          Cantidad: line.quantity ?? 0,
-          Destino: line.destination || batch.destination || '---',
-          Fecha: new Date(line.created_at).toLocaleString('es-GT'),
-        });
-      }
-
-      for (const d of dispatches || []) {
-        rows.push({
-          Lote: batch.batch_number,
-          'Estado Lote': batch.status,
-          Tipo: 'Despacho equipo',
-          Referencia: d.guide_number || d.id,
-          Detalle: d.notes || '---',
-          Cantidad: 1,
-          Destino: batch.destination || '---',
-          Fecha: new Date(d.created_at).toLocaleString('es-GT'),
-        });
-      }
-
-      if ((accessoryLines?.length || 0) === 0 && (dispatches?.length || 0) === 0) {
-        rows.push({
-          Lote: batch.batch_number,
-          'Estado Lote': batch.status,
-          Tipo: '—',
-          Referencia: 'Sin movimientos',
-          Detalle: '—',
-          Cantidad: 0,
-          Destino: batch.destination || '---',
-          Fecha: new Date(batch.created_at).toLocaleString('es-GT'),
-        });
-      }
+      rows.push(
+        ...buildDispatchBatchReportRows(
+          {
+            id: String(batch.id),
+            batch_number: String(batch.batch_number),
+            status: String(batch.status),
+            destination: batch.destination ? String(batch.destination) : null,
+            created_at: String(batch.created_at),
+          },
+          (accessoryLines || []).map((line) => ({
+            quantity: line.quantity ?? null,
+            destination: line.destination ?? null,
+            condition: line.condition ?? null,
+            created_at: String(line.created_at),
+            accessories: (line.accessories as { name?: string } | null) ?? null,
+          })),
+          (dispatches || []).map((d) => ({
+            id: String(d.id),
+            guide_number: d.guide_number ?? null,
+            notes: d.notes ?? null,
+            dispatched_at: String(d.dispatched_at),
+          })),
+        ),
+      );
     }
 
     return { rows };
