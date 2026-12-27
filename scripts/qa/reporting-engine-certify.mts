@@ -9,8 +9,17 @@ import { join } from 'node:path';
 import { config } from 'dotenv';
 import * as XLSX from 'xlsx';
 import type { ReportFilterParams } from '../../src/modules/reporting/domain/types/report.types';
+import {
+  createReportingQaUserClient,
+  isolatedQaActive,
+  reportingCertAnonKey,
+  reportingCertServiceRoleKey,
+  reportingCertSupabaseUrl,
+} from './lib/reporting-qa-auth.mts';
+import { exportCenamQaXlsx } from './lib/cenam-qa-export.mts';
 
 config({ path: join(process.cwd(), '.env.local'), override: true });
+config({ path: join(process.cwd(), '.env.isolated.qa'), override: true });
 
 const OUT_DIR = join(
   process.cwd(),
@@ -43,11 +52,7 @@ type CertRow = {
 };
 
 function supabaseHost(): string {
-  return (
-    process.env.ISOLATED_SUPABASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
-    ''
-  );
+  return reportingCertSupabaseUrl();
 }
 
 async function loadReportingModules() {
@@ -62,11 +67,13 @@ async function loadReportingModules() {
 
 function assertCertAllowed(isKnownProductionSupabaseUrl: (url: string) => boolean): void {
   const url = supabaseHost();
-  if (!url) throw new Error('Falta NEXT_PUBLIC_SUPABASE_URL en .env.local');
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
-    throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY en .env.local');
+  if (!url) throw new Error('Falta NEXT_PUBLIC_SUPABASE_URL o ISOLATED_SUPABASE_URL');
+  reportingCertServiceRoleKey();
+  const anon = reportingCertAnonKey();
+  if (!anon && isolatedQaActive()) {
+    throw new Error('Falta ISOLATED_SUPABASE_ANON_KEY para certificación CENAM authenticated');
   }
-  if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()) {
+  if (!anon && !isolatedQaActive()) {
     throw new Error('Falta NEXT_PUBLIC_SUPABASE_ANON_KEY en .env.local');
   }
   if (isKnownProductionSupabaseUrl(url) && process.env.REPORTING_CERT_GO?.trim() !== '1') {
@@ -93,7 +100,12 @@ function filtersForCode(code: string): ReportFilterParams {
       return {};
     case 'DESPACHO_POR_LOTE_SALIDA': {
       const batch = process.env.REPORTING_CERT_DISPATCH_BATCH?.trim();
-      if (batch) return { batchNumber: batch };
+      const rangeFrom = process.env.REPORTING_CERT_DISPATCH_FROM?.trim();
+      const rangeTo = process.env.REPORTING_CERT_DISPATCH_TO?.trim();
+      const from = rangeFrom || `${certYear}-12-01`;
+      const to = rangeTo || `${certYear}-12-31`;
+      if (batch) return { batchNumber: batch, from, to };
+      if (rangeFrom && rangeTo) return { from: rangeFrom, to: rangeTo };
       return { from: `${certYear}-06-01`, to: `${certYear}-06-30` };
     }
     case 'DESPACHO_ACCESORIOS_SIN_LOTE': {
@@ -134,13 +146,22 @@ function dataSourceHint(code: string): string {
   return map[code] ?? code;
 }
 
-async function cenamBlockedOnHost(): Promise<string | null> {
+async function cenamBlockedOnHost(isIsolated: boolean): Promise<string | null> {
   const url = supabaseHost();
   if (!url) return null;
   try {
     const { createClient } = await import('@supabase/supabase-js');
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!.trim();
+    const key = reportingCertServiceRoleKey();
     const sb = createClient(url, key, { auth: { persistSession: false } });
+
+    if (isIsolated) {
+      const { error } = await sb.from('cenam_report_snapshot').select('report_year').limit(0);
+      if (error && /does not exist|schema cache|PGRST205/i.test(error.message)) {
+        return 'QA aislado: migraciones 243+ (tabla cenam_report_snapshot) no aplicadas.';
+      }
+      return null;
+    }
+
     const { error } = await sb.rpc('get_cenam_report_snapshot', {
       p_year: 2026,
       p_month: 6,
@@ -276,7 +297,7 @@ async function main() {
     .sort();
   const catalogByCode = new Map((catalog.reports ?? []).map((r) => [r.code, r]));
 
-  const cenamBlock = await cenamBlockedOnHost();
+  const cenamBlock = await cenamBlockedOnHost(isIsolated);
 
   const results: CertRow[] = [];
 
@@ -312,6 +333,46 @@ async function main() {
           ? (process.env.REPORTING_CERT_OPS_TIMEOUT_MS ?? 120_000)
           : (process.env.REPORTING_CERT_TIMEOUT_MS ?? 600_000),
       );
+
+      if (code === 'CENAM_REFURBISHED' && isIsolated) {
+        const sb = await createReportingQaUserClient();
+        const cenamExported = await Promise.race([
+          exportCenamQaXlsx(sb, testedFilters),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error(`Timeout ${timeoutMs}ms`)), timeoutMs),
+          ),
+        ]);
+        const durationMs = Math.round(performance.now() - t0);
+        const buf = cenamExported.buffer;
+        const filePath = join(OUT_DIR, cenamExported.filename);
+        writeFileSync(filePath, buf);
+        const sheets = inspectXlsx(buf);
+        const columnCheck = checkColumns(code, def?.columns ?? [], sheets);
+        const colOk = !columnCheck.startsWith('Faltan') && !columnCheck.startsWith('Desalineación');
+        const hasData = cenamExported.rowCount > 0 || cenamExported.totalXlsxRows > 0;
+        const status = resolveStatus({ code, colOk, hasData, isIsolated });
+        results.push({
+          code,
+          name,
+          status,
+          dataSource: `${dataSourceHint(code)} (JWT authenticated)`,
+          testedFilters,
+          durationMs,
+          engineRowCount: cenamExported.rowCount,
+          xlsxSheets: sheets,
+          columnCheck,
+          file: filePath,
+          fileSizeBytes: buf.length,
+          error:
+            status === 'FAILED'
+              ? !colOk
+                ? columnCheck
+                : 'Sin filas elegibles en el mes probado'
+              : undefined,
+        });
+        console.log(status, `rows=${cenamExported.rowCount} xlsx=${cenamExported.totalXlsxRows} ${durationMs}ms`);
+        continue;
+      }
 
       const result = await Promise.race([
         generateReportHex({
@@ -406,8 +467,13 @@ async function main() {
   ).length;
   const failed = results.filter((r) => r.status === 'FAILED').length;
   const blocked = results.filter((r) => r.status === 'BLOCKED').length;
+  const strictNonEmpty = process.env.REPORTING_CERT_STRICT_NON_EMPTY?.trim() === '1';
+  const emptyCount = results.filter((r) => r.status === 'EMPTY_NO_ELIGIBLE_DATA').length;
   const qaPass =
-    failed === 0 && blocked === 0 && functionalPass === providerCodes.length;
+    failed === 0 &&
+    blocked === 0 &&
+    functionalPass === providerCodes.length &&
+    (!strictNonEmpty || emptyCount === 0);
   const prodPass =
     isProd &&
     failed === 0 &&
