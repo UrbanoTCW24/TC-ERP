@@ -1,4 +1,6 @@
-# Reporting Engine — liberación v1.0.0-rc1
+# Reporting Engine — liberación v1.0.0-rc1 / rc2
+
+**Paquete prod (RC2):** `243` → `244` → `344` → `345` → `346` — ver `REPORTING_ENGINE_READY_FOR_PRODUCTION_APPROVAL.md`.
 
 ## Rama y commit
 

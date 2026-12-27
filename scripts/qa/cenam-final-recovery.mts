@@ -33,13 +33,13 @@ function phase1() {
     at: new Date().toISOString(),
     head: execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim(),
     branch: execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim(),
-    preservedUntracked: [
-      'scripts/qa/cenam-qa-security-gate.mts',
-      'supabase/migrations/245_cenam_report_snapshot_access_hardening.sql',
-      'supabase/migrations/246_cenam_refresh_reception_source_fix.sql',
+    cenamMigrationPackage: [
+      'supabase/migrations/344_cenam_report_snapshot_access_hardening.sql',
+      'supabase/migrations/345_cenam_refresh_reception_source_fix.sql',
+      'supabase/migrations/346_cenam_rpc_reportes_export_authz.sql',
     ],
     supabaseUrl: reportingCertSupabaseUrl(),
-    migrationsVerifySql: 'supabase/scripts/qa/verify_cenam_migrations_245_246.sql',
+    migrationsVerifySql: 'supabase/scripts/qa/verify_cenam_migrations_344_346.sql',
   };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'phase-1-recovery.json'), JSON.stringify(phase, null, 2));
@@ -118,10 +118,7 @@ async function main() {
     reportingCertDir: latestCert ? join(certRoot, latestCert) : null,
     cenamMonth,
     gitPorcelain: execSync('git status --porcelain', { encoding: 'utf8' }).trim(),
-    migrationsAppliedQaOnly: [
-      '245_cenam_report_snapshot_access_hardening',
-      '246_cenam_refresh_reception_source_fix',
-    ],
+    migrationsProdPackage: ['243', '244', '344', '345', '346'],
   };
   writeFileSync(join(OUT, 'phase-4-evidence.json'), JSON.stringify(dictamen, null, 2));
   console.log(JSON.stringify({ recoveryOut: OUT, cenamMonth, dictamenPath: join(OUT, 'phase-4-evidence.json') }));

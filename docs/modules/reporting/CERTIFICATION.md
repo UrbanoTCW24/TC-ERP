@@ -45,7 +45,7 @@ Códigos alineados con `report-provider.registry.ts` y `report_definitions` en S
 
 | Código | Causa | Acción |
 |--------|--------|--------|
-| `CENAM_REFURBISHED` | Falta ETL `243` (`cenam_report_snapshot`, RPC) | Aplicar migraciones 243–244 con backup/PITR |
+| `CENAM_REFURBISHED` | Falta ETL `243` (`cenam_report_snapshot`, RPC) | Aplicar `243`→`244`→`344`→`345`→`346` con backup/PITR |
 | `OPERACIONES_MENSUAL_TECNOLOGIA` | Ambigüedad RPC `workshop_list_listo_os_page` | Código actualizado: `p_cursor_id`; verificar overloads en BD |
 | `DESPACHO_*` vacíos | Sin datos en últimos 90 días | Ampliar rango, lote concreto, o `REPORTING_CERT_ALLOW_EMPTY=1` |
 

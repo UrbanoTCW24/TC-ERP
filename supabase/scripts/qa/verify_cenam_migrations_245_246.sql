@@ -1,4 +1,4 @@
--- Verificación QA aislado: 337/338 (repo; en QA pueden figurar como 245/246 si se aplicaron antes del renumber).
+-- DEPRECATED: usar verify_cenam_migrations_344_346.sql (paquete prod 344–346).
 \pset pager off
 
 SELECT has_table_privilege('authenticated', 'public.cenam_report_snapshot', 'SELECT') AS auth_can_select_snapshot,

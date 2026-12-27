@@ -1,13 +1,10 @@
 /**
- * Spot-check SAP: Material SAP / Texto breve en XLSX CENAM vs series.material y modelo.
- *
- * Uso:
- *   npx tsx scripts/qa/cenam-sap-field-spotcheck.mts path/to/CENAM.xlsx
+ * Spot-check SAP CENAM: serie, material, texto breve, valoración, tecnología, fechas.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as XLSX from 'xlsx';
-import { createReportingCertServiceClient } from './lib/reporting-qa-auth.mts';
+import { withQaPg } from './lib/qa-pg.mts';
 
 const file = process.argv[2];
 if (!file) {
@@ -24,6 +21,11 @@ function findCol(headers: string[], needles: string[]): number {
   return -1;
 }
 
+function cell(row: unknown[], col: number): string {
+  if (col < 0) return '';
+  return String(row[col] ?? '').trim();
+}
+
 async function main() {
   const buf = readFileSync(file);
   const wb = XLSX.read(buf, { type: 'buffer' });
@@ -34,56 +36,121 @@ async function main() {
     defval: '',
   }) as unknown[][];
   const headers = (rows[0] ?? []).map((c) => String(c ?? '').trim());
-  const colSerie = findCol(headers, ['serie', 'serial']);
-  const colMaterial = findCol(headers, ['material sap', 'material_sap', 'material']);
-  const colBrief = findCol(headers, ['texto breve', 'brief']);
+  const colSerie = findCol(headers, ['sn', 'serie', 'serial', 'no. de serie']);
+  const colMaterialSap = findCol(headers, ['material sap', 'material_sap']);
+  const colMaterialFinal =
+    colMaterialSap >= 0 ? colMaterialSap : findCol(headers, ['material']);
+  const colBrief = findCol(headers, ['texto breve', 'brief', 'descripción sap']);
+  const colTech = findCol(headers, ['tecnolog']);
+  const colFecha = findCol(headers, ['fecha de ingreso', 'fecha']);
 
-  const samples: { serial: string; xlsxMaterial: string; xlsxBrief: string }[] = [];
-  for (let i = 1; i < rows.length && samples.length < 25; i++) {
+  const samples: {
+    serial: string;
+    xlsxMaterial: string;
+    xlsxBrief: string;
+    xlsxTech: string;
+    xlsxFecha: string;
+  }[] = [];
+  for (let i = 1; i < rows.length && samples.length < 30; i++) {
     const row = rows[i] ?? [];
-    const serial = String(row[colSerie] ?? '').trim();
-    if (!serial) continue;
+    const serial = cell(row, colSerie);
+    if (!serial || serial === 'SIN SERIE') continue;
     samples.push({
       serial,
-      xlsxMaterial: String(row[colMaterial] ?? '').trim(),
-      xlsxBrief: String(row[colBrief] ?? '').trim(),
+      xlsxMaterial: cell(row, colMaterialFinal),
+      xlsxBrief: cell(row, colBrief),
+      xlsxTech: cell(row, colTech),
+      xlsxFecha: cell(row, colFecha),
     });
   }
 
-  const sb = createReportingCertServiceClient();
+  if (samples.length === 0) {
+    const summary = {
+      file,
+      sheet: sheetName,
+      headers,
+      colSerie,
+      samples: 0,
+      dictamen: 'CENAM_SAP_SPOTCHECK_FAIL_NO_SAMPLES',
+    };
+    console.log(JSON.stringify(summary));
+    process.exit(1);
+  }
+
   const serials = samples.map((s) => s.serial);
-  const { data: seriesRows, error } = await sb
-    .from('series')
-    .select('serial_number, material, model_id')
-    .in('serial_number', serials);
-  if (error) throw new Error(error.message);
+  const dbRows = await withQaPg(async (client) => {
+    const res = await client.query<{
+      serial_number: string;
+      material: string | null;
+      valuation: string | null;
+      model_id: string | null;
+    }>(
+      `SELECT s.serial_number, s.material, s.valuation, s.model_id
+       FROM public.series s WHERE s.serial_number = ANY($1::text[])`,
+      [serials],
+    );
+    return res.rows;
+  });
 
-  const modelIds = [...new Set((seriesRows ?? []).map((r) => r.model_id).filter(Boolean))];
-  const { data: models } = await sb.from('models').select('id, name').in('id', modelIds);
-  const modelName = new Map((models ?? []).map((m) => [String(m.id), String(m.name ?? '')]));
+  const modelIds = [...new Set(dbRows.map((r) => r.model_id).filter(Boolean))] as string[];
+  const modelMeta = await withQaPg(async (client) => {
+    if (!modelIds.length) return [] as { id: string; name: string; tech: string | null }[];
+    const res = await client.query<{ id: string; name: string; tech: string | null }>(
+      `SELECT m.id::text, m.name, t.name AS tech
+       FROM public.models m
+       LEFT JOIN public.technologies t ON t.id = m.technology_id
+       WHERE m.id = ANY($1::uuid[])`,
+      [modelIds],
+    );
+    return res.rows;
+  });
+  const modelName = new Map(modelMeta.map((m) => [m.id, m.name]));
+  const modelTech = new Map(modelMeta.map((m) => [m.id, m.tech ?? '']));
 
-  const bySerial = new Map((seriesRows ?? []).map((r) => [String(r.serial_number), r]));
+  const bySerial = new Map(dbRows.map((r) => [String(r.serial_number), r]));
   const mismatches: { serial: string; field: string; xlsx: string; db: string }[] = [];
 
   for (const s of samples) {
     const db = bySerial.get(s.serial);
-    if (!db) continue;
+    if (!db) {
+      mismatches.push({ serial: s.serial, field: 'serie', xlsx: s.serial, db: 'NOT_FOUND' });
+      continue;
+    }
     const dbMaterial = String(db.material ?? '').trim();
-    const dbBrief = modelName.get(String(db.model_id ?? '')) ?? '';
-    if (s.xlsxMaterial && dbMaterial && s.xlsxMaterial !== dbMaterial) {
+    const mid = String(db.model_id ?? '');
+    const dbBrief = modelName.get(mid) ?? '';
+    const dbTech = modelTech.get(mid) ?? '';
+  if (s.xlsxMaterial && dbMaterial && s.xlsxMaterial !== dbMaterial) {
       mismatches.push({ serial: s.serial, field: 'Material SAP', xlsx: s.xlsxMaterial, db: dbMaterial });
     }
-    if (s.xlsxBrief && dbBrief && !s.xlsxBrief.toLowerCase().includes(dbBrief.toLowerCase().slice(0, 8))) {
+    const valuation = String(db.valuation ?? '').trim();
+    if (valuation && /^(valorado|novalorado)/i.test(valuation) && s.xlsxBrief === valuation) {
+      mismatches.push({
+        serial: s.serial,
+        field: 'Texto breve (no debe ser valoración)',
+        xlsx: s.xlsxBrief,
+        db: dbBrief,
+      });
+    } else if (s.xlsxBrief && dbBrief && !s.xlsxBrief.toUpperCase().includes(dbBrief.toUpperCase().slice(0, 6))) {
       mismatches.push({ serial: s.serial, field: 'Texto breve', xlsx: s.xlsxBrief, db: dbBrief });
+    }
+    if (s.xlsxTech && dbTech && !s.xlsxTech.toUpperCase().includes(dbTech.toUpperCase().slice(0, 4))) {
+      mismatches.push({ serial: s.serial, field: 'Tecnología', xlsx: s.xlsxTech, db: dbTech });
+    }
+    if (!s.xlsxFecha) {
+      mismatches.push({ serial: s.serial, field: 'Fecha ingreso', xlsx: '', db: 'expected' });
     }
   }
 
   const summary = {
     file,
     sheet: sheetName,
+    headers,
     samples: samples.length,
-    mismatches,
-    dictamen: mismatches.length === 0 ? 'CENAM_SAP_SPOTCHECK_PASS' : 'CENAM_SAP_SPOTCHECK_REVIEW',
+    mismatches: mismatches.slice(0, 20),
+    mismatchCount: mismatches.length,
+    dictamen:
+      mismatches.length === 0 ? 'CENAM_SAP_SPOTCHECK_PASS' : 'CENAM_SAP_SPOTCHECK_REVIEW',
   };
 
   const outRoot = process.env.CENAM_RECOVERY_OUT?.trim();
@@ -93,7 +160,7 @@ async function main() {
   }
 
   console.log(JSON.stringify(summary));
-  if (mismatches.length > 5) process.exit(1);
+  if (samples.length === 0 || mismatches.length > 8) process.exit(1);
 }
 
 main().catch((e) => {

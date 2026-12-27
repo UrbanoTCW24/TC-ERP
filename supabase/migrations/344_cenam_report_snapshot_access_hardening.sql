@@ -1,4 +1,4 @@
--- 337 — CENAM snapshot: lectura solo vía RPC (no SELECT directo PostgREST).
+-- 344 — CENAM snapshot: lectura solo vía RPC (no SELECT directo PostgREST).
 BEGIN;
 
 REVOKE ALL ON TABLE public.cenam_report_snapshot FROM PUBLIC;

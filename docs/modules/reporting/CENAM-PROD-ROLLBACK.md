@@ -1,6 +1,10 @@
 # CENAM — rollback productivo (solo con GO)
 
-Aplicar **solo** si 243/244 se instalaron y se requiere revertir.
+Aplicar **solo** con GO y ventana PITR.
+
+**Orden aplicado en prod (objetivo):** `243` → `244` → `344` → `345` → `346`.
+
+**Rollback total** (elimina CENAM ETL y helpers exclusivos):
 
 ```sql
 BEGIN;

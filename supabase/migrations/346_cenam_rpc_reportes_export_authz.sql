@@ -1,4 +1,4 @@
-﻿-- 339 — CENAM RPC: permiso Reportes export (app_can)
+﻿-- 346 — CENAM RPC: permiso Reportes export (app_can)
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.refresh_cenam_report_snapshot(
