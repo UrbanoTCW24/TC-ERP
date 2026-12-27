@@ -3,7 +3,9 @@ import { config } from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 config({ path: join(process.cwd(), '.env.local'), override: true });
-config({ path: join(process.cwd(), '.env.isolated.qa'), override: true });
+if (process.env.REPORTING_CERT_PROD?.trim() !== '1') {
+  config({ path: join(process.cwd(), '.env.isolated.qa'), override: true });
+}
 
 export function isolatedQaActive(): boolean {
   return Boolean(process.env.ISOLATED_SUPABASE_URL?.trim());

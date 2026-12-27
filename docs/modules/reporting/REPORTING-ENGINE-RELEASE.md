@@ -15,7 +15,7 @@
 | Dictamen | Condición |
 |----------|-----------|
 | `REPORTING_ENGINE_QA_PASS_9_OF_9` | 9 proveedores certificables (incl. CENAM QA con XLSX) |
-| `REPORTING_ENGINE_PRODUCTION_PASS_9_OF_9` | 9 en prod con `PASS_REAL_DATA` / vacíos contractuales; CENAM requiere 243+244 |
+| `REPORTING_ENGINE_PRODUCTION_PASS_9_OF_9` | **Emitido 2026-12-27** — ver [REPORTING-ENGINE-PRODUCTION-FINAL-CLOSE.md](./REPORTING-ENGINE-PRODUCTION-FINAL-CLOSE.md) |
 
 ## CENAM QA
 

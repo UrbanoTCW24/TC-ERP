@@ -19,7 +19,9 @@ import {
 import { exportCenamQaXlsx } from './lib/cenam-qa-export.mts';
 
 config({ path: join(process.cwd(), '.env.local'), override: true });
-config({ path: join(process.cwd(), '.env.isolated.qa'), override: true });
+if (process.env.REPORTING_CERT_PROD?.trim() !== '1') {
+  config({ path: join(process.cwd(), '.env.isolated.qa'), override: true });
+}
 
 const OUT_DIR = join(
   process.cwd(),
@@ -334,7 +336,7 @@ async function main() {
           : (process.env.REPORTING_CERT_TIMEOUT_MS ?? 600_000),
       );
 
-      if (code === 'CENAM_REFURBISHED' && isIsolated) {
+      if (code === 'CENAM_REFURBISHED' && (isIsolated || isProd)) {
         const sb = await createReportingQaUserClient();
         const cenamExported = await Promise.race([
           exportCenamQaXlsx(sb, testedFilters),
