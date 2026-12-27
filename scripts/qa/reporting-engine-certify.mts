@@ -406,17 +406,37 @@ async function main() {
   ).length;
   const failed = results.filter((r) => r.status === 'FAILED').length;
   const blocked = results.filter((r) => r.status === 'BLOCKED').length;
-  const dictamen =
-    failed === 0 && blocked === 0 && functionalPass === providerCodes.length
-      ? 'REPORTING_ENGINE_FUNCTIONAL_PASS_9_OF_9'
-      : `INCOMPLETE (${functionalPass}/${providerCodes.length} certificables; fail=${failed}; blocked=${blocked})`;
+  const qaPass =
+    failed === 0 && blocked === 0 && functionalPass === providerCodes.length;
+  const prodPass =
+    isProd &&
+    failed === 0 &&
+    blocked === 0 &&
+    results.every(
+      (r) =>
+        r.status === 'PASS_REAL_DATA' ||
+        r.status === 'EMPTY_NO_ELIGIBLE_DATA' ||
+        (r.status === 'PASS_QA_FIXTURES' && r.code === 'DESPACHO_POR_LOTE_SALIDA'),
+    ) &&
+    functionalPass === providerCodes.length;
+
+  const dictamen = qaPass
+    ? isProd
+      ? prodPass
+        ? 'REPORTING_ENGINE_PRODUCTION_PASS_9_OF_9'
+        : `REPORTING_ENGINE_QA_PASS_9_OF_9 (prod CENAM u otros pendientes migración)`
+      : 'REPORTING_ENGINE_QA_PASS_9_OF_9'
+    : `INCOMPLETE (${functionalPass}/${providerCodes.length} certificables; fail=${failed}; blocked=${blocked})`;
 
   const summary = {
     at: new Date().toISOString(),
     supabaseHost: hostUrl.replace(/https?:\/\//, '').split('.')[0],
     production: isProd,
+    isolated: isIsolated,
     outDir: OUT_DIR,
     dictamen,
+    reportingEngineQaPass9: qaPass && !isProd ? true : qaPass && isProd && !prodPass,
+    reportingEngineProductionPass9: prodPass,
     functionalPass,
     failed,
     blocked,
