@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-25T23:34:30.160Z",
+  "gate": "G3",
+  "dictamen": "G3_PASS",
+  "buildBase": "http://127.0.0.1:3002",
+  "commit": "f2fa16e7d58764c4740d9ec9445d9748efd25ae9",
+  "steps": [
+    {
+      "id": "g3-seed-ob-box",
+      "ok": true,
+      "detail": "67f4d50e-f2bd-45e9-9db8-0c36c2c253fe"
+    },
+    {
+      "id": "g3-link-outbound",
+      "ok": true
+    },
+    {
+      "id": "g3-dispatch-linked",
+      "ok": true
+    },
+    {
+      "id": "g3-persist-despachada",
+      "ok": true
+    },
+    {
+      "id": "g3-unit-pallet-type",
+      "ok": true
+    },
+    {
+      "id": "g3-dispatch-cerrada-sin-ob",
+      "ok": true
+    },
+    {
+      "id": "g3-outbound-sessionstorage-intact",
+      "ok": true
+    }
+  ]
+}

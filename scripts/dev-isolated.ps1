@@ -31,6 +31,10 @@ $env:ISOLATED_SUPABASE_SERVICE_ROLE_KEY = $status.SERVICE_ROLE_KEY
 $env:NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE = 'isolated-qa'
 $env:LAB_GATE_E2E_BASE_URL = "http://127.0.0.1:$port"
 $env:NEXT_DIST_DIR = '.next-isolated'
+$env:DSP_PALLET_UNIT_BOX_V1 = '1'
+$env:NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1 = '1'
+$env:USE_RLS_READS = 'true'
+$env:AUTHZ_ENFORCE = 'true'
 # Evitar herencia accidental de proyecto prod
 Remove-Item Env:NEXT_PUBLIC_SUPABASE_PROJECT_REF -ErrorAction SilentlyContinue
 Remove-Item Env:SUPABASE_URL -ErrorAction SilentlyContinue
@@ -48,6 +52,10 @@ ISOLATED_SUPABASE_ANON_KEY=$($status.ANON_KEY)
 ISOLATED_SUPABASE_SERVICE_ROLE_KEY=$($status.SERVICE_ROLE_KEY)
 NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE=isolated-qa
 NEXT_DIST_DIR=.next-isolated
+DSP_PALLET_UNIT_BOX_V1=1
+NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1=1
+USE_RLS_READS=true
+AUTHZ_ENFORCE=true
 "@ | Set-Content -Encoding utf8 $envFile
 
 Write-Host "TC-ERP QA isolated → http://127.0.0.1:$port | Supabase $api | DB 127.0.0.1:54332 | dist .next-isolated"
