@@ -4,8 +4,9 @@
 
 | Área | Estado |
 |------|--------|
-| **Dictamen master** | `TC_ERP_MASTER_DEVELOP_SYNCHRONIZED` (local) |
-| **Desarrollo habitual** | `C:\Users\Usuario01\TC-ERP` · rama **`develop`** @ `b5aab25b` (RC3 + gobierno) |
+| **Dictamen master** | `TC_ERP_MASTER_DEVELOP_SYNCHRONIZED` (develop `0059431e`) |
+| **Recovery 001** | Inventario + backup + unified worktree; **no** `TC_ERP_UNIFIED_READY` |
+| **Desarrollo habitual** | `C:\Users\Usuario01\TC-ERP` · rama **`develop`** @ `0059431e` (RC3 + gobierno) |
 | **Producción app** | https://tc-erp.vercel.app · RC3 `5f5849eb` + **6 flags** DSP/G985 |
 | **localhost vs prod** | **Código alineado** a RC3; flags en `.env.local` (prod ref) |
 | **Supabase prod** | `gpvocfptmsskgfpacadl` · migraciones `305`–`337`, `347`, `348` (sin SQL en esta fase) |
