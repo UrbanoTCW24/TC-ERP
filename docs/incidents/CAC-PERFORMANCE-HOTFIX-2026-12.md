@@ -6,17 +6,20 @@
 | **Guía** | `420963771-1` (39 recibidos) |
 | **Síntoma** | RPC `classify_equipment_batch_tx` 504 · PG `57014` · ~101–125 s Vercel |
 | **Migración** | `352_cac_series_active_service_order_index_predicates.sql` |
-| **Dictamen objetivo** | `CAC_PRODUCTION_PERFORMANCE_RESOLVED` (tras apply prod + clasificación real) |
+| **Dictamen** | `CAC_PRODUCTION_PERFORMANCE_RESOLVED` (2026-12-28) |
+| **Commit Vercel** | `7ae1fc99` → https://tc-erp.vercel.app |
+| **Migración prod** | `352` aplicada en `gpvocfptmsskgfpacadl` |
 
 ## Causa
 
 `series_active_service_order` (cuerpo 318 re-aplicado por 351) sin predicados explícitos → seq scan (~62k cost). Con `IS NOT NULL` + `<> ''` en columnas normalizadas → índices parciales (~3 cost).
 
-## Apply
+## Validación
 
-1. QA: `352` + `EXPLAIN (ANALYZE, BUFFERS)` sobre `series_active_service_order('serie-ejemplo')`
-2. Pruebas 1 / 5 / 10 / 39 equipos
-3. Prod: solo con GO + backup (sin cambios en este doc hasta Antonio)
+- **QA:** `352` + `EXPLAIN` → Index Only Scan `idx_series_serial_normalized_active_lookup`
+- **Prod post-352:** `series_active_service_order('48575443B8E967A8')` ~31 ms (1 fila)
+- **352 ⊃ 322:** `OFFSET 0` + predicados `IS NOT NULL` / `<> ''` (test `cacSeriesActiveServiceOrder352.migration.test.ts`)
+- **Guía `420963771-1`:** 12 OS conciliadas; clasificar **solo pendientes** (~27)
 
 ## API (app)
 

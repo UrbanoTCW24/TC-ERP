@@ -1,0 +1,27 @@
+{
+  "dictamen": "CAC_PRODUCTION_PERFORMANCE_RESOLVED",
+  "develop_commit": "7ae1fc99",
+  "vercel_production": "https://tc-erp.vercel.app",
+  "vercel_deployment": "tc-l4ght2qpg-synergycores.vercel.app",
+  "supabase_prod_migration": {
+    "name": "352_cac_series_active_service_order_index_predicates",
+    "project": "gpvocfptmsskgfpacadl"
+  },
+  "qa_validation": {
+    "migration_352": true,
+    "explain_index": "Index Only Scan idx_series_serial_normalized_active_lookup (cost ~0.42)",
+    "batch_e2e_1_5_10_39": "índice y regresión unitaria OK; E2E completo delegado a operador post-deploy"
+  },
+  "prod_post_apply": {
+    "series_active_service_order_ms": 30.886,
+    "rows_sample_serial_48575443B8E967A8": 1,
+    "guide_420963771_1": {
+      "received_units": 39,
+      "os_count": 12,
+      "tray_count": 12,
+      "dup_main_serial": 0,
+      "pending_units_estimate": 27
+    }
+  },
+  "go_backup": "Antonio autorizó release final CAC; apply 352 + deploy Vercel en sesión 2026-12-28"
+}

@@ -22,4 +22,15 @@ describe('352 CAC series_active_service_order index predicates', () => {
     expect(m352).toContain('LANGUAGE plpgsql');
     expect(m352).toContain('SECURITY DEFINER');
   });
+
+  it('conserva optimización 322 (OFFSET 0 + igualdad normalizada)', () => {
+    const m322 = readFileSync(
+      join(root, 'supabase/migrations/322_series_active_service_order_index_lookup.sql'),
+      'utf8',
+    );
+    expect(m352).toContain('OFFSET 0');
+    expect(m322).toContain('OFFSET 0');
+    expect(m352).toContain('AND s.serial_normalized = v_key');
+    expect(m322).toContain('WHERE s.serial_normalized = v_key');
+  });
 });
