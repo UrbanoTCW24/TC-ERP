@@ -1,40 +1,43 @@
 # CHECKPOINT — TC-ERP
 
-**Programa activo:** RECOVERY **003** FINAL CONSOLIDATION (cerrado)  
-**Rama maestra recuperación:** `recovery/tc-erp-unified-001`  
-**Desarrollo habitual:** `develop` (post-merge 003)  
-**Dictamen:** ver § cierre — candidato RC3+gobierno sin WIP worktrees
+**Programa:** RECOVERY **003** FINAL CONSOLIDATION — **cerrado**  
+**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` → candidato **`TC_ERP_UNIFIED_READY_FOR_REVIEW`** tras Playwright QA auth (única brecha)
 
-## Anclas
+## Versión maestra
 
-| Rol | SHA (post-003) |
-|-----|----------------|
-| RC3 certificado | `5f5849eb` |
-| Unified candidato | `recovery/tc-erp-unified-001` (+ closure doc) |
-| develop | merge commit 003 (ver `git log -1`) |
+| | |
+|---|---|
+| **Carpeta habitual** | `C:\Users\Usuario01\TC-ERP` · rama **`develop`** @ `4a868d62` |
+| **Rama recuperación** | `recovery/tc-erp-unified-001` (alineada a develop) |
+| **Tag** | `tc-erp-recovery-unified-003` |
+| **RC3 base** | `5f5849eb` |
+| **PR oficial** | pendiente push `jayurbano24/TC-ERP` |
 
-## RECOVERY 003 — cierre diferencias
+## Cierre 003
 
-| Ítem | Estado |
-|------|--------|
-| 12 PARTIALLY_INTEGRATED | **Cerrado** — EXCLUIDO (RC3/unified SSOT) · `RECOVERY-003-CLOSURE.md` |
-| 38 UNKNOWN | **Cerrado** — artefactos / `web/` / `dotnet/` excluidos |
-| stash@{2} | **No aplicado** |
-| Código funcional vs RC3 | **Sin delta** en candidato |
+- 12 PARTIALLY + 38 UNKNOWN → `docs/recovery/RECOVERY-003-CLOSURE.md`
+- stash@{2} / `544c2560` / integrate → **no integrados**
+- `web/`, `dotnet/` → `.gitignore` (exclusión documentada)
 
-## Validación (003)
+## Validación real
 
-| Gate | Estado |
-|------|--------|
-| tsc / vitest 788 / build / migraciones | unified PASS (002–003) |
-| `npm run dev` + `/api/health` | ejecutar en unified · evidencia `artifacts/recovery-003/` |
-| Playwright QA autenticado | requiere `.local/dev-login.credentials` |
-| Preview Vercel | preparado tras push; sin prod deploy |
+| | |
+|---|---|
+| Build unified | PASS |
+| Vitest 788 | PASS |
+| `/api/health` localhost | PASS — `artifacts/recovery-003/health.json` |
+| Playwright QA auth | **BLOQUEADO** — falta `.local/dev-login.credentials` |
+| Preview Vercel | preparado — `PREVIEW-PUBLISH.md` |
+
+## Dev local
+
+`TC_ERP_ALLOW_PROD_SUPABASE_LOCAL=1` en `.env.local` (perfil prod-ref).  
+`npm run dev`: Node 24 requiere `npx next dev --webpack` si falla `dev.mts` (ESM); preferir fix en sesión posterior.
 
 ## Restricciones
 
-No SQL prod · no deploy prod · no RECOVERY 004
+No RECOVERY 004 · no SQL prod · no deploy prod
 
 ## Referencias
 
-`docs/recovery/RECOVERY-003-CLOSURE.md` · `VALIDATION.md` · `AGENTS.md`
+`RECOVERY-003-CLOSURE.md` · `VALIDATION.md` · `AGENTS.md`
