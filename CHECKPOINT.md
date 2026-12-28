@@ -1,8 +1,8 @@
 # CHECKPOINT — TC-ERP
 
-**Programa:** FINAL STABILIZATION & RELEASE (post-RECOVERY 003)  
+**Programa:** PRODUCTION INCIDENT HOTFIX (post-estabilización)  
 **Rama:** `develop`  
-**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` — smoke QA aislado pendiente (Docker)
+**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` · hotfix P0-01/02 en repo · P0-03 investigación · GO prod pendiente
 
 ## Entorno
 
@@ -32,6 +32,17 @@
 
 Ver `docs/recovery/FINAL-STABILIZATION-2026.md` — tag `tc-erp-final-stabilization-2026` tras commit estabilización.
 
+## Hotfix prod (2026-12)
+
+| ID | Migración | Estado |
+|----|-----------|--------|
+| P0-01 QC | `349_*` | Lista apply |
+| P0-02 KPI | `350_*` | Lista apply (preflight duplicados en prod) |
+| P0-03 CAC | — | Diagnóstico `docs/incidents/P0-03-*.sql` |
+| G985 | doc | Sin cambio validación |
+
+Paquete: `docs/incidents/PRODUCTION-HOTFIX-2026-12.md`
+
 ## No
 
-RECOVERY 004 · SQL prod · deploy prod
+RECOVERY 004 · SQL prod sin GO · deploy prod · db push masivo
