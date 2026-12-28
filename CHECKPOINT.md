@@ -65,7 +65,7 @@
 
 ## Dictamen
 
-**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** hasta matriz JSON 20×PASS (incl. T16 G985 150k) y tag RC1 local.
+**`TC_ERP_MASTER_RELEASE_CANDIDATE_READY`** — matriz 20/20 PASS · tag `tc-erp-consolidated-v1.0.0-rc1` @ `63c785d5`.
 
 ## Siguiente tarea
 
