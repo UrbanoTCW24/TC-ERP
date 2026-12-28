@@ -54,8 +54,20 @@ export type ClassifyErrorDiagnostic = {
   isTechnicalError?: boolean;
 };
 
+/** Resultado agregado para HTTP / UI CAC (éxito vs parcial vs timeout infra). */
+export type ClassifyBatchOutcome =
+  | 'success'
+  | 'partial_success'
+  | 'infrastructure_timeout'
+  | 'rejected_all'
+  | 'error';
+
 export type ClassifyBatchResult = {
   data?: unknown[];
+  /** Clasificación estable del resultado del lote (independiente del status HTTP). */
+  outcome?: ClassifyBatchOutcome;
+  /** true cuando 57014/timeout upstream sin cierre reconciliado del lote completo. */
+  infrastructureTimeout?: boolean;
   error?: string;
   /** Título humanizado alineado con `error` (toast Backoffice). */
   errorTitle?: string;

@@ -21,6 +21,7 @@
 - OBS-03 Posible omisión de métricas ante 23505 dedup
 - OBS-04 Validación series contradictorias G985
 - **G985 resume (código):** fix en repo · deploy pendiente · `docs/incidents/G985-UPLOAD-RESUME-RECOVERY-2026-12.md`
+- **CAC perf P0:** migración `352` en QA · deploy app + prod SQL con GO · `docs/incidents/CAC-PERFORMANCE-HOTFIX-2026-12.md`
 
 ## Entorno dev
 

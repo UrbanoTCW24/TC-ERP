@@ -12,6 +12,8 @@ const eqChain = {
     return eqChain;
   }),
   limit: limitMock,
+  maybeSingle: maybeSingleMock,
+  in: vi.fn(() => Promise.resolve({ data: [], error: null })),
 };
 const selectMock = vi.fn(() => eqChain);
 type FromTableResult = { select: (...args: unknown[]) => unknown };
@@ -122,6 +124,20 @@ describe('runClassifyEquipmentBatchChunked', () => {
     expect(fromMock).toHaveBeenCalledWith('service_orders');
     expect(result.data).toHaveLength(1);
     expect(result.error).toBeUndefined();
+  });
+
+  it('timeout infra marca outcome y no lanza tercer sub-lote', async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { message: 'canceling statement due to statement timeout', code: '57014' },
+    });
+
+    const units = Array.from({ length: 25 }, (_, i) => unit(`U${i + 1}`));
+    const result = await runClassifyEquipmentBatchChunked(supabase, baseParams(units));
+
+    expect(rpcMock).toHaveBeenCalledTimes(2);
+    expect(result.infrastructureTimeout).toBe(true);
+    expect(result.outcome).toBe('infrastructure_timeout');
   });
 
   it('timeout sin OS => un RPC y mensaje seguro (sin solapar)', async () => {
