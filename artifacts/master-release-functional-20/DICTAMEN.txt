@@ -1,0 +1,5 @@
+TC_ERP_MASTER_RELEASE_CANDIDATE_READY
+at=2026-12-28T03:33:30.000Z
+head=c1282d246c40a58c0f12ec91b087ff4304fec7f7
+review=http://127.0.0.1:3002/
+matrix=artifacts/master-release-functional-20/functional-matrix-20.json
