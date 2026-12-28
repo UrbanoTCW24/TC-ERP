@@ -1,44 +1,42 @@
 # CHECKPOINT — TC-ERP
 
-**Programa activo:** `RECOVERY AND CONSOLIDATION 001`  
-**Dictamen master previo:** `TC_ERP_MASTER_DEVELOP_SYNCHRONIZED` (develop @ `0059431e`)  
-**Dictamen unificado:** **NO** `TC_ERP_UNIFIED_READY` (224 porcelain · cert parcial)
+**Programa activo:** RECOVERY AND CONSOLIDATION **002**  
+**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` (no `TC_ERP_UNIFIED_READY_FOR_REVIEW`)
 
-## Fases RECOVERY 001 (2026-12-28)
+## Commits (002)
 
-| Fase | Estado |
-|------|--------|
-| 0 Contención | OK |
-| 1 Inventario forense | OK — `docs/recovery/INVENTORY.md` |
-| 2 Respaldo local | OK — `C:\Users\Usuario01\TC-ERP-recovery-backups\RECOVERY-001-2026-12-28\` |
-| 3 Comparación funcional | OK (matriz) — `docs/recovery/FUNCTIONAL-MATRIX.md` |
-| 4 Worktree aislado | OK — `TC-ERP-recovery-unified-001` · `recovery/tc-erp-unified-001` |
-| 5 Certificación | **PARCIAL** — `docs/recovery/VALIDATION.md` |
-| 6 Documentación | OK — `docs/recovery/*.md` |
+| SHA | Descripción |
+|-----|-------------|
+| `30c340e2` | docs recovery 001 baseline |
+| _(pendiente)_ | tools classify + porcelain + audits |
 
 ## Anclas
 
 | Rol | SHA |
 |-----|-----|
-| develop / unified | `0059431e` |
-| RC3 certificado | `5f5849eb` |
+| develop | `30c340e2` (docs recovery) · código base `0059431e` |
+| unified | `7128fcdc` (cherry-pick docs) |
+| RC3 | `5f5849eb` |
 | consolidated-v1 | `3987e5de` |
 
-## Desarrollo habitual
+## Fases 002
 
-- **Rama:** `develop` en `C:\Users\Usuario01\TC-ERP`
-- **Gates limpios:** usar `TC-ERP-recovery-unified-001` (`npm install` + tsc/unit/build/migrations)
-
-## Siguiente paso
-
-1. Triage de **224** entradas porcelain (por worktree).
-2. Integración selectiva solo en `recovery/tc-erp-unified-001` (sin copiar directorios).
-3. Playwright + smoke con credenciales cuando existan.
+| Fase | Estado |
+|------|--------|
+| 1 Versionar docs | **OK** `30c340e2` → unified `7128fcdc` |
+| 2 Respaldos | **OK** + stashes export + `BACKUP-VERIFICATION.md` |
+| 3 Clasificación | **OK** 224 baseline · 225 actual · `classify-worktrees.mts` |
+| 4 Stashes | **OK** `STASH-AUDIT.md` (7/7) |
+| 5 Reconciliación | **PARCIAL** — sin commits código; no 544c2560 |
+| 6 SAP G985 | **OK** análisis — núcleo idéntico RC3; E2E aislado pendiente |
+| 7 UI paridad | **BLOQUEADO** — `UI-PARITY-MATRIX.md` |
+| 8 Certificación | **PARCIAL** — unified: migrations + 788 unit PASS (002); build no re-run |
+| 9 Continuidad | Este archivo |
 
 ## Restricciones
 
-No SQL prod · no deploy · no reset/clean/force-push · no eliminar worktrees originales
+No push · no deploy · no SQL prod · no stash pop/drop · no eliminar worktrees
 
 ## Referencias
 
-`docs/recovery/RECOVERY-PLAN.md` · `docs/governance/PROJECT_CONTROL.md` · `AGENTS.md`
+`docs/recovery/RECOVERY-PLAN.md` · `PORCELAIN-CLASSIFICATION.md` · `AGENTS.md`
