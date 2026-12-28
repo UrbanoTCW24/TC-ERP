@@ -13,8 +13,9 @@
 | API obsolete-g985-lookup | **requireApiUser + requireOperationalRole** |
 | Preview | https://tc-erp-vo88o0hgb-synergycores.vercel.app — **no redesplegar** |
 | Aislado 54331/54332 | **UP** — migraciones `347`+`348` aplicadas incremental (sin reset) |
-| Matriz 18/18 + 150k | **en ejecución** — `px-obs-g985-matrix-18.mts` |
-| RC3 tag | **no creado** (sin `PX_OBSOLETE_G985_VALIDATION_FUNCTIONAL_PASS`) |
+| Matriz 18/18 + 150k | **PASS** — `PX_OBSOLETE_G985_VALIDATION_FUNCTIONAL_PASS` |
+| RC3 tag | **`tc-erp-consolidated-v1.0.0-rc3`** @ `5f5849eb` |
+| Preview RC3 | https://tc-erp-amlsbbggj-synergycores.vercel.app |
 | RC1 / RC2 | **preservados** |
 
 Evidencia seguridad QA: `artifacts/px-obs-g985/PX_OBS_G985_SECURITY_QA_EVIDENCE.md`  

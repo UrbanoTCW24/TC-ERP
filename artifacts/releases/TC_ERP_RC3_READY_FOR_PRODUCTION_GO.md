@@ -7,9 +7,10 @@
 |--------|--------|
 | Rama | `release/tc-erp-consolidated-v1` |
 | Base RC2 | `cd9ec41a` / tag `tc-erp-consolidated-v1.0.0-rc2` |
-| RC3 commit | _(tag SHA post-commit cert)_ |
-| Tag RC3 | `tc-erp-consolidated-v1.0.0-rc3` |
-| Preview QA (previo) | https://tc-erp-vo88o0hgb-synergycores.vercel.app (`af5b0eb1`) |
+| RC3 commit | `5f5849eb` |
+| Tag RC3 | `tc-erp-consolidated-v1.0.0-rc3` @ `5f5849eb` |
+| **Preview QA RC3** | **https://tc-erp-amlsbbggj-synergycores.vercel.app** |
+| Preview previo | https://tc-erp-vo88o0hgb-synergycores.vercel.app (`af5b0eb1`) — obsoleto |
 
 ## Certificación aislado (2026-12-28)
 
