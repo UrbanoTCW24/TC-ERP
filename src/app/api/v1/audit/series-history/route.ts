@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
-import { resolveReadClient } from '@/shared/infrastructure/http/resolveReadClient';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
 import { querySeriesHistory } from '@/shared/infrastructure/audit/seriesHistoryServer';
 import { estimateJsonBytes, logEgress } from '@/shared/infrastructure/http/egressLog';
@@ -40,8 +40,8 @@ export const GET = withErrorHandler(
       );
     }
 
-    const { client: admin } = resolveReadClient(auth.supabase);
-    const items = await querySeriesHistory(admin, parsed.data.ids);
+    // Lectura con service role tras auth/RBAC: erp_audit_logs no expone SELECT RLS al operador.
+    const items = await querySeriesHistory(getSupabaseServerClient(), parsed.data.ids);
     const responseBody = { items };
 
     logEgress({

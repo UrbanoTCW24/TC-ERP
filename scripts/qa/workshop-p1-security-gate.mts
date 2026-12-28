@@ -4,6 +4,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
+import { getSupabaseSsrCookieOptions } from '../../src/lib/supabase/ssrCookieOptions';
 import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -52,6 +53,7 @@ function cookieHeaderFromStore(store: MemCookie[]): string {
 async function signInAndBuildCookieHeader(email: string, password: string): Promise<string> {
   const store: MemCookie[] = [];
   const client = createServerClient(apiUrl, anonKey, {
+    cookieOptions: getSupabaseSsrCookieOptions(),
     cookies: {
       getAll() {
         return store;

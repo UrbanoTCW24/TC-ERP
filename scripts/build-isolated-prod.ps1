@@ -33,6 +33,10 @@ $env:DSP_PALLET_UNIT_BOX_V1 = '1'
 $env:NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1 = '1'
 $env:USE_RLS_READS = 'true'
 $env:AUTHZ_ENFORCE = 'true'
+$env:USE_CENTRAL_REPORTING = 'true'
+$env:NEXT_PUBLIC_USE_CENTRAL_REPORTING = 'true'
+$env:SAP_G985_IMPORT_V1 = 'true'
+$env:NEXT_PUBLIC_SAP_G985_IMPORT_V1 = 'true'
 
 & (Join-Path $PSScriptRoot 'assert-qa-isolated-env.ps1')
 

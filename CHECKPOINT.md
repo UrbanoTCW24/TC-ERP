@@ -20,7 +20,7 @@
 
 ## HEAD actual
 
-`6271c769`
+`2ba293ab` (+ commits locales pendientes: series-history, QA T16/T17/T19, flags aislado)
 
 ## Bloques completados (2026-12-27–28 recuperación)
 
@@ -50,17 +50,28 @@
 - Login QA: `.local/qa-isolated-login.credentials` vía `qaLoginCredentials()`.
 - Fixtures: `reporting-isolated-minimal-fixtures.mts` (cadena CAC + prediag + despacho).
 
+## Certificación funcional 20 (2026-12-28)
+
+| Bloque | Estado |
+|--------|--------|
+| T01–T08, T13, T18 | PASS evidencia previa / re-run |
+| T09–T15 | PASS tras fix `requireApiUser` + `dsp-perf-001-full-cert` |
+| T17 | Reporting 9/9 reutilizado; UI requiere rebuild con `USE_CENTRAL_REPORTING` |
+| T19 | Fix `series-history` (service role post-auth) + criterio historial |
+| T20 | PASS `workshop-p1-security-gate` 11/11 |
+| T16 | Script `master-release-t16-g985-v1.mts` (150k filas); ejecutar tras rebuild |
+
+**Artefactos:** `artifacts/master-release-functional-20/` · entrega `TC_ERP_MASTER_RELEASE_FUNCTIONAL_CERTIFICATION.md`
+
 ## Dictamen
 
-**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** — bloquean READY: regresión funcional integral (matriz 20), re-verificación post-commits, tag RC1.
+**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** hasta matriz JSON 20×PASS (incl. T16 G985 150k) y tag RC1 local.
 
 ## Siguiente tarea
 
-1. Commit bloque reporting QA (fixtures + auth + CENAM seed email).
-2. Regresión funcional integral con evidencia (sin PASS ficticios).
-3. `npm run build` + `npm run test:unit` tras commits.
-4. Tag local `tc-erp-consolidated-v1.0.0-rc1` solo si todos los gates pasan.
-5. Actualizar `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` con HEAD y artefactos QA.
+1. Completar `build-isolated-prod.ps1` y reiniciar `:3002` con flags reporting + G985.
+2. Re-ejecutar `scripts/qa/master-release-functional-20.mts`.
+3. Commit correcciones certificación · tag RC1 solo si 20/20 PASS.
 
 ## Restricciones activas
 

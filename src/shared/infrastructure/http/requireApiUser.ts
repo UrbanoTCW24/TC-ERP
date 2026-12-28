@@ -38,6 +38,14 @@ function getAuthVerificationClient() {
   });
 }
 
+/** Cliente PostgREST con JWT del usuario (RLS) para handlers que usan Bearer sin cookies. */
+function getBearerUserSupabaseClient(accessToken: string): SupabaseClient {
+  return createClient(appConfig.supabase.url, appConfig.supabase.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+}
+
 function userFromSub(sub: string): User {
   return {
     id: sub,
@@ -89,7 +97,11 @@ export async function requireApiUser(req: Request): Promise<ApiAuthResult | Next
   if (bearerToken) {
     const cached = bearerUserCache.get(bearerToken);
     if (cached && cached.until > Date.now()) {
-      return { user: cached.user, token: bearerToken, supabase: null };
+      return {
+        user: cached.user,
+        token: bearerToken,
+        supabase: getBearerUserSupabaseClient(bearerToken),
+      };
     }
     const parts = bearerToken.split('.');
     if (parts.length === 3) {
@@ -103,7 +115,11 @@ export async function requireApiUser(req: Request): Promise<ApiAuthResult | Next
           if (claims) {
             const user = userFromSub(claims.sub);
             cacheBearerUser(bearerToken, user, parts[1]!);
-            return { user, token: bearerToken, supabase: null };
+            return {
+              user,
+              token: bearerToken,
+              supabase: getBearerUserSupabaseClient(bearerToken),
+            };
           }
         }
       } catch {
@@ -115,7 +131,11 @@ export async function requireApiUser(req: Request): Promise<ApiAuthResult | Next
     if (!error && data?.user) {
       const parts = bearerToken.split('.');
       if (parts.length === 3) cacheBearerUser(bearerToken, data.user, parts[1]!);
-      return { user: data.user, token: bearerToken, supabase: null };
+      return {
+        user: data.user,
+        token: bearerToken,
+        supabase: getBearerUserSupabaseClient(bearerToken),
+      };
     }
   }
 
