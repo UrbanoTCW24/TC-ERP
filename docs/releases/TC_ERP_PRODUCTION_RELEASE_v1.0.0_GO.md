@@ -7,10 +7,12 @@
 |--------|--------|
 | Worktree | `C:\Users\Usuario01\TC-ERP-consolidated-v1` |
 | Rama | `release/tc-erp-consolidated-v1` |
-| Commit | `b347532af78397ba0bd6045040a4b1d37e702745` |
+| Commit candidato (código certificado) | `b347532af78397ba0bd6045040a4b1d37e702745` |
+| Commit rama PR (incl. este doc) | `9c16d392` (solo documentación GO) |
 | Tag | `tc-erp-consolidated-v1.0.0-rc1` |
 | Repo oficial prod | `https://github.com/jayurbano24/TC-ERP` |
 | Fork push (realizado) | `https://github.com/UrbanoTCW24/TC-ERP` rama + tag RC1 |
+| PR Preview (fork) | https://github.com/UrbanoTCW24/TC-ERP/pull/3 |
 
 ## 1. Consolidación — reproducibilidad Git
 
