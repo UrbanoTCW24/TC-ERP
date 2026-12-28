@@ -3,6 +3,7 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { qaLoginCredentials } from './lib/reporting-qa-auth';
 import { withQaPg } from './lib/qa-pg';
 
 const YEAR = Number(process.env.REPORTING_CERT_YEAR ?? 2026);
@@ -13,7 +14,7 @@ async function main() {
   const classifiedAt = `${YEAR}-${String(MONTH).padStart(2, '0')}-20T12:00:00Z`;
 
   const summary = await withQaPg(async (client) => {
-    const email = process.env.TC_ERP_QA_LOGIN_EMAIL?.trim() || 'lab-gate-visual-admin@isolated.test';
+    const { email } = qaLoginCredentials();
     const gg = await client.query<{ id: string }>(
       `SELECT id FROM public.hr_positions WHERE name = 'GERENTE GENERAL' LIMIT 1`,
     );

@@ -20,9 +20,9 @@
 
 ## HEAD actual
 
-`04987776`
+`5335bf79` (+ commit pendiente: bloque reporting QA 9/9)
 
-## Bloques completados (2026-12-27 recuperación)
+## Bloques completados (2026-12-27–28 recuperación)
 
 ### Migraciones SAP / PX
 
@@ -39,22 +39,28 @@
 | `npm run build` | **PASS** |
 | `npm run test:unit` | **779/779 PASS** |
 | `vitest src/lib/sap` | **65/65 PASS** |
-| `npx tsc --noEmit` | **FAIL** (~35 errores; partsService, PX tests, consultaPrediagnostico, reporting handler tests, tarimas/kpi, etc.) |
+| `npx tsc --noEmit` | **PASS** — commit `5335bf79` |
 | `supabase` aislado 54331 | **PASS** tras quitar BOM en **345** / **346** (migraciones aplican hasta 346) |
 | `test:qa:px-obs-001:cert` | **PASS** — `artifacts/px-obs-001-cert.json` (requiere `.env.isolated.qa` local gitignored + Docker 54331) |
-| `test:qa:reporting-certify` aislado | **INCOMPLETE 1/9** — permisos tablas + login CENAM QA; ver `artifacts/reporting-cert/2026-12-28-01-20-17/` |
+| `test:qa:reporting-certify` aislado | **PASS 9/9** — `REPORTING_ENGINE_QA_PASS_9_OF_9`; `artifacts/reporting-cert/2026-12-28-02-03-45/`; ver `.tmp-reporting-qa-pass-summary.txt` |
+
+### Reporting QA aislado (bloque 2)
+
+- Grants SQL en DB 54332 (`grant_isolated_reporting_*`).
+- Login QA: `.local/qa-isolated-login.credentials` vía `qaLoginCredentials()`.
+- Fixtures: `reporting-isolated-minimal-fixtures.mts` (cadena CAC + prediag + despacho).
 
 ## Dictamen
 
-**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** — migraciones G985/PX en repo; build + Vitest verdes; bloquean READY: `tsc`, cert PX aislado, reporting 9/9 aislado, regresión funcional completa.
+**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** — bloquean READY: regresión funcional integral (matriz 20), re-verificación post-commits, tag RC1.
 
 ## Siguiente tarea
 
-1. Commit BOM fix **345/346** (si no incluido en HEAD).
-2. Arreglar invocación `npx` en `provision-isolated-qa-login.ps1` (p. ej. `npx.cmd` / `cmd /c`) **o** ejecutar cert con shell cmd — reintentar `test:qa:px-obs-001:cert`.
-3. `test:qa:reporting-certify` aislado (sin `REPORTING_CERT_PROD`).
-4. Triaje `tsc` — solo fixes mínimos en archivos de regresión certificados o tipos rotos por merge (sin rediseño G985/PX).
-5. Actualizar `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` con HEAD y evidencia QA.
+1. Commit bloque reporting QA (fixtures + auth + CENAM seed email).
+2. Regresión funcional integral con evidencia (sin PASS ficticios).
+3. `npm run build` + `npm run test:unit` tras commits.
+4. Tag local `tc-erp-consolidated-v1.0.0-rc1` solo si todos los gates pasan.
+5. Actualizar `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` con HEAD y artefactos QA.
 
 ## Restricciones activas
 

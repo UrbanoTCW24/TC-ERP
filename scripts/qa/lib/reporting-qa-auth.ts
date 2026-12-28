@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -43,10 +44,30 @@ export function reportingCertAnonKey(): string {
   return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || '';
 }
 
+function parseIsolatedLoginCredentialFile(path: string): { email?: string; password?: string } {
+  const text = readFileSync(path, 'utf8');
+  const trim = (s: string | undefined) => s?.replace(/^\uFEFF/, '').trim();
+  return {
+    email: trim(text.match(/^EMAIL=(.+)$/m)?.[1]),
+    password: trim(text.match(/^PASSWORD=(.+)$/m)?.[1]),
+  };
+}
+
 export function qaLoginCredentials(): { email: string; password: string } {
-  const email = process.env.TC_ERP_QA_LOGIN_EMAIL?.trim() || 'lab-gate-visual-admin@isolated.test';
-  const password =
-    process.env.TC_ERP_QA_LOGIN_PASSWORD?.trim() || 'LabGate-Visual-QA-2026!';
+  const emailEnv = process.env.TC_ERP_QA_LOGIN_EMAIL?.trim();
+  const passwordEnv = process.env.TC_ERP_QA_LOGIN_PASSWORD?.trim();
+  if (emailEnv && passwordEnv) return { email: emailEnv, password: passwordEnv };
+
+  const credPath = join(process.cwd(), '.local', 'qa-isolated-login.credentials');
+  if (existsSync(credPath)) {
+    const parsed = parseIsolatedLoginCredentialFile(credPath);
+    if (parsed.email && parsed.password) {
+      return { email: parsed.email, password: parsed.password };
+    }
+  }
+
+  const email = emailEnv || 'lab-gate-visual-admin@isolated.test';
+  const password = passwordEnv || 'LabGate-Visual-QA-2026!';
   return { email, password };
 }
 
