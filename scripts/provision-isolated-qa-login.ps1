@@ -7,7 +7,7 @@ $workdir = Join-Path $root '.supabase-isolated-work'
 
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-$statusRaw = (npx supabase status --workdir $workdir -o json 2>&1 | Out-String)
+$statusRaw = (cmd /c "npx supabase status --workdir `"$workdir`" -o json" 2>&1 | Out-String)
 $ErrorActionPreference = $prevEap
 $jsonStart = $statusRaw.IndexOf('{')
 $jsonEnd = $statusRaw.LastIndexOf('}')
@@ -26,4 +26,6 @@ $env:ISOLATED_SUPABASE_SERVICE_ROLE_KEY = $status.SERVICE_ROLE_KEY
 $env:ISOLATED_SUPABASE_ANON_KEY = $status.ANON_KEY
 $env:ISOLATED_DATABASE_URL = $status.DB_URL
 
-npx --yes tsx (Join-Path $PSScriptRoot 'provision-isolated-qa-login.mts')
+$mts = Join-Path $PSScriptRoot 'provision-isolated-qa-login.mts'
+cmd /c "npx --yes tsx `"$mts`""
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
