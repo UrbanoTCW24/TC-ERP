@@ -9,7 +9,8 @@
 |--------|--------|
 | `b9ed5501` | Auditoría Master Consolidation 001 |
 | `d41d7a11` | Tarimas `cbb0eeb1` + reporting `82929853` base |
-| *(pendiente)* | Recuperación G985 `db39f6d6` |
+| `5e8869a7` | Recuperación G985 `db39f6d6` (import-jobs + UI + 338) |
+| `d19a37c0` | Matriz recuperación + este CHECKPOINT |
 
 ## Estado al recuperar conexión (2026-12-27)
 
@@ -20,13 +21,16 @@
   - Vitest `src/lib/sap`: **65/65 PASS**.
   - PX: migraciones **325–336** ya en árbol (`07a95cf` ⊆ `82929853`); **sin reconstrucción**.
 
+## HEAD actual
+
+`d19a37c0`
+
 ## Siguiente tarea
 
-1. **Commit** bloque G985 (`recover(g985): restore import-jobs stack from db39f6d6`).
-2. **Recuperar archivo** `319_sap_job_finalize_etl_statement_timeout.sql` desde copia local/untracked o export read-only prod (solo archivo repo, **sin** migración prod).
-3. **QA aislado:** `npm run build`, `npm run test:unit`, `npm run test:qa:px-obs-001:cert` (Docker), reporting certify (sin prod).
-4. **Opcional:** cherry-pick harness QA de `TC-ERP-px-obs-001` (`px-obs-001-functional.mts` tweaks) — no reglas de negocio.
-5. Actualizar dictamen final en `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md`.
+1. **Recuperar archivo** `319_sap_job_finalize_etl_statement_timeout.sql` en repo (prod ya tiene `20261224042105`; función con `SET statement_timeout TO '300s'` verificada read-only). Buscar copia untracked/historial; **no** aplicar SQL a prod.
+2. **QA aislado:** `npm run build`, `npm run test:unit` completo, `npm run test:qa:px-obs-001:cert`, reporting certify (`REPORTING_CERT_PROD` unset).
+3. **Opcional:** harness QA `px-obs-001-functional.mts` desde worktree PX (solo test, no reglas).
+4. Cerrar dictamen en `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` cuando QA aislado complete.
 
 ## Restricciones activas
 
