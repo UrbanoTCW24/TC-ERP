@@ -41,5 +41,9 @@
     "CAC reclasificar guía 420963771-1 (6 equipos UI)"
   ],
   "g985": "sin cambios de validación",
-  "dictamen": "TC_ERP_PRODUCTION_INCIDENTS_PARTIAL — SQL aplicado; cierre operativo pendiente"
+  "dictamen": "TC_ERP_PRODUCTION_INCIDENTS_RESOLVED",
+  "formal_closure": "docs/incidents/P0-INCIDENTS-CLOSURE-2026-12.md",
+  "stabilization_window_business_days": 5,
+  "stabilization_through": "2027-01-02",
+  "open_observations": ["OBS-01 CAC perf", "OBS-02 KPI historical reconciliation", "OBS-03 KPI 23505 dedup", "OBS-04 G985 contradictory series"]
 }

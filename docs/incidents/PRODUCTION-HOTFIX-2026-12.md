@@ -2,7 +2,7 @@
 
 **Base app:** `develop` @ `8ed97e28`+ · migraciones `349`–`351`  
 **Ejecución prod:** 2026-12-28 — ver `artifacts/incidents/PRODUCTION-HOTFIX-EXECUTION-2026-12-28.json`
-**Dictamen objetivo:** `TC_ERP_PRODUCTION_INCIDENTS_RESOLVED` (tras apply en prod con GO único)
+**Dictamen:** `TC_ERP_PRODUCTION_INCIDENTS_RESOLVED` — cierre formal: [P0-INCIDENTS-CLOSURE-2026-12.md](./P0-INCIDENTS-CLOSURE-2026-12.md)
 
 ## P0-01 — QC / Equipo listo
 
@@ -29,7 +29,7 @@ Series referencia: `230886302839`, `230852774157` (guía REC-800212).
 | | |
 |---|---|
 | **RPC** | `classify_equipment_batch_tx` → `classify_equipment_batch_tx_validated_write` (317/318) |
-| **Estado** | Investigación prod **sin SQL destructivo**; reproducir en QA aislado |
+| **Estado** | **CERRADO** — apply `351` en prod; ver cierre formal |
 
 Consultas diagnóstico (solo lectura en prod):
 
@@ -64,3 +64,17 @@ Incidencia registrada. **No** relajar validación ni borrar reglas de material/v
 4. P0-03: aplicar migración/código adicional solo tras repro en QA aislado  
 
 Sin `db push` masivo. Sin desactivar triggers. Sin UPDATE manual en series históricas.
+
+---
+
+## Cierre operativo (2026-12-28 — Antonio)
+
+**Dictamen:** `TC_ERP_PRODUCTION_INCIDENTS_RESOLVED`
+
+| Módulo | Resultado |
+|--------|-----------|
+| Taller / QC / Equipo listo | Operativo (P0-01) |
+| KPI sync | Recuperado; PK compuesta; 500 evt/lote, 0 dup compuesta (P0-02) |
+| CAC classify | Operativo post-351; guía `420963771-1`: 5 OS (`TC-105791`–`105795`) + bandeja |
+
+**Observaciones pendientes (estabilización 5 días hábiles):** ver [P0-INCIDENTS-CLOSURE-2026-12.md](./P0-INCIDENTS-CLOSURE-2026-12.md) — OBS-01 rendimiento CAC · OBS-02 KPI histórico · OBS-03 23505/dedup · OBS-04 G985.
