@@ -1,0 +1,10 @@
+# Snapshot pre-alignment 2026-12-28 (no branch develop existed)
+
+integrate/dsp-pallet-v1 = 8aff1ca15ad1a03ad2c45a5db60dbe61af80c8fb
+main (local) = see: git rev-parse main
+urbano/main = 809fab75 (post-fetch)
+RC3 certified = 5f5849ebea4658be80260ea8593ad423ca0b9bd3 (tc-erp-consolidated-v1.0.0-rc3)
+
+# Post-alignment 2026-12-28
+
+develop = b5aab25b (5f5849eb + chore governance)

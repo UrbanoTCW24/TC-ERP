@@ -1,0 +1,42 @@
+---
+description: Gobierno TC-ERP — ramas, entornos, releases y paridad localhost/prod
+alwaysApply: true
+---
+
+# TC-ERP — Gobierno del proyecto
+
+## SSOT
+
+- **Certificación / prod:** commit `5f5849eb` (RC3) en `release/tc-erp-consolidated-v1` (`UrbanoTCW24/TC-ERP`).
+- **Desarrollo objetivo:** `C:\Users\Usuario01\TC-ERP` · rama `develop` alineada a RC3+.
+- **Repo oficial GitHub:** `jayurbano24/TC-ERP` (`origin`). Mirror certificación: `urbano`.
+
+No desplegar prod desde `integrate/*` ni worktrees feature sin release certificado.
+
+## Antes de cambiar código
+
+1. `CHECKPOINT.md` + `docs/governance/CURRENT_STATUS.md`
+2. `git status -sb` · confirmar módulos en `MODULE_REGISTRY.md`
+3. Sin migraciones duplicadas: `npm run governance:migrations:check`
+
+## Entornos
+
+| Entorno | Supabase | Vercel |
+|---------|----------|--------|
+| QA aislado | 127.0.0.1:54331 | — |
+| QA cloud | lfykqayczlfkpiiccptu | tc-erp-qa |
+| Prod | gpvocfptmsskgfpacadl | tc-erp.vercel.app |
+
+No copiar secretos entre entornos. Flags funcionales: `ENVIRONMENT_MATRIX.md`.
+
+## Paridad UI
+
+Si localhost ≠ prod: comparar **commit/rama** y `GET /api/health` → `build.flags` antes de auditar UI.
+
+## Prohibido sin autorización
+
+`reset --hard`, `git clean`, force push, SQL prod, reimport G985, borrar worktrees.
+
+## Docs
+
+Índice: `docs/governance/PROJECT_CONTROL.md`

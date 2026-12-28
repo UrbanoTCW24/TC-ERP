@@ -27,6 +27,8 @@
     "build": "npm run download:insightface && next build",
     "start": "next start",
     "lint": "eslint",
+    "governance:inventory": "npx --yes tsx scripts/governance/print-worktree-inventory.mts",
+    "governance:migrations:check": "npx --yes tsx scripts/governance/check-migration-numbers.mts",
     "test": "npm run test:unit",
     "test:unit": "vitest run --project node --project jsdom",
     "test:watch": "vitest --project node --project jsdom",

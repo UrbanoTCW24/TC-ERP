@@ -2,6 +2,12 @@
 
 Índice corto. **No** duplica reglas: viven en `.cursor/rules/` y en docs enlazados.
 
+## Gobierno y releases
+
+- Índice: [docs/governance/PROJECT_CONTROL.md](docs/governance/PROJECT_CONTROL.md)
+- Estado: [docs/governance/CURRENT_STATUS.md](docs/governance/CURRENT_STATUS.md)
+- Regla: [tc-erp-project-governance.mdc](.cursor/rules/tc-erp-project-governance.mdc) (**siempre**)
+
 ## Reglas Cursor (repo)
 
 | Regla | Alcance |

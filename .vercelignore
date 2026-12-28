@@ -1,0 +1,12 @@
+# Artefactos y QA local — nunca desplegar a Vercel
+.local/
+artifacts/
+.next-isolated-prod/
+.tmp-*
+**/*.log
+.env*.local
+.env.isolated.*
+.env.vercel.preview.local
+supabase/.temp/
+tc-erp-release-login/
+web/

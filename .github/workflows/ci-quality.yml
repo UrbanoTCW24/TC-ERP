@@ -2,9 +2,9 @@ name: CI Quality (Fase 2.5)
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, 'release/**']
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master, develop, 'release/**']
 
 jobs:
   quality:
@@ -23,6 +23,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Migration numbering (no duplicate prefixes)
+        run: npm run governance:migrations:check
+
+      - name: TypeScript
+        run: npx tsc --noEmit
 
       - name: Unit tests (vitest)
         run: npm test
