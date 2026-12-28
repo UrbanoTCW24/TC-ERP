@@ -20,6 +20,7 @@
 - OBS-02 Conciliación histórica KPI (cursor / backlog)
 - OBS-03 Posible omisión de métricas ante 23505 dedup
 - OBS-04 Validación series contradictorias G985
+- **G985 resume (código):** fix en repo · deploy pendiente · `docs/incidents/G985-UPLOAD-RESUME-RECOVERY-2026-12.md`
 
 ## Entorno dev
 

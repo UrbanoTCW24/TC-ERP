@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { isSapG985ImportV1Enabled } from '@/lib/sap/sapG985ImportFlag';
 import { getSapImportJobById, SAP_STORAGE_BUCKET } from '@/lib/sap/sapEtlJobService';
 import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
+import {
+  inspectSapG985StorageTransfer,
+  sapG985StorageResumeUserMessage,
+} from '@/lib/sap/sapG985StorageObjectMeta';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { BusinessException, ValidationException } from '@/shared/errors/Exceptions';
 
@@ -39,21 +43,51 @@ export async function POST(request: Request, ctx: Ctx) {
       throw new BusinessException('La ruta de Storage no pertenece a esta importación.');
     }
 
+    const bucket = job.storage_bucket || SAP_STORAGE_BUCKET;
+    const inspect = await inspectSapG985StorageTransfer(supabase, {
+      bucket,
+      storagePath: job.storage_path,
+      expectedSize: job.file_size,
+      fileName: job.file_name,
+      userId: auth.user.id,
+      jobId: job.id,
+    });
+
+    if (inspect.state === 'ready') {
+      return NextResponse.json({
+        success: true,
+        transfer_complete: true,
+        stored_size: inspect.storedSize,
+        message: sapG985StorageResumeUserMessage('TRANSFER_ALREADY_IN_STORAGE'),
+        job: { id: job.id, storage_bucket: bucket, storage_path: job.storage_path },
+        upload: null,
+      });
+    }
+
+    if (inspect.state === 'partial') {
+      throw new ValidationException(
+        `${sapG985StorageResumeUserMessage('TRANSFER_PARTIAL_IN_STORAGE')} (${inspect.storedSize}/${job.file_size} bytes).`
+      );
+    }
+
     const { data: signedData, error: signedErr } = await supabase.storage
-      .from(job.storage_bucket || SAP_STORAGE_BUCKET)
+      .from(bucket)
       .createSignedUploadUrl(job.storage_path, { upsert: false });
 
     if (signedErr || !signedData?.token || !signedData?.signedUrl) {
-      throw new BusinessException(
-        signedErr?.message || 'No se pudo reautorizar la subida a Storage.'
-      );
+      const msg = signedErr?.message || 'No se pudo reautorizar la subida a Storage.';
+      if (/already exists|resource already exists/i.test(msg)) {
+        throw new ValidationException(sapG985StorageResumeUserMessage('STORAGE_OBJECT_EXISTS'));
+      }
+      throw new BusinessException(msg);
     }
 
     return NextResponse.json({
       success: true,
-      job: { id: job.id, storage_bucket: job.storage_bucket, storage_path: job.storage_path },
+      transfer_complete: false,
+      job: { id: job.id, storage_bucket: bucket, storage_path: job.storage_path },
       upload: {
-        bucket: job.storage_bucket,
+        bucket,
         path: job.storage_path,
         token: signedData.token,
         signedUrl: signedData.signedUrl,
@@ -68,6 +102,15 @@ export async function POST(request: Request, ctx: Ctx) {
       return NextResponse.json({ success: false, error: err.message }, { status });
     }
     const message = err instanceof Error ? err.message : 'No se pudo reanudar la transferencia';
+    if (/already exists|resource already exists/i.test(message)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: sapG985StorageResumeUserMessage('STORAGE_OBJECT_EXISTS'),
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ success: false, error: message }, { status: 422 });
   }
 }

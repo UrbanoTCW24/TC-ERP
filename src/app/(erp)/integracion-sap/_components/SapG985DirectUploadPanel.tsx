@@ -38,6 +38,14 @@ type Props = {
   onLog: (msg: string) => void;
 };
 
+function notifyG985UploadError(message: string): void {
+  notify.error(message, {
+    literalError: true,
+    title: 'Importación G985',
+    description: message,
+  });
+}
+
 export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -65,7 +73,7 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
       setJob(json.job);
       if (json.job.status === 'uploading') {
         setResumeHint(
-          `Transferencia pendiente de ${json.job.file_name}. Vuelva a seleccionar el mismo archivo para reanudar.`
+          `Transferencia pendiente de ${json.job.file_name}. Vuelva a seleccionar el mismo archivo para reanudar o confirmar si ya está en Storage.`
         );
         onLogRef.current(`Estado recuperado: job ${json.job.id.slice(0, 8)} en ${json.job.status}`);
       } else if (json.job.status === 'uploaded') {
@@ -132,6 +140,24 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
     );
   };
 
+  const handleProcessUploaded = async () => {
+    if (!job?.id || job.status !== 'uploaded') return;
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      onLog(`Procesar archivo G985 · job ${job.id.slice(0, 8)}…`);
+      await runProcessEtl(job.id);
+      notify.success('Importación G985 procesada en servidor (sin cruce en el navegador).');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Error al procesar el archivo';
+      setErrorMsg(message);
+      onLog(`ERROR: ${message}`);
+      notifyG985UploadError(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -151,6 +177,7 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
 
       let jobId = job?.status === 'uploading' ? job.id : '';
       let upload: { bucket: string; path: string; token: string; signedUrl?: string } | null = null;
+      let skipTus = false;
 
       if (jobId && job && job.file_name === file.name && job.file_size === file.size) {
         onLog(`Reanudando transferencia del job ${jobId.slice(0, 8)}…`);
@@ -162,14 +189,24 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
         const resumeJson = (await resumeRes.json().catch(() => ({}))) as {
           success?: boolean;
           error?: string;
+          transfer_complete?: boolean;
+          message?: string;
           job?: { id: string };
-          upload?: { bucket: string; path: string; token: string; signedUrl?: string };
+          upload?: { bucket: string; path: string; token: string; signedUrl?: string } | null;
         };
-        if (!resumeRes.ok || !resumeJson.success || !resumeJson.job?.id || !resumeJson.upload) {
+        if (!resumeRes.ok || !resumeJson.success || !resumeJson.job?.id) {
           throw new Error(resumeJson.error || 'No se pudo reautorizar la subida.');
         }
         jobId = resumeJson.job.id;
-        upload = resumeJson.upload;
+        if (resumeJson.transfer_complete) {
+          skipTus = true;
+          onLog(resumeJson.message || 'Archivo ya presente en Storage. Omitiendo TUS…');
+          setProgress(100);
+        } else if (resumeJson.upload) {
+          upload = resumeJson.upload;
+        } else {
+          throw new Error('Respuesta de reanudación incompleta: falta autorización TUS.');
+        }
       } else {
         const prepRes = await apiFetch('/api/sap/import-jobs/prepare', {
           method: 'POST',
@@ -189,10 +226,6 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
         upload = prepJson.upload;
       }
 
-      if (!upload) {
-        throw new Error('No se recibió autorización de Storage.');
-      }
-
       writeSapG985UploadResumeHint({
         jobId,
         fileName: file.name,
@@ -200,17 +233,23 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
         updatedAt: new Date().toISOString(),
       });
 
-      onLog('Cargando XLSX directo a Supabase Storage (TUS)…');
-      await uploadSapFileToStorage({
-        file,
-        bucket: upload.bucket,
-        path: upload.path,
-        token: upload.token,
-        signedUrl: upload.signedUrl,
-        allowUpsert: false,
-        onProgress: (p) => setProgress(p.percentage),
-      });
-      setProgress(100);
+      if (!skipTus) {
+        if (!upload) {
+          throw new Error('No se recibió autorización de Storage.');
+        }
+        onLog('Cargando XLSX directo a Supabase Storage (TUS)…');
+        await uploadSapFileToStorage({
+          file,
+          bucket: upload.bucket,
+          path: upload.path,
+          token: upload.token,
+          signedUrl: upload.signedUrl,
+          allowUpsert: false,
+          onProgress: (p) => setProgress(p.percentage),
+        });
+        setProgress(100);
+      }
+
       onLog('Transferencia completa. Confirmando metadatos en servidor…');
       const uploaded = await confirmUpload(jobId);
       await runProcessEtl(uploaded.id);
@@ -219,7 +258,7 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
       const message = err instanceof Error ? err.message : 'Error al transferir el archivo';
       setErrorMsg(message);
       onLog(`ERROR: ${message}`);
-      notify.error(message);
+      notifyG985UploadError(message);
     } finally {
       setBusy(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -283,12 +322,21 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
           </span>
         </div>
       )}
-      {job?.status === 'uploaded' && (
-        <div className={`mt-8 flex items-center gap-2 px-4 py-2 rounded-xl ${erpSoftStat.warning}`}>
-          <AlertTriangle className="w-5 h-5" />
-          <span className="text-xs font-black uppercase tracking-widest">
-            UPLOADED · pendiente ETL
-          </span>
+      {job?.status === 'uploaded' && !busy && (
+        <div className="mt-8 flex flex-col items-center gap-3 w-full max-w-sm">
+          <div className={`flex items-center gap-2 px-4 py-2 rounded-xl w-full ${erpSoftStat.warning}`}>
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <span className="text-xs font-black uppercase tracking-widest">
+              UPLOADED · {job.file_name}
+            </span>
+          </div>
+          <Button
+            type="button"
+            onClick={() => void handleProcessUploaded()}
+            className="w-full bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white rounded-xl font-black uppercase text-xs tracking-widest py-5"
+          >
+            Procesar archivo G985
+          </Button>
         </div>
       )}
 
