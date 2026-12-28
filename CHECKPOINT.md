@@ -13,10 +13,13 @@
 | `d19a37c0` | Matriz recuperación + CHECKPOINT inicial |
 | `09405e7b` | CHECKPOINT post G985 |
 | `aeb73c86` | Migraciones **319** (prod SHA-256) + **337** (`db39f6d6`) |
+| `fbe63482` | BOM **345/346** (reset aislado) |
+| `e5bd7c85` | Harness `provision-isolated-qa-login` (npx/cmd) |
+| `4c2faf2e` | CHECKPOINT + matriz post-QA |
 
 ## HEAD actual
 
-`aeb73c86` (+ commit local pendiente: BOM 345/346 si aplica)
+`4c2faf2e`
 
 ## Bloques completados (2026-12-27 recuperación)
 
@@ -37,8 +40,8 @@
 | `vitest src/lib/sap` | **65/65 PASS** |
 | `npx tsc --noEmit` | **FAIL** (~35 errores; partsService, PX tests, consultaPrediagnostico, reporting handler tests, tarimas/kpi, etc.) |
 | `supabase` aislado 54331 | **PASS** tras quitar BOM en **345** / **346** (migraciones aplican hasta 346) |
-| `test:qa:px-obs-001:cert` | **FAIL** — `provision-isolated-qa-login.ps1` → `npx.ps1` con `NODE_EXE` vacío en este entorno PowerShell (stack sí responde) |
-| Reporting certify aislado | **No ejecutado** (pendiente tras PX/login harness) |
+| `test:qa:px-obs-001:cert` | **PASS** — `artifacts/px-obs-001-cert.json` (requiere `.env.isolated.qa` local gitignored + Docker 54331) |
+| `test:qa:reporting-certify` aislado | **INCOMPLETE 1/9** — permisos tablas + login CENAM QA; ver `artifacts/reporting-cert/2026-12-28-01-20-17/` |
 
 ## Dictamen
 
