@@ -16,10 +16,11 @@
 | `fbe63482` | BOM **345/346** (reset aislado) |
 | `e5bd7c85` | Harness `provision-isolated-qa-login` (npx/cmd) |
 | `4c2faf2e` | CHECKPOINT + matriz post-QA |
+| `04987776` | CHECKPOINT PX PASS + reporting parcial |
 
 ## HEAD actual
 
-`4c2faf2e`
+`04987776`
 
 ## Bloques completados (2026-12-27 recuperación)
 
