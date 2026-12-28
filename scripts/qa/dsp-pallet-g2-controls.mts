@@ -7,9 +7,9 @@ import { Client } from 'pg';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog.ts';
-import { assertNotProd } from './workshop-idempotency-fixtures.ts';
-import { clearAuthSessionForQaPrep } from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness.ts';
+import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog';
+import { assertNotProd } from './workshop-idempotency-fixtures';
+import { clearAuthSessionForQaPrep } from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness';
 
 const apiUrl = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';
 const dbUrl =

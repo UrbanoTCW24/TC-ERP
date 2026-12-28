@@ -10,9 +10,10 @@ import {
   SAP_TRANSFER_ID,
   seedContextFullStack,
   snapshot,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
-import { mapClassifyRpcPayload } from '../../src/modules/sap-transfer/infrastructure/rpc/classify-equipment-batch-runner.ts';
-import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
+import { mapClassifyRpcPayload } from '../../src/modules/sap-transfer/infrastructure/rpc/classify-equipment-batch-runner';
+import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation';
+import { QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog';
 
 const apiUrl =
   process.env.CAC_ISOLATED_SUPABASE_URL ??
@@ -89,7 +90,14 @@ async function main() {
     {
       receptionId: RECEPTION_ID,
       sapTransferId: SAP_TRANSFER_ID,
-      units: [{ main_serial: '', all_series: [''] }],
+      units: [
+        {
+          main_serial: '',
+          all_series: [''],
+          brand_id: QA_BRAND_ID,
+          model_id: QA_MODEL_ID,
+        },
+      ],
       registeredBy: 'rc1-gate',
       correlationId: 'rc1:reject-all',
     },

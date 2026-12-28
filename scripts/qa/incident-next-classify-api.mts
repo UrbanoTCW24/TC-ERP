@@ -6,12 +6,12 @@ import { Client } from 'pg';
 import {
   cleanupClassifyDataFullStack,
   seedContextFullStack,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
 
 /** UUIDs válidos para Zod (.uuid()) en la ruta Next */
 const QA_RECEPTION_ID = '10000000-0000-4000-8000-000000000001';
 const QA_SAP_TRANSFER_ID = '30000000-0000-4000-8000-000000000001';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
 
 const BASE = process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3001';
 const apiUrl = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';

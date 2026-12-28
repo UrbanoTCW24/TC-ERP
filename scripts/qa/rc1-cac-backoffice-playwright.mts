@@ -14,9 +14,9 @@ import {
   RECEPTION_ID_QA,
   SAP_TRANSFER_ID_QA,
   seedContextFullStack,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
-import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation.ts';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
+import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3002').replace(
   '127.0.0.1',

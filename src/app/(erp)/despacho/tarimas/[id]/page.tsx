@@ -243,7 +243,7 @@ export default function TarimaDetallePage() {
       backHref="/despacho/tarimas/lista"
       actions={
         pallet ? (
-          <motionActions
+          <PalletDetailActions
             status={pallet.status}
             revalidationStatus={pallet.revalidation_status}
             busy={actionBusy}
@@ -268,7 +268,7 @@ export default function TarimaDetallePage() {
           </div>
 
           <Card className="p-4 grid md:grid-cols-2 gap-3 text-sm">
-            <motionFacts {...pallet} brandName={brandName} modelName={modelName} />
+            <PalletDetailFacts {...pallet} brandName={brandName} modelName={modelName} />
           </Card>
 
           {canScan ? (
@@ -357,7 +357,7 @@ export default function TarimaDetallePage() {
   );
 }
 
-function motionActions({
+function PalletDetailActions({
   status,
   revalidationStatus,
   busy,
@@ -419,7 +419,7 @@ function motionActions({
   );
 }
 
-function motionFacts({
+function PalletDetailFacts({
   destination,
   material_sap,
   valuation_bucket,

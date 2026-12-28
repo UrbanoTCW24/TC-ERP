@@ -18,7 +18,7 @@ export const POST = withErrorHandler(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const authStart = performance.now();
     const pre = await palletRoutePreflight(req, 'pallet_scan');
-    if ('response' in pre) return pre.response;
+    if (!pre.ok) return pre.response;
     const authMs = Math.round(performance.now() - authStart);
 
     const { id } = PalletIdParams.parse(await ctx.params);

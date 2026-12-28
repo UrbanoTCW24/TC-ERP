@@ -3,13 +3,13 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withQaPg } from './lib/qa-pg.mts';
+import { withQaPg } from './lib/qa-pg';
 
 async function main() {
   const year = Number(process.env.REPORTING_CERT_YEAR ?? 2026);
 
   const data = await withQaPg(async (client) => {
-    const res = await client.query<{ classified_at: string }>(
+    const res = await client.query<{ classified_at: string | Date }>(
       `SELECT classified_at FROM public.cac_tray_units
        WHERE is_active = true AND service_order_id IS NOT NULL
          AND classified_at >= make_date($1::int, 1, 1)

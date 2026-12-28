@@ -6,8 +6,8 @@ import { createClient } from '@supabase/supabase-js';
 import {
   cleanupClassifyDataFullStack,
   seedContextFullStack,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
 
 const QA_RECEPTION_ID = '10000000-0000-4000-8000-000000000001';
 const QA_SAP_TRANSFER_ID = '30000000-0000-4000-8000-000000000001';

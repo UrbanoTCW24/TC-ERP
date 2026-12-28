@@ -9,7 +9,7 @@ import {
   devStartAllowed,
   resolveDevSupabaseUrl,
   type SupabaseTarget,
-} from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+} from '../src/lib/dev-env/resolveDevSupabaseEnv';
 
 const cwd = process.cwd();
 const workdir = join(cwd, '.supabase-isolated-work', 'supabase');

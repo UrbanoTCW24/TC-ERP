@@ -24,7 +24,7 @@ describe('GenerateReportHandler — validaciones Motor de Reportes', () => {
       filters: {},
     });
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/desconocido/i);
+    if (!result.success) expect(result.error).toMatch(/desconocido/i);
   });
 
   it('exige rango de fechas cuando requiresDateRange y sin allData', async () => {
@@ -40,7 +40,7 @@ describe('GenerateReportHandler — validaciones Motor de Reportes', () => {
       filters: {},
     });
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/rango de fechas/i);
+    if (!result.success) expect(result.error).toMatch(/rango de fechas/i);
   });
 
   it('CENAM exige mes específico', async () => {
@@ -60,6 +60,6 @@ describe('GenerateReportHandler — validaciones Motor de Reportes', () => {
       filters: { year: '2026' },
     });
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/mes específico/i);
+    if (!result.success) expect(result.error).toMatch(/mes específico/i);
   });
 });

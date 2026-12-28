@@ -15,8 +15,8 @@ import {
   reportingCertAnonKey,
   reportingCertServiceRoleKey,
   reportingCertSupabaseUrl,
-} from './lib/reporting-qa-auth.mts';
-import { exportCenamQaXlsx } from './lib/cenam-qa-export.mts';
+} from './lib/reporting-qa-auth';
+import { exportCenamQaXlsx } from './lib/cenam-qa-export';
 
 config({ path: join(process.cwd(), '.env.local'), override: true });
 if (process.env.REPORTING_CERT_PROD?.trim() !== '1') {
@@ -392,7 +392,7 @@ async function main() {
       const durationMs = Math.round(performance.now() - t0);
 
       if (!result.success || !result.buffer) {
-        const err = result.error ?? 'Export falló';
+        const err = result.success ? 'Export falló' : (result.error ?? 'Export falló');
         const emptyEligible =
           /no hay|sin datos|sin filas|no se encontraron/i.test(err) &&
           code !== 'OPERACIONES_MENSUAL_TECNOLOGIA';

@@ -16,7 +16,7 @@ import {
   seedWorkshopSeries,
   sqlReconcile,
   cleanupWorkshopQa,
-} from './workshop-idempotency-fixtures.ts';
+} from './workshop-idempotency-fixtures';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://localhost:3001').replace(
   '127.0.0.1',

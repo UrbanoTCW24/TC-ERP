@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { parseEnvFile, devStartAllowed, resolveDevSupabaseUrl } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import { parseEnvFile, devStartAllowed, resolveDevSupabaseUrl } from '../src/lib/dev-env/resolveDevSupabaseEnv';
 
 const BASE = (process.env.DEV_LOCAL_BASE_URL ?? 'http://localhost:3000').replace(/127\.0\.0\.1/, 'localhost');
 const OUT = join(process.cwd(), 'artifacts', 'dev-local-module-matrix.json');

@@ -127,7 +127,19 @@ export async function runKpiAuditFeedSync(supabase: SupabaseClient): Promise<Syn
     return { processId: PROCESS_ID, status: 'success', rowsRead: 0, rowsAffected: 0 };
   }
 
-  const ledgerRows: Array<Record<string, unknown>> = [];
+  type KpiLedgerRow = {
+    audit_id: string;
+    fecha: string;
+    proceso: string;
+    metrica: string;
+    user_id: string | null;
+    record_id: string | null;
+    dimension_key: string;
+    branch_id: string | null;
+    valor: number;
+  };
+
+  const ledgerRows: KpiLedgerRow[] = [];
 
   for (const log of batch) {
     const metrics = classifyAuditMetrics(log);

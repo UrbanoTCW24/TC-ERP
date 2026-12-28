@@ -114,7 +114,8 @@ export function SapG985DirectUploadPanel({ fileInputRef, onLog }: Props) {
     const processJson = (await processRes.json().catch(() => ({}))) as {
       success?: boolean;
       error?: string;
-      job?: JobSnapshot & { serials?: unknown };
+      serials?: unknown;
+      job?: JobSnapshot;
     };
     if (processJson.serials !== undefined) {
       throw new Error('El ETL no debe devolver series al navegador.');

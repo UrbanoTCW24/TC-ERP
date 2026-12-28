@@ -65,7 +65,10 @@ function renderCombinedAnexoTable(
 /** Anexo hoja 2 — óptico + tráfico/puertos compacto (2 hojas carta). */
 export function renderOntCertificateAnexoFromReport(report: Record<string, unknown>): string {
   const hasPortsTable = reportHasEthernetPorts(report);
-  const flowsForPrint = filterOntAnexoFlows(report.flows, { hasPortsTable });
+  const flowsForPrint = filterOntAnexoFlows(
+    Array.isArray(report.flows) ? report.flows : [],
+    { hasPortsTable },
+  );
   const ports = Array.isArray(report.ports)
     ? report.ports.filter(isPlainObject)
     : [];

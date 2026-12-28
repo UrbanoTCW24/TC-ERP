@@ -6,8 +6,8 @@ import { chromium } from 'playwright';
 import { createServerClient } from '@supabase/ssr';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
-import { resolveAuth02Credentials } from './auth-02-resolve-credentials.ts';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
+import { resolveAuth02Credentials } from './auth-02-resolve-credentials';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL ?? 'https://tc-erp.vercel.app').replace(/\/$/, '');
 const EVIDENCE = '.tmp-p0-cac-reception-uix-playwright.json';

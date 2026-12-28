@@ -1,4 +1,4 @@
-import { DEV_PORT, DEV_URL, inspectDevPort, readPidRecord } from '../src/lib/dev-env/devServerProcess.ts';
+import { DEV_PORT, DEV_URL, inspectDevPort, readPidRecord } from '../src/lib/dev-env/devServerProcess';
 
 const cwd = process.cwd();
 const inspection = await inspectDevPort(cwd, DEV_PORT);

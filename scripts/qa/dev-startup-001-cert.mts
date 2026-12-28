@@ -12,7 +12,7 @@ import {
   inspectDevPort,
   listListenPids,
   waitForPortFree,
-} from '../../src/lib/dev-env/devServerProcess.ts';
+} from '../../src/lib/dev-env/devServerProcess';
 
 const cwd = process.cwd();
 const OUT = join(cwd, 'artifacts', 'dev-startup-001-cert.json');

@@ -7,12 +7,12 @@ import { Client } from 'pg';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog.ts';
-import { assertNotProd } from './workshop-idempotency-fixtures.ts';
+import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog';
+import { assertNotProd } from './workshop-idempotency-fixtures';
 import {
   clearAuthSessionForQaPrep,
   setAuthSession,
-} from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness.ts';
+} from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness';
 
 const BASE = (process.env.DSP_PALLET_PERF_BASE_URL ?? 'http://localhost:3002').replace('127.0.0.1', 'localhost');
 const DEV_BASE = (process.env.DSP_PALLET_DEV_BASE_URL ?? 'http://localhost:3001').replace('127.0.0.1', 'localhost');

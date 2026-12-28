@@ -3,7 +3,7 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { withQaPg } from './lib/qa-pg.mts';
+import { withQaPg } from './lib/qa-pg';
 
 const YEAR = Number(process.env.REPORTING_CERT_YEAR ?? 2026);
 const MONTH = Number(process.env.REPORTING_CERT_CENAM_MONTH ?? 12);

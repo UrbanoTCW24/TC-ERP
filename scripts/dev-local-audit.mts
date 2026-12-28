@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
-import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv';
 
 const cwd = process.cwd();
 const OUT = join(cwd, 'artifacts', 'dev-local-audit.json');

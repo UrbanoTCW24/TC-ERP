@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseEnvFile } from './resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from './resolveDevSupabaseEnv';
 
 export const LOCAL_API_URL = 'http://127.0.0.1:54321';
 export const LOCAL_PROJECT_ID = 'tc-erp-local';

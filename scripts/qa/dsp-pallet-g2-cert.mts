@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
 
 process.env.NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE ??= 'isolated-qa';
 

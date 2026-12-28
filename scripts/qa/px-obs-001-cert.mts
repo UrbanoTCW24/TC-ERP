@@ -15,8 +15,8 @@ import {
   fetchIsolatedHealth,
   ISOLATED_API_URL,
   waitForIsolatedHealth,
-} from '../../src/lib/dev-env/isolatedStack.ts';
-import { devStartAllowed, resolveDevSupabaseUrl } from '../../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+} from '../../src/lib/dev-env/isolatedStack';
+import { devStartAllowed, resolveDevSupabaseUrl } from '../../src/lib/dev-env/resolveDevSupabaseEnv';
 
 const cwd = process.cwd();
 const started = Date.now();

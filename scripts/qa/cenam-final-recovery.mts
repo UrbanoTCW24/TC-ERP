@@ -6,7 +6,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { reportingCertSupabaseUrl } from './lib/reporting-qa-auth.mts';
+import { reportingCertSupabaseUrl } from './lib/reporting-qa-auth';
 
 const OUT = join(
   process.cwd(),

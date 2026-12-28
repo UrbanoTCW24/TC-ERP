@@ -983,8 +983,8 @@ export async function capturePxEquipment(input: {
       (parsed.code === 'SAP_NOT_REGISTERED' || parsed.code === 'SAP_SOURCE_UNAVAILABLE')
     ) {
       const serialLabel = input.mainSerial.trim().toUpperCase();
-      void supabase
-        .rpc('px_log_activity', {
+      void Promise.resolve(
+        supabase.rpc('px_log_activity', {
           p_reception_id: input.receptionId,
           p_box_id: input.boxId,
           p_activity_type: 'capture_rejected_sap',
@@ -996,9 +996,8 @@ export async function capturePxEquipment(input: {
             reason: parsed.code,
             message: error.message,
           },
-        })
-        .then(() => undefined)
-        .catch(() => undefined);
+        }),
+      ).catch(() => undefined);
     }
     const metricSpans = buildPxRpcMetricSpans(null, started, input.clientEnqueuedAt);
     await emitPxCaptureMetric({

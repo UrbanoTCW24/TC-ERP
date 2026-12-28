@@ -7,7 +7,7 @@ import { Client } from 'pg';
 import {
   auditClassifyRpcState,
   readPublicClassifyFunctionDef,
-} from '../../src/modules/recepcion/server/classifyMigrationHarness.ts';
+} from '../../src/modules/recepcion/server/classifyMigrationHarness';
 import {
   cleanupClassifyDataFullStack,
   establishClassifyAuthSession,
@@ -15,7 +15,7 @@ import {
   SAP_TRANSFER_ID,
   seedContextFullStack,
   snapshot,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
 
 const dbUrl =
   process.env.CLASSIFY_FULL_DATABASE_URL?.trim() ||

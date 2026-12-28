@@ -1218,7 +1218,7 @@ export async function receivePurchaseOrder(opts: {
 
 export async function getPartsAnalytics(db?: SupabaseClient) {
   const admin = adminClient(db);
-  const [catalog, pendingReqs, pendingReturns, dispatches, purchases] = await Promise.all([
+  const [catalog, pendingReqs, pendingReturns, pendingNotReceived, dispatches, purchases] = await Promise.all([
     listPartsCatalog(admin, { activeOnly: false }),
     admin.from('part_requests').select('id', { count: 'exact', head: true }).in('status', ['PENDING', 'PARTIAL']),
     admin.from('part_dispatch_items').select('id', { count: 'exact', head: true }).eq('return_status', 'PENDING'),
@@ -1325,7 +1325,7 @@ export async function getPartsAnalytics(db?: SupabaseClient) {
       below_min: reorderAlerts.length,
       requests_without_stock: withoutStock.length,
       reserved_skus: catalog.filter((c: any) => Number(c.qty_reserved) > 0).length,
-      parts_not_received: notReceivedCount ?? 0,
+      parts_not_received: pendingNotReceived.count ?? notReceivedCount ?? 0,
     },
     notReceived: notReceivedRows ?? [],
     consumption: [...consumptionMap.values()].sort((a, b) => b.cost - a.cost),

@@ -12,9 +12,9 @@ import {
   LOCAL_API_URL,
   readLocalSupabaseStatus,
   writeDevelopmentLocalEnv,
-} from '../src/lib/dev-env/localDevStack.ts';
-import { applyDevLocalLoginEnvFromFile } from '../src/lib/dev-env/provisionLocalDevLoginUser.ts';
-import { fetchIsolatedHealth } from '../src/lib/dev-env/isolatedStack.ts';
+} from '../src/lib/dev-env/localDevStack';
+import { applyDevLocalLoginEnvFromFile } from '../src/lib/dev-env/provisionLocalDevLoginUser';
+import { fetchIsolatedHealth } from '../src/lib/dev-env/isolatedStack';
 
 const cwd = process.cwd();
 const started = Date.now();

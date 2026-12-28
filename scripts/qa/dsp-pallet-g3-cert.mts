@@ -9,8 +9,8 @@ import { Client } from 'pg';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { clearAuthSessionForQaPrep } from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness.ts';
-import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog.ts';
+import { clearAuthSessionForQaPrep } from '../../src/modules/despacho/pallet/dispatchPalletEphemeralHarness';
+import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog';
 
 const BUILD = (process.env.DSP_PALLET_PERF_BASE_URL ?? 'http://127.0.0.1:3002').replace(
   'localhost',

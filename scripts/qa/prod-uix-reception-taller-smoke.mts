@@ -7,12 +7,12 @@ import { chromium } from 'playwright';
 import { createServerClient } from '@supabase/ssr';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
-import { resolveAuth02Credentials } from './auth-02-resolve-credentials.ts';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
+import { resolveAuth02Credentials } from './auth-02-resolve-credentials';
 import {
   selectionMatchesWorkshopTab,
   workshopQueueRowCurrentStatusFromApi,
-} from '../../src/modules/workshop/shared/workshopTabStatus.ts';
+} from '../../src/modules/workshop/shared/workshopTabStatus';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL ?? 'https://tc-erp.vercel.app').replace(/\/$/, '');
 const EVIDENCE = '.tmp-prod-uix-reception-taller-smoke.json';

@@ -17,7 +17,7 @@ const Body = z.object({
 export const POST = withErrorHandler(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const pre = await palletRoutePreflight(req, 'pallet_unlink_outbound');
-    if ('response' in pre) return pre.response;
+    if (!pre.ok) return pre.response;
     const { id } = PalletIdParams.parse(await ctx.params);
     const body = Body.parse(await req.json());
     const { data, error } = await rpcDispatchPalletUnlinkOutbound(pre.db, {

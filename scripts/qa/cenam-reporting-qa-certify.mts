@@ -8,8 +8,8 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createReportingQaUserClient } from './lib/reporting-qa-auth.mts';
-import { exportCenamQaXlsx } from './lib/cenam-qa-export.mts';
+import { createReportingQaUserClient } from './lib/reporting-qa-auth';
+import { exportCenamQaXlsx } from './lib/cenam-qa-export';
 
 const OUT = join(
   process.cwd(),

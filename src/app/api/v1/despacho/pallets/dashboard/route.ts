@@ -6,20 +6,6 @@ import { enforceDispatchPalletRole } from '@/modules/despacho/pallet/dispatchPal
 import { assertDspPalletApiEnabled } from '@/modules/despacho/pallet/dispatchPalletApiGuard';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 
-import type { SupabaseClient } from '@supabase/supabase-js';
-
-async function countWhere(
-  supabase: SupabaseClient,
-  table: 'dispatch_pallets' | 'dispatch_logistics_reservations',
-  apply: (q: ReturnType<SupabaseClient['from']>) => ReturnType<SupabaseClient['from']>
-) {
-  let q = supabase.from(table).select('*', { count: 'exact', head: true });
-  q = apply(q);
-  const { count, error } = await q;
-  if (error) throw error;
-  return count ?? 0;
-}
-
 export const GET = withErrorHandler(
   async (req: Request) => {
     const disabled = assertDspPalletApiEnabled();
@@ -34,35 +20,43 @@ export const GET = withErrorHandler(
     const supabase = dispatchPalletReadSupabase(auth);
 
     const [
-      openCount,
-      closedCount,
-      linkedOutboundCount,
-      dispatchedCount,
-      cancelledCount,
-      revalidationPendingCount,
-      reservedEquipmentCount,
+      openRes,
+      closedRes,
+      linkedRes,
+      dispatchedRes,
+      cancelledRes,
+      revalidationRes,
+      reservedRes,
     ] = await Promise.all([
-      countWhere(supabase, 'dispatch_pallets', (q) => q.eq('status', 'ABIERTA')),
-      countWhere(supabase, 'dispatch_pallets', (q) => q.eq('status', 'CERRADA')),
-      countWhere(supabase, 'dispatch_pallets', (q) => q.eq('status', 'VINCULADA_OUTBOUND')),
-      countWhere(supabase, 'dispatch_pallets', (q) => q.eq('status', 'DESPACHADA')),
-      countWhere(supabase, 'dispatch_pallets', (q) => q.eq('status', 'CANCELADA')),
-      countWhere(supabase, 'dispatch_pallets', (q) =>
-        q.eq('revalidation_status', 'REVALIDATION_REQUIRED').in('status', ['CERRADA', 'VINCULADA_OUTBOUND'])
-      ),
-      countWhere(supabase, 'dispatch_logistics_reservations', (q) =>
-        q.is('released_at', null).eq('reservation_kind', 'PALLET')
-      ),
+      supabase.from('dispatch_pallets').select('*', { count: 'exact', head: true }).eq('status', 'ABIERTA'),
+      supabase.from('dispatch_pallets').select('*', { count: 'exact', head: true }).eq('status', 'CERRADA'),
+      supabase.from('dispatch_pallets').select('*', { count: 'exact', head: true }).eq('status', 'VINCULADA_OUTBOUND'),
+      supabase.from('dispatch_pallets').select('*', { count: 'exact', head: true }).eq('status', 'DESPACHADA'),
+      supabase.from('dispatch_pallets').select('*', { count: 'exact', head: true }).eq('status', 'CANCELADA'),
+      supabase
+        .from('dispatch_pallets')
+        .select('*', { count: 'exact', head: true })
+        .eq('revalidation_status', 'REVALIDATION_REQUIRED')
+        .in('status', ['CERRADA', 'VINCULADA_OUTBOUND']),
+      supabase
+        .from('dispatch_logistics_reservations')
+        .select('*', { count: 'exact', head: true })
+        .is('released_at', null)
+        .eq('reservation_kind', 'PALLET'),
     ]);
 
+    for (const r of [openRes, closedRes, linkedRes, dispatchedRes, cancelledRes, revalidationRes, reservedRes]) {
+      if (r.error) throw r.error;
+    }
+
     return NextResponse.json({
-      openCount,
-      closedCount,
-      reservedEquipmentCount,
-      revalidationPendingCount,
-      linkedOutboundCount,
-      dispatchedCount,
-      cancelledCount,
+      openCount: openRes.count ?? 0,
+      closedCount: closedRes.count ?? 0,
+      reservedEquipmentCount: reservedRes.count ?? 0,
+      revalidationPendingCount: revalidationRes.count ?? 0,
+      linkedOutboundCount: linkedRes.count ?? 0,
+      dispatchedCount: dispatchedRes.count ?? 0,
+      cancelledCount: cancelledRes.count ?? 0,
     });
   },
   { module: 'despacho', action: 'pallet_dashboard', roles: ROLES_BODEGA_DESPACHO }

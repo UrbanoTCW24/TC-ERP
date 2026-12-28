@@ -5,7 +5,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
-import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+import { parseEnvFile } from '../src/lib/dev-env/resolveDevSupabaseEnv';
 
 async function main() {
   const cwd = process.cwd();

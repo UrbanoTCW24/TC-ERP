@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { FlaskConical, Save, AlertTriangle } from 'lucide-react';
 import { ModulePage } from '@/components/module-page';
 import { Button, Badge, notify, confirmDialog } from '@/components/ui';
-import { apiFetch } from '@/lib/http/apiFetch';
+import { apiFetch, readApiJson } from '@/lib/http/apiFetch';
 import type { LabGatePolicyDto } from '@/modules/lab-certification/application/labGatePolicyService';
 
 type AuditRow = {
@@ -28,11 +28,13 @@ export default function LabCertificationPolicyPage() {
     setLoading(true);
     try {
       const [pRes, aRes] = await Promise.all([
-        apiFetch<{ policy: LabGatePolicyDto }>('/api/v1/admin/lab-gate-policy'),
-        apiFetch<{ audit: AuditRow[] }>('/api/v1/admin/lab-gate-policy/audit'),
+        apiFetch('/api/v1/admin/lab-gate-policy'),
+        apiFetch('/api/v1/admin/lab-gate-policy/audit'),
       ]);
-      setPolicy(pRes.policy);
-      setAudit(aRes.audit ?? []);
+      const pJson = await readApiJson<{ policy: LabGatePolicyDto }>(pRes);
+      const aJson = await readApiJson<{ audit: AuditRow[] }>(aRes);
+      setPolicy(pJson.policy);
+      setAudit(aJson.audit ?? []);
     } catch (err) {
       notify.error(err instanceof Error ? err.message : 'No se pudo cargar la política TC-LAB');
     } finally {

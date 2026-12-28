@@ -11,7 +11,7 @@ import {
   qaLoginCredentials,
   reportingCertAnonKey,
   reportingCertSupabaseUrl,
-} from './lib/reporting-qa-auth.mts';
+} from './lib/reporting-qa-auth';
 
 type CheckResult = { id: string; pass: boolean; detail: string };
 
@@ -118,7 +118,7 @@ async function main() {
     detail: 'Contrato 243: GRANT EXECUTE ON get/refresh TO authenticated (validar en SQL QA)',
   });
 
-  const { exportCenamQaXlsx } = await import('./lib/cenam-qa-export.mts');
+  const { exportCenamQaXlsx } = await import('./lib/cenam-qa-export.ts');
   try {
     const exp = await exportCenamQaXlsx(userClient, { year: '2026', month: '6', country: 'GT' });
     checks.push({

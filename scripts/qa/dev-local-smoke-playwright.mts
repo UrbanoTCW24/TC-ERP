@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { stringToBase64URL } from '@supabase/ssr/dist/module/utils/base64url.js';
-import { parseEnvFile } from '../../src/lib/dev-env/resolveDevSupabaseEnv.ts';
-import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
+import { parseEnvFile } from '../../src/lib/dev-env/resolveDevSupabaseEnv';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
 
 const BASE = (process.env.DEV_LOCAL_E2E_BASE_URL ?? 'http://localhost:3000').replace(/127\.0\.0\.1/, 'localhost');
 const OUT = join(process.cwd(), 'artifacts', 'dev-local-smoke-playwright.json');

@@ -11,7 +11,7 @@ import {
   isCloudDevTarget,
   parseEnvFile,
   resolveDevSupabaseUrl,
-} from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+} from '../src/lib/dev-env/resolveDevSupabaseEnv';
 import {
   DEV_PORT,
   DEV_URL,
@@ -20,7 +20,7 @@ import {
   killProcessTree,
   waitForPortFree,
   writePidRecord,
-} from '../src/lib/dev-env/devServerProcess.ts';
+} from '../src/lib/dev-env/devServerProcess';
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const root = dirname(scriptsDir);

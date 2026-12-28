@@ -4,7 +4,7 @@
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
-import { LOCAL_API_URL, readLocalSupabaseStatus } from '../src/lib/dev-env/localDevStack.ts';
+import { LOCAL_API_URL, readLocalSupabaseStatus } from '../src/lib/dev-env/localDevStack';
 import {
   applyDevLocalLoginEnvFromFile,
   DEV_ADMIN_EMAIL,
@@ -13,7 +13,7 @@ import {
   DEV_EXTRA_FULL_NAME_DEFAULT,
   provisionLocalDevLoginUser,
   ensureServiceRoleAuthzGrants,
-} from '../src/lib/dev-env/provisionLocalDevLoginUser.ts';
+} from '../src/lib/dev-env/provisionLocalDevLoginUser';
 
 function assertLocalOnly(apiUrl: string) {
   const u = apiUrl.trim().replace(/\/$/, '');

@@ -29,22 +29,26 @@ export async function enforceDispatchPalletRole(auth: ApiAuthResult): Promise<Ne
   return null;
 }
 
+export type PalletRoutePreflight =
+  | { ok: false; response: NextResponse }
+  | { ok: true; auth: ApiAuthResult; db: ReturnType<typeof resolveDispatchPalletReadClient>['client'] };
+
 export async function palletRoutePreflight(
   req: Request,
   _action: string,
   _roles: typeof ROLES_BODEGA_DESPACHO = ROLES_BODEGA_DESPACHO
-) {
+): Promise<PalletRoutePreflight> {
   const disabled = assertDspPalletApiEnabled();
-  if (disabled) return { response: disabled } as const;
+  if (disabled) return { ok: false, response: disabled };
 
   const auth = await requireApiUser(req);
-  if (auth instanceof NextResponse) return { response: auth } as const;
+  if (auth instanceof NextResponse) return { ok: false, response: auth };
 
   const roleCheck = await enforceDispatchPalletRole(auth);
-  if (roleCheck) return { response: roleCheck } as const;
+  if (roleCheck) return { ok: false, response: roleCheck };
 
   const { client } = resolveDispatchPalletReadClient(auth);
-  return { auth, db: client } as const;
+  return { ok: true, auth, db: client };
 }
 
 export function palletRpcErrorResponse(error: { message: string }) {

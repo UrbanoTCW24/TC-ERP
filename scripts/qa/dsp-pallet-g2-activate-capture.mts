@@ -8,7 +8,7 @@ import { stringToBase64URL } from '@supabase/ssr/dist/module/utils/base64url.js'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
-import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace.ts';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
 
 process.env.NEXT_PUBLIC_TC_ERP_RUNTIME_PROFILE ??= 'isolated-qa';
 

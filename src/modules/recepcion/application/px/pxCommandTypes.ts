@@ -15,6 +15,10 @@ export type PxCatalogModel = {
   name: string;
   brand_id?: string;
   technology_id?: string;
+  digits_per_series?: unknown;
+  digitsPerSeries?: unknown;
+  series_count?: number | null;
+  seriesCount?: number | null;
 };
 
 export type PxSessionCommands = {

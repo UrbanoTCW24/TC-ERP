@@ -5,12 +5,19 @@ import { usePathname } from 'next/navigation';
 import { erpTab } from '@/lib/design/tokens';
 import { LayoutDashboard, Plus, Layers, History } from 'lucide-react';
 
-const links = [
+type PalletNavLink = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+};
+
+const links: PalletNavLink[] = [
   { href: '/despacho/tarimas', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/despacho/tarimas/crear', label: 'Crear tarima', icon: Plus },
   { href: '/despacho/tarimas/lista', label: 'Tarimas', icon: Layers },
   { href: '/despacho/tarimas/historial', label: 'Historial', icon: History },
-] as const;
+];
 
 export function PalletSubNav() {
   const pathname = usePathname();

@@ -1,7 +1,7 @@
 import {
   isCloudDevTarget,
   resolveDevSupabaseUrl,
-} from '../src/lib/dev-env/resolveDevSupabaseEnv.ts';
+} from '../src/lib/dev-env/resolveDevSupabaseEnv';
 
 const localMode = process.env.TC_ERP_DEV_TARGET === 'local';
 const r = resolveDevSupabaseUrl(process.cwd(), { ignoreDevelopmentLocal: !localMode });

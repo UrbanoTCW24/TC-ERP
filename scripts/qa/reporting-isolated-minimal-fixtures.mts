@@ -1,7 +1,7 @@
 /**
  * Fixtures mínimos QA aislado para reportes bodega/despacho (sin tocar providers).
  */
-import { withQaPg } from './lib/qa-pg.mts';
+import { withQaPg } from './lib/qa-pg';
 
 async function main() {
   const summary = await withQaPg(async (client) => {

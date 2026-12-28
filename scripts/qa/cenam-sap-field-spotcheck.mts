@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as XLSX from 'xlsx';
-import { withQaPg } from './lib/qa-pg.mts';
+import { withQaPg } from './lib/qa-pg';
 
 const file = process.argv[2];
 if (!file) {

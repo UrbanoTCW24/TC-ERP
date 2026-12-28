@@ -3,7 +3,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
 
 const BASE = process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3001';
 const apiUrl = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';
