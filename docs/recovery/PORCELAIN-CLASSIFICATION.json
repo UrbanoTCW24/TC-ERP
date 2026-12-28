@@ -1,0 +1,5280 @@
+{
+  "generatedAt": "2026-12-28T21:47:36.209Z",
+  "refs": {
+    "develop": "develop",
+    "rc3": "5f5849eb",
+    "consolidated": "3987e5de",
+    "unified": "recovery/tc-erp-unified-001"
+  },
+  "baselineCount": 224,
+  "currentCount": 225,
+  "posteriorCount": 82,
+  "counts": {
+    "GENERATED_ARTIFACT": 94,
+    "DOCUMENTATION": 28,
+    "UNKNOWN": 38,
+    "DEPENDENCY": 2,
+    "TEST_ONLY": 41,
+    "PARTIALLY_INTEGRATED": 12,
+    "ALREADY_INTEGRATED": 10
+  },
+  "baseline": [
+    {
+      "worktree": "TC-ERP",
+      "path": "ackage-lock.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "ackage.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "artifacts/.tmp-vercel-prod.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "dotnet/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "tc-erp-release-login/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "web/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "gitignore",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "ocs/audits/TC-ERP-RELEASE-04-WORKSHOP-QC-GATE.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "ackage.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "cripts/qa/incident-px-two-tabs-isolated.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "cripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "cripts/qa/workshop-p1-security-gate.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".next-isolated-cac/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".supabase-isolated-cac-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-cac-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-cac-backoffice-playwright.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-sql-certify.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-tsc.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-supabase-status.err",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-supabase-status.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "docs/ai/QA-ISOLATED-BOOTSTRAP.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/invoke-tsx.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-bootstrap.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-env.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-guards.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-login.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-login.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-workshop-fixtures.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-workshop-fixtures.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/validate-isolated-authz-me.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/validate-isolated-authz-me.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/verify-isolated-qa-users.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/verify-isolated-qa-users.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "src/lib/supabase/provision-isolated-qa-login.test.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "rc/app/page.tsx",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "sconfig.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".next-isolated-cac/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".next-prod-local/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".supabase-isolated-cac-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".tmp-cac-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "artifacts/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-FASE6-EXECUTION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-PRODUCTION-RECOVERY.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-T0-FINAL-GATE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/cac-recovery-rollback/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-build-rollback-bundle.mjs",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-extract-prod-def.mjs",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-final-gate.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "supabase/.temp/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "HECKPOINT.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "rtifacts/dsp-perf-001-full-cert.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "rtifacts/master-release-functional-20/t19-consulta.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "rtifacts/px-obs-g985/anon-grants-gate.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "rtifacts/tc-erp-dsp-pallet-001-build-listener-verify.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "rtifacts/tc-erp-dsp-pallet-001-g3.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "sconfig.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".next-isolated-prod/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-build-last.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-build-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-grants-authenticated.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-grants-service-role.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-isolated-build.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-isolated-reset-px.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-master-functional-20.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-functional-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-matrix-18-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-matrix-18.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac-2.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac-backoffice-playwright.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-cenam-seed.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console-2.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console-3.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-pass.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-fixtures-2.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-fixtures.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-t01-t03.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-tsc-errors.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-vitest-last.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-vitest-rc3.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t01-t05-start.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t05.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t10.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t20-final.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/g985-cert-150000.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/screenshots/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t01-t03-auth.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t01-t03-summary.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/px-obs-001-cert.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/TC_ERP_FULL_FUNCTIONAL_PARITY_READY.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/TC_ERP_V1_PRODUCTION_DEPLOYED.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/prod-g985-inventory-republish.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "scripts/qa/prod-g985-inventory-republish.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "ocs/audits/TC-ERP-DSP-PALLET-001-ENTREGA-DEFINITIVA.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "cripts/build-start-isolated-prod.ps1",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "cripts/dev-isolated.ps1",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "cripts/qa/dsp-pallet-g2-perf-gate.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "cripts/qa/dsp-pallet-g3-cert.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "cripts/qa/dsp-pallet-verify-build-listener.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/(erp)/despacho/page.tsx",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/(erp)/despacho/tarimas/[id]/page.tsx",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/api/v1/despacho/pallets/[id]/clear-revalidation/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/api/v1/despacho/pallets/[id]/dispatch/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/api/v1/despacho/pallets/[id]/link-outbound/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/api/v1/despacho/pallets/[id]/scan/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/app/api/v1/despacho/pallets/[id]/unlink-outbound/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/middleware.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/modules/despacho/pallet/ui/PalletScanField.tsx",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/shared/feature-flags/rlsReads.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/shared/infrastructure/http/requireApiUser.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "rc/shared/infrastructure/http/verifySupabaseAccessToken.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "sconfig.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": ".next-isolated-prod/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-perf-gate-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-perf-gate-run2.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/00-home.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/01-despacho-tab-tarimas.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/02-tarimas-route.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/debug-despacho.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/next-build-isolated-prod.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-db-grants-check.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-debug-page.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-shot-tarimas.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-jwt-verify-smoke.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-perf-series-batch.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-scan-timing-smoke.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "cripts/qa/px-obs-001-functional.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".local/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "artifacts/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-http-ui-verify.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-non-regression.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-rollback-verify.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-ui-playwright.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rtifacts/sap-g985-mvp-hardening-002.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rtifacts/sap-g985-rc003-preview-cert-001.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rtifacts/sap-g985-rc003-user-wait-metrics.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rtifacts/sap-g985-release-candidate-003.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/architecture/SAP-G985-IMPORT-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-IMPORT-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-MVP-HARDENING-002.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-PRODUCTION-RELEASE-004.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-FINAL-CLOSE.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-PR-BASE-REPAIR-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-PREVIEW-CERT-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-PREVIEW-RECOVERY-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-QA-INFRA-FINAL-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RELEASE-004-UNBLOCK-P1-P2.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-RELEASE-CANDIDATE-003.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ocs/audits/SAP-G985-SUPABASE-QA-PREVIEW-REQ.md",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "ackage.json",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/dev-isolated.ps1",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-g985-xlsx-size.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-import-001-g1-cert.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-mvp-etl-001-e2e.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-mvp-hardening-002-benchmark.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-mvp-hardening-002-concurrency.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-mvp-hardening-002-idempotency.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-mvp-hardening-002-integrity.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-preview-db-remote.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-preview-env-guard.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-rc003-playwright-smoke.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-rc003-profile-parity.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-rc003-size-matrix.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-storage-qa.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "cripts/qa/sap-g985-storage-security-p0.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/app/api/sap/import-jobs/[jobId]/process/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/lib/sap/assertSapServerServiceRole.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/lib/sap/sapG985StorageObjectMeta.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/lib/sap/sapG985UploadConfirm.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/lib/sap/sapG985UploadResume.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "rc/lib/sap/sapImportAudit.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "upabase/migrations/338_sap_imports_storage_hardening.sql",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/.tmp-sap-pw-smoke-200.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/.tmp-sap-pw-smoke-50.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/g1-cert-hardening-close.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/g1-cert-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/mvp-etl-supabase-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e-149k-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-benchmark-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-benchmark.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-concurrency.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-idempotency.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-integrity.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-profile-parity-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-stress-50mb-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "supabase/.temp/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "cripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "cripts/qa/workshop-idempotency-qa-close.mts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "rc/app/(erp)/produccion/taller/page.tsx",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "rc/app/api/v1/catalogs/workshop/route.ts",
+      "indexStatus": "M",
+      "worktreeStatus": " ",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-idempotency-03.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-isolated-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-qa-03-debug.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01-isolated-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01c-exec-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01c-repro-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-tsc-baseline.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-tsc-exec-2026-12-04.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-ISOLATED-EXEC-EVIDENCE-2026-12-05.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-SH01C-CLOSURE-EXEC-2026-12-05.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-DEBT-BASELINE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-REGRESSION-EVIDENCE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-REMEDIATION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true
+    }
+  ],
+  "classified": [
+    {
+      "worktree": "TC-ERP",
+      "path": "artifacts/.tmp-vercel-prod.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "docs/recovery/BACKUP-VERIFICATION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "docs/recovery/STASH-AUDIT.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "dotnet/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "scripts/recovery/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "tc-erp-release-login/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "web/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".gitignore",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "docs/audits/TC-ERP-RELEASE-04-WORKSHOP-QC-GATE.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "package.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DEPENDENCY",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/incident-px-two-tabs-isolated.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/workshop-p1-security-gate.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".next-isolated-cac/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".supabase-isolated-cac-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-cac-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-cac-backoffice-playwright.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-sql-certify.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-rc1-tsc.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-supabase-status.err",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-supabase-status.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "docs/ai/QA-ISOLATED-BOOTSTRAP.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/invoke-tsx.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-bootstrap.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-env.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-guards.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-login.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-login.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-workshop-fixtures.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/provision-isolated-qa-workshop-fixtures.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/validate-isolated-authz-me.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/validate-isolated-authz-me.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/verify-isolated-qa-users.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/verify-isolated-qa-users.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "src/lib/supabase/provision-isolated-qa-login.test.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "src/app/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".next-isolated-cac/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".next-prod-local/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".supabase-isolated-cac-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": ".tmp-cac-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "artifacts/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-FASE6-EXECUTION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-PRODUCTION-RECOVERY.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/TC-ERP-CAC-T0-FINAL-GATE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "docs/audits/cac-recovery-rollback/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-build-rollback-bundle.mjs",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-extract-prod-def.mjs",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "scripts/qa/t0-final-gate.ps1",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "supabase/.temp/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "CHECKPOINT.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/dsp-perf-001-full-cert.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t19-consulta.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/px-obs-g985/anon-grants-gate.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/tc-erp-dsp-pallet-001-build-listener-verify.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/tc-erp-dsp-pallet-001-g3.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".next-isolated-prod/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-build-last.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-build-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-grants-authenticated.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-grants-service-role.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-isolated-build.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-isolated-reset-px.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-master-functional-20.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-functional-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-matrix-18-rc3.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-px-matrix-18.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac-2.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac-backoffice-playwright.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-rc1-cac.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-cenam-seed.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console-2.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console-3.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-console.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-certify-pass.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-fixtures-2.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-reporting-fixtures.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-t01-t03.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-tsc-errors.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-vitest-last.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-vitest-rc3.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t01-t05-start.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t05.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t10.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/checkpoint-t20-final.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/g985-cert-150000.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/screenshots/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t01-t03-auth.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t01-t03-summary.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/px-obs-001-cert.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/TC_ERP_FULL_FUNCTIONAL_PARITY_READY.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/TC_ERP_V1_PRODUCTION_DEPLOYED.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/releases/prod-g985-inventory-republish.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "scripts/qa/prod-g985-inventory-republish.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "docs/audits/TC-ERP-DSP-PALLET-001-ENTREGA-DEFINITIVA.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/build-start-isolated-prod.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/dev-isolated.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-perf-gate.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g3-cert.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-verify-build-listener.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/(erp)/despacho/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/(erp)/despacho/tarimas/[id]/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/clear-revalidation/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/dispatch/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/link-outbound/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/scan/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/unlink-outbound/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/middleware.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/modules/despacho/pallet/ui/PalletScanField.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/feature-flags/rlsReads.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/infrastructure/http/requireApiUser.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/infrastructure/http/verifySupabaseAccessToken.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": ".next-isolated-prod/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-perf-gate-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-perf-gate-run2.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/00-home.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/01-despacho-tab-tarimas.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/02-tarimas-route.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/dsp-pallet-g2-screenshots/debug-despacho.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "artifacts/next-build-isolated-prod.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-db-grants-check.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-debug-page.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-shot-tarimas.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-jwt-verify-smoke.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-perf-series-batch.ts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-scan-timing-smoke.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-functional.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".local/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "artifacts/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-http-ui-verify.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-non-regression.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-rollback-verify.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-ui-playwright.mts",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-preview-cert-001.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-user-wait-metrics.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-release-candidate-003.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/architecture/SAP-G985-IMPORT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-IMPORT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-MVP-HARDENING-002.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-PRODUCTION-RELEASE-004.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-FINAL-CLOSE.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PR-BASE-REPAIR-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PREVIEW-CERT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PREVIEW-RECOVERY-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-QA-INFRA-FINAL-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RELEASE-004-UNBLOCK-P1-P2.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RELEASE-CANDIDATE-003.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-SUPABASE-QA-PREVIEW-REQ.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "package.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DEPENDENCY",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/dev-isolated.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-g985-xlsx-size.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-import-001-g1-cert.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-etl-001-e2e.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-benchmark.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-concurrency.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-idempotency.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-integrity.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-preview-db-remote.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-preview-env-guard.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-playwright-smoke.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-profile-parity.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-size-matrix.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-storage-qa.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-storage-security-p0.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/app/api/sap/import-jobs/[jobId]/process/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/assertSapServerServiceRole.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985StorageObjectMeta.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985UploadConfirm.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985UploadResume.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapImportAudit.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "supabase/migrations/338_sap_imports_storage_hardening.sql",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/.tmp-sap-pw-smoke-200.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/.tmp-sap-pw-smoke-50.xlsx",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/g1-cert-hardening-close.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/g1-cert-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/mvp-etl-supabase-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e-149k-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-etl-001-e2e.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-benchmark-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-benchmark.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-concurrency.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-idempotency.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002-integrity.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-profile-parity-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-stress-50mb-run.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "supabase/.temp/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "scripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "scripts/qa/workshop-idempotency-qa-close.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "src/app/(erp)/produccion/taller/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "src/app/api/v1/catalogs/workshop/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".next-isolated/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".supabase-isolated-work/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-idempotency-03.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-isolated-db-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-isolated-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-qa-03-debug.png",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01-isolated-reset.log",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01c-exec-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-sh01c-repro-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-tsc-baseline.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-tsc-exec-2026-12-04.txt",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-workshop-idempotency-qa-evidence.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": ".tmp-workshop-p1-security-gate.json",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-ISOLATED-EXEC-EVIDENCE-2026-12-05.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-SH01C-CLOSURE-EXEC-2026-12-05.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-DEBT-BASELINE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-REGRESSION-EVIDENCE.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "docs/audits/TC-ERP-TYPESCRIPT-REMEDIATION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": true,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    }
+  ],
+  "posterior": [
+    {
+      "worktree": "TC-ERP",
+      "path": "docs/recovery/BACKUP-VERIFICATION.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "docs/recovery/STASH-AUDIT.md",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP",
+      "path": "scripts/recovery/",
+      "indexStatus": "?",
+      "worktreeStatus": "?",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified directory",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": ".gitignore",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "docs/audits/TC-ERP-RELEASE-04-WORKSHOP-QC-GATE.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "package.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DEPENDENCY",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/incident-px-two-tabs-isolated.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-classify",
+      "path": "scripts/qa/workshop-p1-security-gate.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "src/app/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-cac-release",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "CHECKPOINT.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/dsp-perf-001-full-cert.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/master-release-functional-20/t19-consulta.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/px-obs-g985/anon-grants-gate.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/tc-erp-dsp-pallet-001-build-listener-verify.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "artifacts/tc-erp-dsp-pallet-001-g3.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-consolidated-v1",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "docs/audits/TC-ERP-DSP-PALLET-001-ENTREGA-DEFINITIVA.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/build-start-isolated-prod.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/dev-isolated.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g2-perf-gate.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-g3-cert.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "scripts/qa/dsp-pallet-verify-build-listener.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/(erp)/despacho/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/(erp)/despacho/tarimas/[id]/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/clear-revalidation/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/dispatch/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/link-outbound/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/scan/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/app/api/v1/despacho/pallets/[id]/unlink-outbound/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/middleware.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/modules/despacho/pallet/ui/PalletScanField.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/feature-flags/rlsReads.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/infrastructure/http/requireApiUser.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "src/shared/infrastructure/http/verifySupabaseAccessToken.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-DSP-PALLET",
+      "path": "tsconfig.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "content compare",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-px-obs-001",
+      "path": "scripts/qa/px-obs-001-functional.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-mvp-hardening-002.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-preview-cert-001.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-rc003-user-wait-metrics.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "artifacts/sap-g985-release-candidate-003.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "GENERATED_ARTIFACT",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/architecture/SAP-G985-IMPORT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-IMPORT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-MVP-HARDENING-002.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-PRODUCTION-RELEASE-004.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-FINAL-CLOSE.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PR-BASE-REPAIR-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PREVIEW-CERT-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-PREVIEW-RECOVERY-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-QA-INFRA-FINAL-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RC003-QA-INFRA-UNBLOCK-001.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RELEASE-004-UNBLOCK-P1-P2.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-RELEASE-CANDIDATE-003.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "docs/audits/SAP-G985-SUPABASE-QA-PREVIEW-REQ.md",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DOCUMENTATION",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "package.json",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "DEPENDENCY",
+      "reason": "path heuristic",
+      "matches": {}
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/dev-isolated.ps1",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-g985-xlsx-size.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-import-001-g1-cert.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-etl-001-e2e.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-benchmark.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-concurrency.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-idempotency.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-mvp-hardening-002-integrity.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-preview-db-remote.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-preview-env-guard.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-playwright-smoke.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-profile-parity.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-rc003-size-matrix.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-storage-qa.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "scripts/qa/sap-g985-storage-security-p0.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "missing",
+        "rc3": "missing",
+        "consolidated": "missing",
+        "unified": "missing"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/app/api/sap/import-jobs/[jobId]/process/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/assertSapServerServiceRole.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985StorageObjectMeta.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985UploadConfirm.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapG985UploadResume.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "src/lib/sap/sapImportAudit.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "ALREADY_INTEGRATED",
+      "reason": "identical to develop and RC3",
+      "matches": {
+        "develop": "same",
+        "rc3": "same",
+        "consolidated": "same",
+        "unified": "same"
+      }
+    },
+    {
+      "worktree": "TC-ERP-SAP",
+      "path": "supabase/migrations/338_sap_imports_storage_hardening.sql",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "UNKNOWN",
+      "reason": "untracked or modified vs all refs",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "scripts/qa/workshop-idempotency-fixtures.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "scripts/qa/workshop-idempotency-qa-close.mts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "TEST_ONLY",
+      "reason": "path heuristic",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "src/app/(erp)/produccion/taller/page.tsx",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    },
+    {
+      "worktree": "TC-ERP-security-hardening",
+      "path": "src/app/api/v1/catalogs/workshop/route.ts",
+      "indexStatus": " ",
+      "worktreeStatus": "M",
+      "baseline": false,
+      "classification": "PARTIALLY_INTEGRATED",
+      "reason": "src delta vs anclas",
+      "matches": {
+        "develop": "diff",
+        "rc3": "diff",
+        "consolidated": "diff",
+        "unified": "diff"
+      }
+    }
+  ]
+}
