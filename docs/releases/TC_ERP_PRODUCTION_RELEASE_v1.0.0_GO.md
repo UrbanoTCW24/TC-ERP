@@ -7,9 +7,10 @@
 |--------|--------|
 | Worktree | `C:\Users\Usuario01\TC-ERP-consolidated-v1` |
 | Rama | `release/tc-erp-consolidated-v1` |
-| Commit candidato (código certificado) | `b347532af78397ba0bd6045040a4b1d37e702745` |
-| Commit rama PR (incl. este doc) | `9c16d392` (solo documentación GO) |
-| Tag | `tc-erp-consolidated-v1.0.0-rc1` |
+| Commit candidato RC2 (código certificado) | `cd9ec41abb5c541b0e757999c1e5ae76a49ef884` |
+| Commit RC1 (línea base previa hotfix) | `b347532af78397ba0bd6045040a4b1d37e702745` |
+| Tag activo RC2 | `tc-erp-consolidated-v1.0.0-rc2` |
+| Tag RC1 (preservado) | `tc-erp-consolidated-v1.0.0-rc1` |
 | Repo oficial prod | `https://github.com/jayurbano24/TC-ERP` |
 | Fork push (realizado) | `https://github.com/UrbanoTCW24/TC-ERP` rama + tag RC1 |
 | PR Preview (fork) | https://github.com/UrbanoTCW24/TC-ERP/pull/3 |
@@ -128,7 +129,9 @@ Validar: `sap_g985_lookup_serial`, tarimas RPC, smoke CAC classify, historial de
 
 Tras PR, registrar **URL Preview** de Vercel en este documento (línea siguiente):
 
-- **Preview URL:** _pendiente — completar al crear PR / primer deployment_
+- **Preview URL RC2 (tc-erp-qa):** https://tc-erp-cz09xvzqi-synergycores.vercel.app — `dpl_B45YK85nktX3t6JvoxaCTBXBmD5b` @ hotfix `cd9ec41a`
+- **Preview pre-hotfix (obsoleto):** https://tc-erp-oxdbri4ez-synergycores.vercel.app
+- **Dictamen RC2:** `artifacts/releases/TC_ERP_RC2_READY_FOR_PRODUCTION_GO.md` → `TC_ERP_RC2_READY_FOR_PRODUCTION_GO`
 
 ### Smoke mínimo (no repetir certificación completa)
 
