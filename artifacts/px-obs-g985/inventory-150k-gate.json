@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-28T17:37:30.195Z",
+  "pass": true,
+  "inventoryRows": 150079,
+  "targetRows": 150000,
+  "samples": 25,
+  "sampleHits": 25,
+  "missingLookupOk": true,
+  "durationMs": 771
+}

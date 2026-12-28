@@ -1,0 +1,52 @@
+{
+  "at": "2026-12-28T17:36:59.201Z",
+  "receptionId": "aacf720c-96df-4f60-a169-187c4e7570cb",
+  "verdict": "PASS",
+  "rows": [
+    {
+      "id": "M-G985-INVENTORY",
+      "pass": true,
+      "detail": "70 series en inventario publicado"
+    },
+    {
+      "id": "M-RECEPTION",
+      "pass": true,
+      "detail": "aacf720c-96df-4f60-a169-187c4e7570cb"
+    },
+    {
+      "id": "M-SAP-REJECT-10",
+      "pass": true,
+      "detail": "rejected=10"
+    },
+    {
+      "id": "M-FINALIZE-DONE",
+      "pass": true,
+      "detail": "phase=done"
+    },
+    {
+      "id": "M-OS-70",
+      "pass": true,
+      "detail": "os=70"
+    },
+    {
+      "id": "M-OBSOLETE-70",
+      "pass": true,
+      "detail": "obsolete=70"
+    },
+    {
+      "id": "M-NO-PREDIAG",
+      "pass": true,
+      "detail": "prediag=0"
+    },
+    {
+      "id": "M-NO-CENTRAL",
+      "pass": true,
+      "detail": "central=0"
+    },
+    {
+      "id": "M-NO-WORKSHOP",
+      "pass": true,
+      "detail": "workshop_series=0"
+    }
+  ]
+}

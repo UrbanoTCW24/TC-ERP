@@ -29,6 +29,7 @@ function artifactPass(path: string): boolean {
 
 async function main() {
   mkdirSync(join(OUT, '..'), { recursive: true });
+  process.env.ISOLATED_SUPABASE_URL = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';
 
   run('T17-prep-anon-gate', 'npx', ['tsx', 'scripts/qa/px-obs-g985-anon-grants-gate.mts']);
 

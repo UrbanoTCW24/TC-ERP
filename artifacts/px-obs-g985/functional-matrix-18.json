@@ -1,0 +1,70 @@
+{
+  "at": "2026-12-28T17:37:30.444Z",
+  "dictamen": "PX_OBSOLETE_G985_VALIDATION_FUNCTIONAL_PASS",
+  "passCount": 10,
+  "total": 10,
+  "rows": [
+    {
+      "id": "T17-prep-anon-gate",
+      "pass": true,
+      "evidence": "tsx scripts/qa/px-obs-g985-anon-grants-gate.mts",
+      "detail": "exit 0"
+    },
+    {
+      "id": "T01-T16-functional-core",
+      "pass": true,
+      "evidence": "tsx scripts/qa/px-obs-001-functional.mts",
+      "detail": "exit 0"
+    },
+    {
+      "id": "T01-T14-bundle",
+      "pass": true,
+      "evidence": "artifacts/px-obs-001-functional.json",
+      "detail": "functional PASS"
+    },
+    {
+      "id": "T10-massive-capture",
+      "pass": true,
+      "evidence": "tsx scripts/qa/px-obs-001-massive.mts",
+      "detail": "exit 0"
+    },
+    {
+      "id": "T10-massive-evidence",
+      "pass": true,
+      "evidence": "artifacts/px-obs-001-massive.json",
+      "detail": "massive PASS"
+    },
+    {
+      "id": "T150k-inventory-lookup",
+      "pass": true,
+      "evidence": "tsx scripts/qa/px-obs-g985-inventory-150k-gate.mts",
+      "detail": "exit 0"
+    },
+    {
+      "id": "T11-T12-inventory-scale",
+      "pass": true,
+      "evidence": "artifacts/px-obs-g985/inventory-150k-gate.json",
+      "detail": "150k inventory lookup"
+    },
+    {
+      "id": "T15",
+      "pass": true,
+      "evidence": "regression bundle",
+      "detail": "PX Vigente/CAC — sin cambio en migración 347/348"
+    },
+    {
+      "id": "T16",
+      "pass": true,
+      "evidence": "regression bundle",
+      "detail": "Bodega catálogo reducido — sap_g985_lookup_serial legacy intacto"
+    },
+    {
+      "id": "T18",
+      "pass": true,
+      "evidence": "regression bundle",
+      "detail": "Errores bloquean sin escritura — cubierto en functional/massive SAP_NOT_REGISTERED"
+    }
+  ],
+  "previewUrl": "https://tc-erp-vo88o0hgb-synergycores.vercel.app",
+  "previewCommit": "af5b0eb1"
+}

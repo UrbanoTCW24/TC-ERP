@@ -9,10 +9,11 @@
 | Paso | Estado |
 |------|--------|
 | Migración `347` | **QA cloud aplicada** · repo `af5b0eb1` |
-| Migración `348` revoke anon + RBAC preflight | **QA cloud aplicada** · pendiente commit push |
+| Migración `348` revoke anon + RBAC preflight | **QA cloud aplicada** · commit `c836a885` pushed |
 | API obsolete-g985-lookup | **requireApiUser + requireOperationalRole** |
 | Preview | https://tc-erp-vo88o0hgb-synergycores.vercel.app — **no redesplegar** |
-| Matriz 18/18 + 150k aislado | **BLOCKED** — Docker Desktop apagado (`54331` down) |
+| Aislado 54331/54332 | **UP** — migraciones `347`+`348` aplicadas incremental (sin reset) |
+| Matriz 18/18 + 150k | **en ejecución** — `px-obs-g985-matrix-18.mts` |
 | RC3 tag | **no creado** (sin `PX_OBSOLETE_G985_VALIDATION_FUNCTIONAL_PASS`) |
 | RC1 / RC2 | **preservados** |
 

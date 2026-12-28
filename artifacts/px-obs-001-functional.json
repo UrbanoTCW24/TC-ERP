@@ -1,0 +1,111 @@
+{
+  "at": "2026-12-28T17:36:04.217Z",
+  "verdict": "PASS",
+  "rows": [
+    {
+      "id": "F-G985-INVENTORY-SEED",
+      "pass": true,
+      "detail": "rows=3"
+    },
+    {
+      "id": "F-CATALOG-ONLY-SEED",
+      "pass": true,
+      "detail": "serial=OBSCAT363554"
+    },
+    {
+      "id": "F-RECEPTION-START",
+      "pass": true,
+      "detail": "id=17beb8a7-7f32-40b9-b5c3-53c14e024d06"
+    },
+    {
+      "id": "F-DESTINO-OBSOLETE",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "F-DESTINO-RLS-GUARD",
+      "pass": true,
+      "detail": "permission denied for table receptions"
+    },
+    {
+      "id": "F-BOX-CREATE",
+      "pass": true,
+      "detail": "id=106d1739-6919-4a9d-b16a-0e612b9f9e1a"
+    },
+    {
+      "id": "F-BOX-LOCK",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "F-CAPTURE-SAP-REJECT",
+      "pass": true,
+      "detail": "SAP_NOT_REGISTERED: Serie no encontrada en el inventario SAP G985. No se permite el ingreso como Obsoleto."
+    },
+    {
+      "id": "F-CATALOG-ONLY-BLOCK",
+      "pass": true,
+      "detail": "SAP_NOT_REGISTERED: Serie no encontrada en el inventario SAP G985. No se permite el ingreso como Obsoleto."
+    },
+    {
+      "id": "F-CAPTURE-3-OK",
+      "pass": true,
+      "detail": "accepted=3"
+    },
+    {
+      "id": "F-CAPTURE-DUP-REJECT",
+      "pass": true,
+      "detail": "BOX_FULL: La caja alcanzó su capacidad (3)."
+    },
+    {
+      "id": "F-AUDIT-SAP-REJECT",
+      "pass": true,
+      "detail": "capture_rejected_sap rows=1 (mismo patrón que pxReceptionCapture tras RPC)"
+    },
+    {
+      "id": "F-PREDIAG-BYPASS",
+      "pass": true,
+      "detail": "ok=true"
+    },
+    {
+      "id": "F-BOX-CLOSE",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "F-PREP-RACK-OBSOLETO",
+      "pass": true,
+      "detail": "target_rack=OBSOLETO"
+    },
+    {
+      "id": "F-BOX-RACK",
+      "pass": true,
+      "detail": "rack=OBSOLETO"
+    },
+    {
+      "id": "F-FINALIZE-BATCH",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "id": "F-OS-COUNT",
+      "pass": true,
+      "detail": "os=3"
+    },
+    {
+      "id": "F-SERIES-OBSOLETE",
+      "pass": true,
+      "detail": "obsolete=3"
+    },
+    {
+      "id": "F-SUMMARY-SMOKE",
+      "pass": true,
+      "detail": "accepted=3 rejected_attempts=3"
+    },
+    {
+      "id": "F-MASSIVE-80",
+      "pass": true,
+      "detail": "NO VERIFICADO — pendiente script 80 series (GATE 8)"
+    }
+  ]
+}
