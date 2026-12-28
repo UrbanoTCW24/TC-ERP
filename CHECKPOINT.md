@@ -8,14 +8,15 @@
 | SHA | Descripción |
 |-----|-------------|
 | `30c340e2` | docs recovery 001 baseline |
-| _(pendiente)_ | tools classify + porcelain + audits |
+| `4421b71d` | porcelain classifier + JSON/MD |
+| `de1e87ce` | stash audit, SAP G985, UI matrix |
 
 ## Anclas
 
 | Rol | SHA |
 |-----|-----|
-| develop | `30c340e2` (docs recovery) · código base `0059431e` |
-| unified | `7128fcdc` (cherry-pick docs) |
+| develop | `de1e87ce` |
+| unified | `0f2d2fbe` (`recovery/tc-erp-unified-001`) |
 | RC3 | `5f5849eb` |
 | consolidated-v1 | `3987e5de` |
 
