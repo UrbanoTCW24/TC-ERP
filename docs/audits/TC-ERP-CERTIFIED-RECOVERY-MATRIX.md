@@ -36,7 +36,8 @@ Leyenda: **IDENTICAL** | **MISSING** | **DIFFERENT** | **NEWER_VERSION** | **CON
 
 | Componente | Prod | Repo consolidado |
 |------------|------|------------------|
-| `319_sap_job_finalize_etl_statement_timeout.sql` | **Sí** (`20261224042105`) | **Archivo ausente** — recuperar desde backup SQL/historial local untracked (no en ningún worktree tracked) |
+| `319_sap_job_finalize_etl_statement_timeout.sql` | **Sí** (`20261224042105`) | **Integrado** (`aeb73c86`) — SHA-256 `04b135ad…9eec1` desde `schema_migrations.statements` prod (read-only) |
+| `337_sap_g985_publish_snapshot_no_stg_id.sql` | Pendiente en prod post-333 | **Integrado** (`aeb73c86`) desde `db39f6d6` |
 | PX SQL 325–336 | **No** (verificación read-only) | **Sí** — listo para gate QA aislado |
 
 ## Referencia flujo G985 certificado (sin repetir prod)

@@ -10,28 +10,48 @@
 | `b9ed5501` | Auditoría Master Consolidation 001 |
 | `d41d7a11` | Tarimas `cbb0eeb1` + reporting `82929853` base |
 | `5e8869a7` | Recuperación G985 `db39f6d6` (import-jobs + UI + 338) |
-| `d19a37c0` | Matriz recuperación + este CHECKPOINT |
-
-## Estado al recuperar conexión (2026-12-27)
-
-- **HEAD conocido:** `b9ed5501` — **sin trabajo perdido** (árbol limpio).
-- **Ejecutado en recuperación:**
-  - Identificado **regresión G985**: consolidado había perdido `import-jobs` y librerías vs `db39f6d6`.
-  - Restaurado código G985 desde `db39f6d6` (sin tocar PX obsoleto ni reporting).
-  - Vitest `src/lib/sap`: **65/65 PASS**.
-  - PX: migraciones **325–336** ya en árbol (`07a95cf` ⊆ `82929853`); **sin reconstrucción**.
+| `d19a37c0` | Matriz recuperación + CHECKPOINT inicial |
+| `09405e7b` | CHECKPOINT post G985 |
+| `aeb73c86` | Migraciones **319** (prod SHA-256) + **337** (`db39f6d6`) |
 
 ## HEAD actual
 
-`d19a37c0`
+`aeb73c86` (+ commit local pendiente: BOM 345/346 si aplica)
+
+## Bloques completados (2026-12-27 recuperación)
+
+### Migraciones SAP / PX
+
+| Archivo | Evidencia |
+|---------|-----------|
+| `319_sap_job_finalize_etl_statement_timeout.sql` | Recuperado read-only desde `supabase_migrations.schema_migrations` prod `20261224042105`; **SHA-256 `04b135ad…9eec1`** (sin newline final). **No** re-aplicado en prod. |
+| `337_sap_g985_publish_snapshot_no_stg_id.sql` | Cherry desde `db39f6d6`; corrige `ORDER BY stg.id` de **333**. |
+| Cadena | `319` → `325` → `333` → `337` → `338` — orden de archivos OK; **325** redefine finalize (timeout + publish); **337** pisa publish de 333. |
+
+### QA aislado (parcial)
+
+| Check | Resultado |
+|-------|-----------|
+| `npm run build` | **PASS** |
+| `npm run test:unit` | **779/779 PASS** |
+| `vitest src/lib/sap` | **65/65 PASS** |
+| `npx tsc --noEmit` | **FAIL** (~35 errores; partsService, PX tests, consultaPrediagnostico, reporting handler tests, tarimas/kpi, etc.) |
+| `supabase` aislado 54331 | **PASS** tras quitar BOM en **345** / **346** (migraciones aplican hasta 346) |
+| `test:qa:px-obs-001:cert` | **FAIL** — `provision-isolated-qa-login.ps1` → `npx.ps1` con `NODE_EXE` vacío en este entorno PowerShell (stack sí responde) |
+| Reporting certify aislado | **No ejecutado** (pendiente tras PX/login harness) |
+
+## Dictamen
+
+**`TC_ERP_MASTER_RELEASE_CANDIDATE_NOT_READY`** — migraciones G985/PX en repo; build + Vitest verdes; bloquean READY: `tsc`, cert PX aislado, reporting 9/9 aislado, regresión funcional completa.
 
 ## Siguiente tarea
 
-1. **Recuperar archivo** `319_sap_job_finalize_etl_statement_timeout.sql` en repo (prod ya tiene `20261224042105`; función con `SET statement_timeout TO '300s'` verificada read-only). Buscar copia untracked/historial; **no** aplicar SQL a prod.
-2. **QA aislado:** `npm run build`, `npm run test:unit` completo, `npm run test:qa:px-obs-001:cert`, reporting certify (`REPORTING_CERT_PROD` unset).
-3. **Opcional:** harness QA `px-obs-001-functional.mts` desde worktree PX (solo test, no reglas).
-4. Cerrar dictamen en `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` cuando QA aislado complete.
+1. Commit BOM fix **345/346** (si no incluido en HEAD).
+2. Arreglar invocación `npx` en `provision-isolated-qa-login.ps1` (p. ej. `npx.cmd` / `cmd /c`) **o** ejecutar cert con shell cmd — reintentar `test:qa:px-obs-001:cert`.
+3. `test:qa:reporting-certify` aislado (sin `REPORTING_CERT_PROD`).
+4. Triaje `tsc` — solo fixes mínimos en archivos de regresión certificados o tipos rotos por merge (sin rediseño G985/PX).
+5. Actualizar `TC-ERP-MASTER-RELEASE-CONSOLIDATION-001.md` con HEAD y evidencia QA.
 
 ## Restricciones activas
 
-No prod SQL · no push · no reset · no borrar worktrees · no rediseñar G985/PX.
+No prod SQL · no push · no reset worktrees · no rediseñar G985/PX.
