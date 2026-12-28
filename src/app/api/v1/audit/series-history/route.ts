@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
+import { authorizeSeriesHistoryRequest } from '@/shared/infrastructure/audit/seriesHistoryAuthorization';
 import { querySeriesHistory } from '@/shared/infrastructure/audit/seriesHistoryServer';
 import { estimateJsonBytes, logEgress } from '@/shared/infrastructure/http/egressLog';
 import { getCorrelationIdFromHeaders } from '@/shared/infrastructure/http/correlationId';
-import { ROLES_TALLER } from '@/shared/authz/roleGuard';
 
 const HistoryQuery = z.object({
   ids: z
@@ -40,7 +40,15 @@ export const GET = withErrorHandler(
       );
     }
 
-    // Lectura con service role tras auth/RBAC: erp_audit_logs no expone SELECT RLS al operador.
+    const accessDenied = await authorizeSeriesHistoryRequest(
+      auth.user.id,
+      auth.supabase,
+      parsed.data.ids,
+      correlationId,
+    );
+    if (accessDenied) return accessDenied;
+
+    // Service role solo tras identidad, rol operacional y alcance RLS en `series`.
     const items = await querySeriesHistory(getSupabaseServerClient(), parsed.data.ids);
     const responseBody = { items };
 
@@ -57,5 +65,5 @@ export const GET = withErrorHandler(
 
     return NextResponse.json(responseBody);
   },
-  { module: 'audit', action: 'series_history', roles: ROLES_TALLER }
+  { module: 'audit', action: 'series_history' }
 );
