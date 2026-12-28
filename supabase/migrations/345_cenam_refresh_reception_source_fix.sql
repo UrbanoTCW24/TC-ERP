@@ -1,4 +1,4 @@
-﻿-- 345 — CENAM refresh: fix enum reception_source (post-244)
+-- 345 — CENAM refresh: fix enum reception_source (post-244)
 -- 244 — CENAM: S1–S4, texto breve SAP (modelo), material y catálogo diagnóstico/reparación
 BEGIN;
 
