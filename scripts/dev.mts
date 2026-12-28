@@ -17,7 +17,8 @@ import {
   DEV_URL,
   clearPidRecord,
   inspectDevPort,
-  killProcessTree,
+  killOwnedDevProcess,
+  shouldSpawnDetachedDevProcess,
   waitForPortFree,
   writePidRecord,
 } from '../src/lib/dev-env/devServerProcess';
@@ -120,6 +121,7 @@ export async function startDevServer() {
   const portFree = await assertPortAvailable();
   if (!portFree) return;
 
+  const detached = shouldSpawnDetachedDevProcess();
   const child: ChildProcess = spawn(
     process.execPath,
     [nextBin(), 'dev', '--webpack', '-p', String(DEV_PORT)],
@@ -128,6 +130,7 @@ export async function startDevServer() {
       stdio: 'inherit',
       env: process.env,
       windowsHide: false,
+      detached,
     },
   );
 
@@ -138,6 +141,7 @@ export async function startDevServer() {
 
   writePidRecord(root, {
     pid: child.pid,
+    processGroupId: detached ? child.pid : undefined,
     port: DEV_PORT,
     startedAt: new Date().toISOString(),
     cwd: root,
@@ -148,7 +152,7 @@ export async function startDevServer() {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`\nTC-ERP: deteniendo instancia (${signal}) PID ${child.pid}…`);
-    if (child.pid) killProcessTree(child.pid);
+    if (child.pid) killOwnedDevProcess(child.pid, detached ? child.pid : undefined);
     clearPidRecord(root);
     await waitForPortFree(DEV_PORT, 12_000);
     process.exit(0);

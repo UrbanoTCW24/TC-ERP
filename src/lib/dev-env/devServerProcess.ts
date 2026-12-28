@@ -22,10 +22,17 @@ export type PortInspection = {
 
 export type DevPidRecord = {
   pid: number;
+  /** En Unix, PID del grupo propio (detached spawn); usado para kill(-pgid). */
+  processGroupId?: number;
   port: number;
   startedAt: string;
   cwd: string;
 };
+
+/** Next dev en Unix debe arrancar detached para que el PID sea líder de su process group. */
+export function shouldSpawnDetachedDevProcess(): boolean {
+  return process.platform !== 'win32';
+}
 
 export function pidFilePath(cwd: string): string {
   return join(cwd, '.local', 'dev-next.pid');
@@ -271,8 +278,15 @@ export async function stopTcErpDevServer(cwd: string, port = DEV_PORT): Promise<
   const recorded = readPidRecord(cwd);
   const listenPid = inspection.pids[0];
   const target = recorded?.pid && isPidAlive(recorded.pid) ? recorded.pid : listenPid;
-  if (target) killProcessTree(target);
-  if (listenPid && listenPid !== target) killProcessTree(listenPid);
+  if (target) {
+    killOwnedDevProcess(
+      target,
+      recorded?.processGroupId && recorded.processGroupId === target
+        ? recorded.processGroupId
+        : undefined,
+    );
+  }
+  if (listenPid && listenPid !== target) killOwnedDevProcess(listenPid);
   clearPidRecord(cwd);
   const free = await waitForPortFree(port, 15_000);
   if (!free) {
@@ -286,6 +300,14 @@ export async function stopTcErpDevServer(cwd: string, port = DEV_PORT): Promise<
 }
 
 export function killProcessTree(pid: number): void {
+  killOwnedDevProcess(pid);
+}
+
+/**
+ * Termina el árbol del proceso Next que lanzó `npm run dev`.
+ * En Unix usa `-processGroupId` solo cuando es el grupo creado por spawn detached.
+ */
+export function killOwnedDevProcess(pid: number, processGroupId?: number): void {
   if (!pid || pid === process.pid) return;
   if (process.platform === 'win32') {
     try {
@@ -295,8 +317,9 @@ export function killProcessTree(pid: number): void {
     }
     return;
   }
+  const pgid = processGroupId ?? pid;
   try {
-    process.kill(-pid, 'SIGTERM');
+    process.kill(-pgid, 'SIGTERM');
   } catch {
     try {
       process.kill(pid, 'SIGTERM');

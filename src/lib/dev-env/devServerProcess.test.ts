@@ -3,6 +3,7 @@ import {
   classifyPortOwner,
   commandLineLooksLikeTcErp,
   parseNetstatListenPids,
+  shouldSpawnDetachedDevProcess,
 } from './devServerProcess';
 
 const ROOT = 'C:\\Users\\Usuario01\\TC-ERP';
@@ -37,6 +38,14 @@ describe('devServerProcess', () => {
         httpLooksLikeTcErp: false,
       }),
     ).toBe('foreign');
+  });
+
+  it('usa spawn detached solo en Unix', () => {
+    if (process.platform === 'win32') {
+      expect(shouldSpawnDetachedDevProcess()).toBe(false);
+    } else {
+      expect(shouldSpawnDetachedDevProcess()).toBe(true);
+    }
   });
 
   it('clasifica TC-ERP por HTTP o PID registrado', () => {
