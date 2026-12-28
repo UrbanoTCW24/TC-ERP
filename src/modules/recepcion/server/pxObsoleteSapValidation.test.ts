@@ -46,6 +46,20 @@ describe('migración PX-OBS-001 (325)', () => {
   });
 });
 
+function migration348Sql(): string {
+  return readMigration('348_px_obs_g985');
+}
+
+describe('migración PX-OBS-G985 seguridad (348)', () => {
+  const sql = migration348Sql();
+
+  it('revoca anon y exige rol en preflight', () => {
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.sap_g985_px_obsolete_scan_preflight');
+    expect(sql).toContain('FROM PUBLIC, anon');
+    expect(sql).toContain('app_assert_any_role');
+  });
+});
+
 describe('migración PX-OBS-G985 (347)', () => {
   const sql = migration347Sql();
 

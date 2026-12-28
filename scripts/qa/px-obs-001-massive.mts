@@ -75,13 +75,26 @@ async function main() {
     `OBSX${String(i + 1).padStart(4, '0')}${String(stamp).slice(-5)}`,
   );
 
-  const catItems = validSerials.map((serial) => ({ serial, material: 'MAT-OBS', valuation: 'V1' }));
-  const { error: catErr } = await userClient.rpc('replace_sap_obsolete_catalog_tx', {
-    p_items: catItems,
-    p_file_name: `px-obs-massive-${stamp}.csv`,
-    p_uploaded_by: userId,
-  });
-  record('M-CATALOG', !catErr, catErr?.message ?? `${VALID} en catálogo`);
+  const jobId = randomUUID();
+  await pgClient.query(
+    `INSERT INTO public.sap_import_jobs (
+      id, created_by, file_name, storage_path, status, stage
+    ) VALUES ($1::uuid, $2::uuid, $3, $4, 'completed', 'completed')`,
+    [jobId, userId, `qa-px-obs-massive-${stamp}.xlsx`, `qa/px-obs/massive-${stamp}.xlsx`],
+  );
+  for (const serial of validSerials) {
+    const norm = (
+      await pgClient.query<{ n: string }>(`SELECT public.normalize_equipment_serial($1) AS n`, [serial])
+    ).rows[0]?.n;
+    if (!norm) throw new Error(`normalize ${serial}`);
+    await pgClient.query(
+      `INSERT INTO public.sap_g985_serial_inventory (serial_normalized, material, valuation, snapshot_job_id)
+       VALUES ($1, 'MAT-G985', 'VAL-G985', $2::uuid)
+       ON CONFLICT (serial_normalized) DO UPDATE SET snapshot_job_id = EXCLUDED.snapshot_job_id`,
+      [norm, jobId],
+    );
+  }
+  record('M-G985-INVENTORY', true, `${VALID} series en inventario publicado`);
 
   const { data: start, error: startErr } = await userClient.rpc('join_or_start_px_reception_tx', {
     p_sap_document: `SAP-OBS-M${stamp}`,

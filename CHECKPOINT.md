@@ -8,12 +8,16 @@
 
 | Paso | Estado |
 |------|--------|
-| Migración `347_px_obs_g985_inventory_only_validation.sql` | **lista en repo** — aplicar en QA aislado `54332` / cloud `lfykqayczlfkpiiccptu` |
-| UI feedback G985 + API preflight | **implementado** |
-| Unit tests migración 347 / pxRpc | **PASS** |
-| `test:qa:px-obs-001:functional` + masiva 150k | **pendiente** tras apply 347 |
-| Commit `fix(px): validate obsolete…` + RC3 tag | **pendiente** certificación |
-| RC2 tags | **preservar** — no mover |
+| Migración `347` | **QA cloud aplicada** · repo `af5b0eb1` |
+| Migración `348` revoke anon + RBAC preflight | **QA cloud aplicada** · pendiente commit push |
+| API obsolete-g985-lookup | **requireApiUser + requireOperationalRole** |
+| Preview | https://tc-erp-vo88o0hgb-synergycores.vercel.app — **no redesplegar** |
+| Matriz 18/18 + 150k aislado | **BLOCKED** — Docker Desktop apagado (`54331` down) |
+| RC3 tag | **no creado** (sin `PX_OBSOLETE_G985_VALIDATION_FUNCTIONAL_PASS`) |
+| RC1 / RC2 | **preservados** |
+
+Evidencia seguridad QA: `artifacts/px-obs-g985/PX_OBS_G985_SECURITY_QA_EVIDENCE.md`  
+Orquestación cert: `scripts/qa/px-obs-g985-matrix-18.mts`
 
 ## Historial sesión
 

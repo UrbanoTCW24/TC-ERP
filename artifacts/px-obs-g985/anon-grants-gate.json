@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-28T17:23:54.959Z",
+  "pass": true,
+  "rows": [
+    {
+      "fn": "sap_g985_lookup_serial_for_px_obsolete",
+      "blocked": true,
+      "detail": "permission denied for function sap_g985_lookup_serial_for_px_obsolete"
+    },
+    {
+      "fn": "sap_g985_published_inventory_is_ready",
+      "blocked": true,
+      "detail": "permission denied for function sap_g985_published_inventory_is_ready"
+    },
+    {
+      "fn": "sap_g985_px_obsolete_scan_preflight",
+      "blocked": true,
+      "detail": "permission denied for function sap_g985_px_obsolete_scan_preflight"
+    }
+  ]
+}
