@@ -1,12 +1,14 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { fileURLToPath } from "node:url";
 
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR?.trim() || ".next";
 
 const nextConfig: NextConfig = {
   distDir,
   turbopack: {
-    root: path.resolve(__dirname),
+    root: projectRoot,
   },
   serverExternalPackages: ['@prisma/client', 'prisma'],
   typescript: {

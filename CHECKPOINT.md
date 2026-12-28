@@ -1,43 +1,37 @@
 # CHECKPOINT — TC-ERP
 
-**Programa:** RECOVERY **003** FINAL CONSOLIDATION — **cerrado**  
-**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` → candidato **`TC_ERP_UNIFIED_READY_FOR_REVIEW`** tras Playwright QA auth (única brecha)
+**Programa:** FINAL STABILIZATION & RELEASE (post-RECOVERY 003)  
+**Rama:** `develop`  
+**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` — smoke QA aislado pendiente (Docker)
 
-## Versión maestra
+## Entorno
 
-| | |
-|---|---|
-| **Carpeta habitual** | `C:\Users\Usuario01\TC-ERP` · rama **`develop`** @ `4a868d62` |
-| **Rama recuperación** | `recovery/tc-erp-unified-001` (alineada a develop) |
-| **Tag** | `tc-erp-recovery-unified-003` |
-| **RC3 base** | `5f5849eb` |
-| **PR oficial** | pendiente push `jayurbano24/TC-ERP` |
+- `npm run dev` / `dev:stop` / `dev:restart` → **tsx** (Node 24 OK)
+- `next.config.ts` — raíz ESM corregida
+- Prod-local: `.env.local` + `TC_ERP_ALLOW_PROD_SUPABASE_LOCAL=1`
 
-## Cierre 003
-
-- 12 PARTIALLY + 38 UNKNOWN → `docs/recovery/RECOVERY-003-CLOSURE.md`
-- stash@{2} / `544c2560` / integrate → **no integrados**
-- `web/`, `dotnet/` → `.gitignore` (exclusión documentada)
-
-## Validación real
+## Gates (2026-12-28)
 
 | | |
 |---|---|
-| Build unified | PASS |
-| Vitest 788 | PASS |
-| `/api/health` localhost | PASS — `artifacts/recovery-003/health.json` |
-| Playwright QA auth | **BLOQUEADO** — falta `.local/dev-login.credentials` |
-| Preview Vercel | preparado — `PREVIEW-PUBLISH.md` |
+| tsc | PASS |
+| vitest 788 | PASS |
+| build | PASS |
+| dev :3000 | PASS |
 
-## Dev local
+## QA aislado (bloqueador GO review)
 
-`TC_ERP_ALLOW_PROD_SUPABASE_LOCAL=1` en `.env.local` (perfil prod-ref).  
-`npm run dev`: Node 24 requiere `npx next dev --webpack` si falla `dev.mts` (ESM); preferir fix en sesión posterior.
+1. Arrancar Docker Desktop  
+2. `npm run supabase:isolated:reset`  
+3. `npm run qa:isolated:provision-login`  
+4. `npm run dev:isolated` (terminal)  
+5. `npm run test:qa:unified-final:isolated-smoke`  
+6. `REPORTING_CERT_GO=1 npm run test:qa:reporting-certify` (solo `.env.isolated.qa`, sin prod)
 
-## Restricciones
+## Tag / PR
 
-No RECOVERY 004 · no SQL prod · no deploy prod
+Ver `docs/recovery/FINAL-STABILIZATION-2026.md` — tag `tc-erp-final-stabilization-2026` tras commit estabilización.
 
-## Referencias
+## No
 
-`RECOVERY-003-CLOSURE.md` · `VALIDATION.md` · `AGENTS.md`
+RECOVERY 004 · SQL prod · deploy prod
