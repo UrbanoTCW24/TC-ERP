@@ -51,13 +51,13 @@ describe('mapRpcCaptureError', () => {
     expect(msg).toContain('esta caja');
   });
 
-  it('maps SAP_NOT_REGISTERED to mensaje PX Obsoletos', () => {
+  it('maps SAP_NOT_REGISTERED to mensaje PX Obsoletos G985', () => {
     const msg = mapRpcCaptureError(
-      'SAP_NOT_REGISTERED: Equipo no registrado en SAP. No se permite su ingreso mediante una recepción de Obsoletos',
+      'SAP_NOT_REGISTERED: Serie no encontrada en el inventario SAP G985. No se permite el ingreso como Obsoleto.',
       'capture',
     );
     expect(msg).toBe(
-      'Equipo no registrado en SAP. No se permite su ingreso mediante una recepción de Obsoletos',
+      'Serie no encontrada en el inventario SAP G985. No se permite el ingreso como Obsoleto.',
     );
   });
 

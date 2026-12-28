@@ -64,7 +64,6 @@ async function main() {
   });
 
   const pgClient = new pg.Client({ connectionString: DB_URL });
-  await pgClient.connect();
 
   const stamp = Date.now();
   const validSerials = ['OBSQA001', 'OBSQA002', 'OBSQA003'].map(
@@ -72,22 +71,51 @@ async function main() {
   );
   const unknownSerial = `OBSNO999${String(stamp).slice(-6)}`;
 
-  const catalogItems = validSerials.map((serial) => ({
-    serial,
-    material: 'MAT-OBS',
-    valuation: 'V1',
-  }));
-
-  const { data: cat, error: catErr } = await userClient.rpc('replace_sap_obsolete_catalog_tx', {
-    p_items: catalogItems,
-    p_file_name: `px-obs-functional-${stamp}.csv`,
-    p_uploaded_by: userId,
-  });
-  record(
-    'F-CATALOG-UPLOAD',
-    !catErr && (cat as { unique_serials?: number })?.unique_serials === 3,
-    catErr?.message ?? `unique=${(cat as { unique_serials?: number })?.unique_serials}`,
+  const catalogOnlySerial = `OBSCAT${String(stamp).slice(-6)}`;
+  const jobId = randomUUID();
+  await pgClient.connect();
+  await pgClient.query(
+    `INSERT INTO public.sap_import_jobs (
+      id, created_by, file_name, storage_path, status, stage
+    ) VALUES ($1::uuid, $2::uuid, $3, $4, 'completed', 'completed')`,
+    [jobId, userId, `qa-px-obs-${stamp}.xlsx`, `qa/px-obs/${stamp}.xlsx`],
   );
+  for (const serial of validSerials) {
+    const norm = (
+      await pgClient.query<{ n: string }>(
+        `SELECT public.normalize_equipment_serial($1) AS n`,
+        [serial],
+      )
+    ).rows[0]?.n;
+    if (!norm) throw new Error(`normalize failed for ${serial}`);
+    await pgClient.query(
+      `INSERT INTO public.sap_g985_serial_inventory (serial_normalized, material, valuation, snapshot_job_id)
+       VALUES ($1, 'MAT-G985', 'VAL-G985', $2::uuid)
+       ON CONFLICT (serial_normalized) DO UPDATE SET material = EXCLUDED.material, valuation = EXCLUDED.valuation`,
+      [norm, jobId],
+    );
+  }
+  const invCount = (
+    await pgClient.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM public.sap_g985_serial_inventory WHERE snapshot_job_id = $1::uuid`,
+      [jobId],
+    )
+  ).rows[0]?.n;
+  record('F-G985-INVENTORY-SEED', invCount === 3, `rows=${invCount ?? 0}`);
+
+  const catalogNorm = (
+    await pgClient.query<{ n: string }>(`SELECT public.normalize_equipment_serial($1) AS n`, [
+      catalogOnlySerial,
+    ])
+  ).rows[0]?.n;
+  if (catalogNorm) {
+    await pgClient.query(
+      `INSERT INTO public.sap_obsolete_serial_catalog (serial_normalized, material, valuation)
+       VALUES ($1, 'CAT-ONLY', 'V0')
+       ON CONFLICT (serial_normalized) DO NOTHING`,
+      [catalogNorm],
+    );
+  }
 
   const { data: start, error: startErr } = await userClient.rpc('join_or_start_px_reception_tx', {
     p_sap_document: `SAP-OBS-${stamp}`,
@@ -202,6 +230,20 @@ async function main() {
 
     await captureOne(validSerials[2]!);
     record('F-CAPTURE-3-OK', accepted === 3, `accepted=${accepted}`);
+
+    const catOnly = await userClient.rpc('capture_px_equipment_tx', {
+      p_reception_id: receptionId,
+      p_box_id: boxId,
+      p_main_serial: catalogOnlySerial,
+      p_captured_by: userId,
+      p_operator_name: 'QA',
+    });
+    record(
+      'F-CATALOG-ONLY-BLOCK',
+      Boolean(catOnly.error?.message?.includes('SAP_NOT_REGISTERED')),
+      catOnly.error?.message ?? 'expected block catalog without G985',
+    );
+    if (catOnly.error) rejected += 1;
 
     const dup = await userClient.rpc('capture_px_equipment_tx', {
       p_reception_id: receptionId,

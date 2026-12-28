@@ -40,6 +40,7 @@ import {
 } from '@/shared/validation/serialDigitRules';
 import type { PxRejectedSerialScan } from '@/modules/recepcion/client/pxCapture';
 import { PX_SCAN_FORM_ATTR } from '@/modules/recepcion/application/px/pxScanDestination';
+import { PxObsoleteG985ScanFeedback } from '@/app/(erp)/recepcion/components/px/PxObsoleteG985ScanFeedback';
 
 export const PxBoxDetailView = (props: any) => {
   const {
@@ -520,6 +521,10 @@ export const PxBoxDetailView = (props: any) => {
                 <div className="mb-6 flex justify-between items-center">
                   <h3 className="text-[13px] font-black text-[var(--heading)] uppercase tracking-widest">Escáner de Series</h3>
                 </div>
+                <PxObsoleteG985ScanFeedback
+                  enabled={guideData?.inventoryDestination === 'OBSOLETE'}
+                  mainSerial={currentScans[0] ?? ''}
+                />
                 <form onSubmit={(e) => {
                   if (isBoxClosed) {
                     e.preventDefault();

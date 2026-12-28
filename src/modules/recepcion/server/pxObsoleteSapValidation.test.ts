@@ -18,6 +18,10 @@ function migration333Sql(): string {
   return readMigration('333_px_obs');
 }
 
+function migration347Sql(): string {
+  return readMigration('347_px_obs_g985');
+}
+
 describe('migración PX-OBS-001 (325)', () => {
   const sql = migration325Sql();
 
@@ -39,6 +43,22 @@ describe('migración PX-OBS-001 (325)', () => {
     expect(sql).toContain("'OBSOLETO'");
     expect(sql).toContain('v_target_series_status');
     expect(sql).toContain("v_destination = 'OBSOLETE'");
+  });
+});
+
+describe('migración PX-OBS-G985 (347)', () => {
+  const sql = migration347Sql();
+
+  it('define lookup PX obsoleto solo sobre inventario G985 publicado', () => {
+    expect(sql).toContain('sap_g985_lookup_serial_for_px_obsolete');
+    expect(sql).toContain('sap_g985_published_inventory_is_ready');
+    expect(sql).toContain('FROM public.sap_g985_serial_inventory i');
+    expect(sql).not.toContain('sap_obsolete_serial_catalog');
+  });
+
+  it('capture PX obsoleto usa lookup G985 dedicado', () => {
+    expect(sql).toContain('sap_g985_lookup_serial_for_px_obsolete(v_sap_norm)');
+    expect(sql).toContain('SAP_NOT_REGISTERED: Serie no encontrada en el inventario SAP G985');
   });
 });
 

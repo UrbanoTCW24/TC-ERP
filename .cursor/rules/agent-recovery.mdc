@@ -1,0 +1,19 @@
+---
+description: Recuperación de sesión del agente tras desconexión Grok Build / Cursor
+alwaysApply: true
+---
+
+# Agent recovery (TC-ERP)
+
+Al **iniciar** una sesión o tras mensaje de desconexión:
+
+1. Leer `CHECKPOINT.md` en la raíz del worktree activo.
+2. `git status -sb` y `git log -5 --oneline` — no repetir commits ya publicados.
+3. Revisar terminales activas (`:3002`, builds, Docker) antes de lanzar servidores duplicados.
+4. Continuar el **primer paso incompleto** del CHECKPOINT; no re-ejecutar gates marcados PASS con misma evidencia.
+5. Persistir evidencia por bloque (`artifacts/`, `.tmp-*.txt` con PID/hora/comando/exit code).
+6. Ejecuciones largas: redirigir a archivo, `block_until_ms` amplio, registrar PID; no ocultar salida hasta el final sin log alternativo.
+
+**No** modificar producción ni credenciales. **No** imprimir secretos en chat o logs.
+
+Distinguir: prevenir desconexión (infra/cliente) vs recuperar trabajo (CHECKPOINT + git + artefactos).

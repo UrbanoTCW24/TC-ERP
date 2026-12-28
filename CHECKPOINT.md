@@ -1,7 +1,19 @@
 # CHECKPOINT — consolidación TC-ERP
 
 **Rama:** `release/tc-erp-consolidated-v1`  
-**Worktree:** `C:\Users\Usuario01\TC-ERP-consolidated-v1`
+**Worktree:** `C:\Users\Usuario01\TC-ERP-consolidated-v1`  
+**Recuperación agente:** `.cursor/rules/agent-recovery.mdc` · `docs/ai/CURSOR-AGENT-STABILITY-001.md`
+
+## Bloque activo — PX-OBS-G985-VALIDATION-FINAL-001 (2026-12-28)
+
+| Paso | Estado |
+|------|--------|
+| Migración `347_px_obs_g985_inventory_only_validation.sql` | **lista en repo** — aplicar en QA aislado `54332` / cloud `lfykqayczlfkpiiccptu` |
+| UI feedback G985 + API preflight | **implementado** |
+| Unit tests migración 347 / pxRpc | **PASS** |
+| `test:qa:px-obs-001:functional` + masiva 150k | **pendiente** tras apply 347 |
+| Commit `fix(px): validate obsolete…` + RC3 tag | **pendiente** certificación |
+| RC2 tags | **preservar** — no mover |
 
 ## Historial sesión
 

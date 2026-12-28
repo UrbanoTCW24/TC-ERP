@@ -54,6 +54,8 @@ export function presentPxScanApiError(error: ScanPxEquipmentApiError): {
     DUPLICATE_IN_RECEPTION: 'Duplicado en esta recepción',
     DUPLICATE_IN_OTHER_GUIDE: 'Duplicado en otra guía',
     DUPLICATE_OPEN_OS: 'Serie con orden de servicio abierta',
+    SAP_NOT_REGISTERED: 'Serie no encontrada en SAP G985',
+    SAP_SOURCE_UNAVAILABLE: 'Inventario SAP G985 no disponible',
   };
 
   const title = titleByCode[code] ?? 'No se pudo capturar el equipo';
