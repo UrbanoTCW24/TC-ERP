@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
 import { parseJsonBody } from '@/shared/validation/parseRequest';
@@ -79,6 +80,9 @@ function pushRowMatches(
  * Solo devuelve coincidencias (egress mínimo).
  */
 export const POST = withErrorHandler(async (request: Request) => {
+  const auth = await requireSapPrivilegedApi(request);
+  if (auth instanceof NextResponse) return auth;
+
   const started = Date.now();
   const body = await parseJsonBody(request, BatchSchema);
   const supabase = getSupabaseServerClient();

@@ -7,9 +7,8 @@ import {
   SAP_PARSE_UPLOAD_MAX_BYTES,
   SAP_PARSE_UPLOAD_MAX_MB,
 } from '@/lib/sap/sapUploadLimits';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 import { BusinessException } from '@/shared/errors/Exceptions';
 
 export const dynamic = 'force-dynamic';
@@ -17,13 +16,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 export async function POST(request: Request) {
-  const auth = await requireApiUser(request);
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'parse-upload',
-  });
-  if (denied) return denied;
 
   const contentType = request.headers.get('content-type') ?? '';
 

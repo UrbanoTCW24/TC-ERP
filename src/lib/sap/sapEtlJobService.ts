@@ -1,7 +1,12 @@
 import { randomUUID } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseSapUploadBuffer } from '@/lib/sap/parseSapUploadFile';
-import { SAP_PARSE_UPLOAD_MAX_BYTES, SAP_PARSE_UPLOAD_MAX_MB } from '@/lib/sap/sapUploadLimits';
+import {
+  SAP_G985_STORAGE_MAX_BYTES,
+  SAP_G985_STORAGE_MAX_MB,
+  SAP_PARSE_UPLOAD_MAX_BYTES,
+  SAP_PARSE_UPLOAD_MAX_MB,
+} from '@/lib/sap/sapUploadLimits';
 import { rpcInternal } from '@/lib/supabase/rpcInternal';
 import { BusinessException, ValidationException } from '@/shared/errors/Exceptions';
 
@@ -168,6 +173,7 @@ export async function createSapImportJob(
     userName: string;
     fileName: string;
     fileSize: number;
+    mode?: 'legacy' | 'g985-v1';
   }
 ): Promise<{
   job: SapImportJobRecord;
@@ -179,16 +185,23 @@ export async function createSapImportJob(
   };
 }> {
   const lower = params.fileName.toLowerCase();
-  if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls') && !lower.endsWith('.csv')) {
+  const v1 = params.mode === 'g985-v1';
+  if (v1) {
+    if (!lower.endsWith('.xlsx')) {
+      throw new ValidationException('Formato no soportado. El flujo G985 v1 acepta únicamente .xlsx.');
+    }
+  } else if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls') && !lower.endsWith('.csv')) {
     throw new ValidationException('Formato no soportado. Use archivos .xlsx, .xls o .csv.');
   }
   if (params.fileSize <= 0) {
     throw new ValidationException('El archivo seleccionado está vacío.');
   }
-  if (params.fileSize > SAP_PARSE_UPLOAD_MAX_BYTES) {
+  const maxBytes = v1 ? SAP_G985_STORAGE_MAX_BYTES : SAP_PARSE_UPLOAD_MAX_BYTES;
+  const maxMb = v1 ? SAP_G985_STORAGE_MAX_MB : SAP_PARSE_UPLOAD_MAX_MB;
+  if (params.fileSize > maxBytes) {
     const sizeMb = (params.fileSize / 1024 / 1024).toFixed(1);
     throw new ValidationException(
-      `Archivo demasiado grande (${sizeMb} MB). Máximo permitido: ${SAP_PARSE_UPLOAD_MAX_MB} MB.`
+      `Archivo demasiado grande (${sizeMb} MB). Máximo permitido: ${maxMb} MB.`
     );
   }
 
@@ -239,7 +252,7 @@ export async function createSapImportJob(
 
   const { data: signedData, error: signedErr } = await supabase.storage
     .from(SAP_STORAGE_BUCKET)
-    .createSignedUploadUrl(storagePath, { upsert: true });
+    .createSignedUploadUrl(storagePath, { upsert: v1 ? false : true });
 
   if (signedErr || !signedData?.token || !signedData?.signedUrl) {
     await supabase
@@ -603,11 +616,10 @@ export async function processSapImportJobEtl(
       }
     );
 
-    // Limpieza best-effort del archivo en Supabase Storage una vez procesado
-    await supabase.storage
-      .from(job.storage_bucket)
-      .remove([job.storage_path])
-      .catch(() => {});
+    // MVP-ETL-001: conservar el objeto original en Storage (evidencia / reintentos).
+    await appendJobLogs(supabase, jobId, job.log_entries, [
+      'Archivo original conservado en Supabase Storage (sin borrado post-ETL).',
+    ]).catch(() => {});
 
     return job;
   } catch (err) {
