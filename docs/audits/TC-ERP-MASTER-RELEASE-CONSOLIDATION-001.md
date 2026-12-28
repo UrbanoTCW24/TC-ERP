@@ -4,7 +4,7 @@
 **Fecha auditoría:** 2026-12-27 (UTC-6)  
 **Rama candidata:** `release/tc-erp-consolidated-v1`  
 **Worktree:** `C:\Users\Usuario01\TC-ERP-consolidated-v1`  
-**HEAD consolidado:** `d41d7a11` (merge `integrate/reporting-engine-v1` @ `82929853` + `dsp-pallet-v1.0.0-rc1` @ `cbb0eeb1`)
+**HEAD consolidado:** `59e4a1be` (2026-12-28; ver `CHECKPOINT.md` y `.tmp-gates-summary.txt`)
 
 ---
 
@@ -101,16 +101,19 @@
 
 ---
 
-## 7. QA ejecutado (consolidado `d41d7a11`)
+## 7. QA ejecutado (consolidado — actualizado 2026-12-28)
 
 | Check | Resultado |
 |-------|-----------|
-| `npm ci` | OK |
-| `npm run build` | **OK** (Next 15) |
-| `npm run test:unit` | **764/764 PASS** |
-| `npx tsc --noEmit` | **FAIL** — errores preexistentes en `partsService.ts`, PX (`pxScanSubmit`, tests), `consultaPrediagnostico.ts`, reporting handler tests (Next build OK) |
-| Docker aislado + login Playwright + cert 9 reportes + px-obs + dsp-perf | **No ejecutado** en esta ventana (Docker Desktop disponible) |
-| `test:qa:reporting-certify` aislado | **No ejecutado** |
+| `npm ci` | OK (sesión previa) |
+| `npm run build` | **PASS** (Next 16; `.tmp-build-last.txt`) |
+| `npm run test:unit` | **779/779 PASS** (`.tmp-vitest-last.txt`) |
+| `npx tsc --noEmit` | **PASS** — commit `5335bf79` |
+| Stack aislado 54331/54332 | **UP** (`tc-erp-isolated-verify`; sin reset en esta recuperación) |
+| `test:qa:px-obs-001:cert` | **PASS** (`artifacts/px-obs-001-cert.json`) |
+| `test:qa:reporting-certify` aislado | **PASS 9/9** — `REPORTING_ENGINE_QA_PASS_9_OF_9` (`artifacts/reporting-cert/2026-12-28-02-03-45/`) |
+| Regresión funcional integral (matriz ~20) | **Pendiente** |
+| Tag `tc-erp-consolidated-v1.0.0-rc1` | **No aplicado** (dictamen aún NOT_READY) |
 
 ---
 

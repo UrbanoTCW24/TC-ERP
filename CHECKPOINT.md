@@ -20,7 +20,7 @@
 
 ## HEAD actual
 
-`5335bf79` (+ commit pendiente: bloque reporting QA 9/9)
+`59e4a1be`
 
 ## Bloques completados (2026-12-27–28 recuperación)
 
@@ -36,8 +36,8 @@
 
 | Check | Resultado |
 |-------|-----------|
-| `npm run build` | **PASS** |
-| `npm run test:unit` | **779/779 PASS** |
+| `npm run build` | **PASS** (2026-12-28; `.tmp-build-last.txt`) |
+| `npm run test:unit` | **779/779 PASS** (`.tmp-gates-summary.txt`) |
 | `vitest src/lib/sap` | **65/65 PASS** |
 | `npx tsc --noEmit` | **PASS** — commit `5335bf79` |
 | `supabase` aislado 54331 | **PASS** tras quitar BOM en **345** / **346** (migraciones aplican hasta 346) |

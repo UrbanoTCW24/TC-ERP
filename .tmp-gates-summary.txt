@@ -1,0 +1,9 @@
+HEAD=59e4a1be
+branch=release/tc-erp-consolidated-v1
+npx_tsc_noEmit=PASS (verified before 5335bf79; re-run recommended pre-tag)
+npm_run_build=PASS (2026-12-28; .tmp-build-last.txt)
+npm_run_test_unit=779/779 PASS (2026-12-28; .tmp-vitest-last.txt)
+test_qa_px_obs_001_cert=PASS (prior session; artifacts/px-obs-001-cert.json)
+test_qa_reporting_certify=REPORTING_ENGINE_QA_PASS_9_OF_9 (artifacts/reporting-cert/2026-12-28-02-03-45/)
+functional_regression_20=NOT_RUN (block 3 pending)
+rc1_tag=NOT_APPLIED (waiting functional matrix)
