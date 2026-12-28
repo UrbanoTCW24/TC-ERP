@@ -1,43 +1,40 @@
 # CHECKPOINT — TC-ERP
 
-**Programa activo:** RECOVERY AND CONSOLIDATION **002**  
-**Dictamen:** `TC_ERP_RECOVERY_PARTIAL` (no `TC_ERP_UNIFIED_READY_FOR_REVIEW`)
-
-## Commits (002)
-
-| SHA | Descripción |
-|-----|-------------|
-| `30c340e2` | docs recovery 001 baseline |
-| `4421b71d` | porcelain classifier + JSON/MD |
-| `de1e87ce` | stash audit, SAP G985, UI matrix |
+**Programa activo:** RECOVERY **003** FINAL CONSOLIDATION (cerrado)  
+**Rama maestra recuperación:** `recovery/tc-erp-unified-001`  
+**Desarrollo habitual:** `develop` (post-merge 003)  
+**Dictamen:** ver § cierre — candidato RC3+gobierno sin WIP worktrees
 
 ## Anclas
 
-| Rol | SHA |
-|-----|-----|
-| develop | `de1e87ce` |
-| unified | `0f2d2fbe` (`recovery/tc-erp-unified-001`) |
-| RC3 | `5f5849eb` |
-| consolidated-v1 | `3987e5de` |
+| Rol | SHA (post-003) |
+|-----|----------------|
+| RC3 certificado | `5f5849eb` |
+| Unified candidato | `recovery/tc-erp-unified-001` (+ closure doc) |
+| develop | merge commit 003 (ver `git log -1`) |
 
-## Fases 002
+## RECOVERY 003 — cierre diferencias
 
-| Fase | Estado |
+| Ítem | Estado |
 |------|--------|
-| 1 Versionar docs | **OK** `30c340e2` → unified `7128fcdc` |
-| 2 Respaldos | **OK** + stashes export + `BACKUP-VERIFICATION.md` |
-| 3 Clasificación | **OK** 224 baseline · 225 actual · `classify-worktrees.mts` |
-| 4 Stashes | **OK** `STASH-AUDIT.md` (7/7) |
-| 5 Reconciliación | **PARCIAL** — sin commits código; no 544c2560 |
-| 6 SAP G985 | **OK** análisis — núcleo idéntico RC3; E2E aislado pendiente |
-| 7 UI paridad | **BLOQUEADO** — `UI-PARITY-MATRIX.md` |
-| 8 Certificación | **PARCIAL** — unified: migrations + 788 unit PASS (002); build no re-run |
-| 9 Continuidad | Este archivo |
+| 12 PARTIALLY_INTEGRATED | **Cerrado** — EXCLUIDO (RC3/unified SSOT) · `RECOVERY-003-CLOSURE.md` |
+| 38 UNKNOWN | **Cerrado** — artefactos / `web/` / `dotnet/` excluidos |
+| stash@{2} | **No aplicado** |
+| Código funcional vs RC3 | **Sin delta** en candidato |
+
+## Validación (003)
+
+| Gate | Estado |
+|------|--------|
+| tsc / vitest 788 / build / migraciones | unified PASS (002–003) |
+| `npm run dev` + `/api/health` | ejecutar en unified · evidencia `artifacts/recovery-003/` |
+| Playwright QA autenticado | requiere `.local/dev-login.credentials` |
+| Preview Vercel | preparado tras push; sin prod deploy |
 
 ## Restricciones
 
-No push · no deploy · no SQL prod · no stash pop/drop · no eliminar worktrees
+No SQL prod · no deploy prod · no RECOVERY 004
 
 ## Referencias
 
-`docs/recovery/RECOVERY-PLAN.md` · `PORCELAIN-CLASSIFICATION.md` · `AGENTS.md`
+`docs/recovery/RECOVERY-003-CLOSURE.md` · `VALIDATION.md` · `AGENTS.md`
