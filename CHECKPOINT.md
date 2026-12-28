@@ -20,7 +20,7 @@
 
 ## HEAD actual
 
-`59e4a1be`
+`6271c769`
 
 ## Bloques completados (2026-12-27–28 recuperación)
 
