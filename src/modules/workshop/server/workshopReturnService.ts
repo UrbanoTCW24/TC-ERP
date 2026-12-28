@@ -5,7 +5,7 @@ import { expandSeriesIdsToEquipmentSiblings } from '@/modules/workshop/server/wo
 
 const DIAG_ACTION = 'DIAGNÓSTICO INICIAL COMPLETADO';
 
-function chunkIds(ids: string[], size = BATCH_LIMITS.UUID_IN_CLAUSE): string[][] {
+function chunkIds(ids: string[], size: number = BATCH_LIMITS.UUID_IN_CLAUSE): string[][] {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += size) {
     chunks.push(ids.slice(i, i + size));

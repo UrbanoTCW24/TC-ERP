@@ -8,7 +8,7 @@ import { stringToBase64URL } from '@supabase/ssr/dist/module/utils/base64url.js'
 import { Client } from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import { writeFileSync } from 'node:fs';
-import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog.ts';
+import { ensureMinimalCatalog, QA_BRAND_ID, QA_MODEL_ID } from './incident-qa-catalog';
 
 function qaBaseUrl(): string {
   const raw = process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://localhost:3001';
@@ -236,8 +236,10 @@ async function setupPxReception(token: string, operatorName: string, operatorId:
     success?: boolean;
     data?: { boxes?: Array<{ box_code: string; id: string }> };
   }>(token, 'GET', `/api/recepcion/px/${start.json.receptionId}`);
-  const serverBoxA = createA.json.box!.box_code ?? boxCode;
-  const serverBoxB = createB.json.box!.box_code ?? boxB;
+  const boxAJson = createA.json.box as { id: string; box_code?: string };
+  const boxBJson = createB.json.box as { id: string; box_code?: string };
+  const serverBoxA = boxAJson.box_code ?? boxCode;
+  const serverBoxB = boxBJson.box_code ?? boxB;
   const snapCodes = snap.json?.data?.boxes?.map((b) => b.box_code) ?? [];
   if (!snapCodes.includes(serverBoxA) || !snapCodes.includes(serverBoxB)) {
     throw new Error(`Snapshot sin ambas cajas: ${snapCodes.join(', ')} (esperadas ${serverBoxA}, ${serverBoxB})`);

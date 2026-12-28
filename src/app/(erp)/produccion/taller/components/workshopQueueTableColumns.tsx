@@ -38,6 +38,8 @@ export type BuildWorkshopQueueColumnsParams = {
   tasks: WorkshopQueueRow[];
   selectedRows: string[];
   setSelectedRows: (ids: string[]) => void;
+  /** Conserva filas seleccionadas al cambiar de página en cola server-side. */
+  rememberRowSelection?: (row: WorkshopQueueRow, selected: boolean) => void;
   seriesAt: (item: WorkshopQueueRow, index: number) => string | null;
   ingressLabel: (count: number) => string;
   onShowItemDetail: (item: WorkshopQueueRow) => void;
@@ -106,6 +108,7 @@ export function buildWorkshopQueueColumns({
   tasks,
   selectedRows,
   setSelectedRows,
+  rememberRowSelection,
   seriesAt,
   ingressLabel,
   onShowItemDetail,
@@ -259,8 +262,13 @@ export function buildWorkshopQueueColumns({
           className={checkboxClass}
           checked={tasks.length > 0 && selectedRows.length === tasks.length}
           onChange={(e) => {
-            if (e.target.checked) setSelectedRows(tasks.map((t) => t.dbId));
-            else setSelectedRows([]);
+            if (e.target.checked) {
+              setSelectedRows(tasks.map((t) => t.dbId));
+              tasks.forEach((t) => rememberRowSelection?.(t, true));
+            } else {
+              setSelectedRows([]);
+              tasks.forEach((t) => rememberRowSelection?.(t, false));
+            }
           }}
         />
       ),
@@ -270,8 +278,13 @@ export function buildWorkshopQueueColumns({
           className={checkboxClass}
           checked={selectedRows.includes(item.dbId)}
           onChange={(e) => {
-            if (e.target.checked) setSelectedRows([...selectedRows, item.dbId]);
-            else setSelectedRows(selectedRows.filter((id) => id !== item.dbId));
+            if (e.target.checked) {
+              setSelectedRows([...selectedRows, item.dbId]);
+              rememberRowSelection?.(item, true);
+            } else {
+              setSelectedRows(selectedRows.filter((id) => id !== item.dbId));
+              rememberRowSelection?.(item, false);
+            }
           }}
         />
       ),

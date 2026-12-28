@@ -16,7 +16,7 @@ import {
 } from './classify-batch-reconcile';
 import { formatSkippedClassifyError, mergeClassifyBatchResults } from './classify-equipment-batch-merge';
 
-const CLASSIFY_MAX_CONCURRENCY = 3;
+export const CLASSIFY_MAX_CONCURRENCY = 2;
 
 export async function mapClassifyRpcPayload(
   params: ClassifyBatchParams,
@@ -148,44 +148,77 @@ async function classifyUnitWithReconcile(
   }
 
   if (isClassifyRpcTimeout(last.error ?? '', last.rpcCode)) {
-    const reconciled = await findReconciledOpenServiceOrder(supabase, {
-      receptionId: params.receptionId,
-      sapTransferId: params.sapTransferId,
-      mainSerial,
-    });
-    if (reconciled) {
-      return reconciledClassifyResult(reconciled);
+    if (params.units.length === 1) {
+      const reconciled = await findReconciledOpenServiceOrder(supabase, {
+        receptionId: params.receptionId,
+        sapTransferId: params.sapTransferId,
+        mainSerial,
+      });
+      if (reconciled) {
+        return reconciledClassifyResult(reconciled);
+      }
+      return { error: CLASSIFY_TIMEOUT_SAFE_MESSAGE, rpcCode: last.rpcCode };
     }
-    return { error: CLASSIFY_TIMEOUT_SAFE_MESSAGE, rpcCode: last.rpcCode };
+
+    const reconciledRows = (
+      await Promise.all(
+        params.units.map((u) =>
+          findReconciledOpenServiceOrder(supabase, {
+            receptionId: params.receptionId,
+            sapTransferId: params.sapTransferId,
+            mainSerial: u.main_serial,
+            allSeries: u.all_series,
+          }),
+        ),
+      )
+    ).filter((row): row is NonNullable<typeof row> => row !== null);
+
+    if (reconciledRows.length === params.units.length) {
+      return {
+        data: reconciledRows,
+        unitsProcessed: reconciledRows.length,
+        unitsSkipped: 0,
+      };
+    }
+
+    return {
+      data: reconciledRows.length > 0 ? reconciledRows : undefined,
+      unitsProcessed: reconciledRows.length,
+      unitsSkipped: params.units.length - reconciledRows.length,
+      error: CLASSIFY_TIMEOUT_SAFE_MESSAGE,
+      rpcCode: last.rpcCode,
+    };
   }
 
   if (last.isTechnicalError) {
     return last;
   }
 
-  const identityHint =
-    last.skippedErrors?.find(
-      (skip) =>
-        isClassifyIdentityMismatch(String(skip.error || '')) ||
-        /EQUIPMENT_IDENTITY_MISMATCH|ACTIVE_OS_CONTEXT_MISMATCH/i.test(String(skip.code || '')),
-    )?.error ?? last.error ?? '';
+  if (params.units.length === 1) {
+    const identityHint =
+      last.skippedErrors?.find(
+        (skip) =>
+          isClassifyIdentityMismatch(String(skip.error || '')) ||
+          /EQUIPMENT_IDENTITY_MISMATCH|ACTIVE_OS_CONTEXT_MISMATCH/i.test(String(skip.code || '')),
+      )?.error ?? last.error ?? '';
 
-  if (isClassifyIdentityMismatch(identityHint)) {
-    const reconciled = await findReconciledOpenServiceOrder(supabase, {
-      receptionId: params.receptionId,
-      sapTransferId: params.sapTransferId,
-      mainSerial,
-      allSeries: params.units[0]?.all_series,
-    });
-    if (reconciled) {
-      return reconciledClassifyResult(reconciled);
+    if (isClassifyIdentityMismatch(identityHint)) {
+      const reconciled = await findReconciledOpenServiceOrder(supabase, {
+        receptionId: params.receptionId,
+        sapTransferId: params.sapTransferId,
+        mainSerial,
+        allSeries: params.units[0]?.all_series,
+      });
+      if (reconciled) {
+        return reconciledClassifyResult(reconciled);
+      }
     }
   }
 
   return last;
 }
 
-/** Ejecuta classify en sub-lotes (1 equipo) — usable en servidor o cliente. */
+/** Ejecuta classify en sub-lotes (Config C: 10 equipos/RPC, concurrencia 2) — usable en servidor o cliente. */
 export async function runClassifyEquipmentBatchChunked(
   supabase: SupabaseClient,
   params: ClassifyBatchParams,
@@ -197,7 +230,7 @@ export async function runClassifyEquipmentBatchChunked(
   const chunks = chunkClassifyUnits(params.units);
   const parts: ClassifyBatchResult[] = [];
   const baseCorrelation = params.correlationId ?? params.receptionId;
-  const concurrency = chunks.length > CLASSIFY_MAX_CONCURRENCY ? CLASSIFY_MAX_CONCURRENCY : 1;
+  const concurrency = chunks.length > 1 ? Math.min(CLASSIFY_MAX_CONCURRENCY, chunks.length) : 1;
 
   for (let start = 0; start < chunks.length; start += concurrency) {
     const wave = chunks.slice(start, start + concurrency);

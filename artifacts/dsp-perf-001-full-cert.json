@@ -1,0 +1,146 @@
+{
+  "at": "2026-12-16T00:34:41.816Z",
+  "verdict": "FAIL",
+  "blockers": [],
+  "scaleResults": {
+    "1000": {
+      "p50": 56.863499999999476,
+      "p95": 164.53169999999955,
+      "p99": 164.53169999999955,
+      "n": 1000
+    },
+    "10000": {
+      "p50": 51.9372000000003,
+      "p95": 143.0083999999988,
+      "p99": 143.0083999999988,
+      "n": 10000
+    },
+    "50000": {
+      "p50": 52.87010000000009,
+      "p95": 339.09859999999753,
+      "p99": 339.09859999999753,
+      "n": 50000
+    }
+  },
+  "checks": [
+    {
+      "id": "T01-API-LIST-JWT",
+      "pass": true,
+      "detail": "HTTP 200",
+      "ms": 2722.4596
+    },
+    {
+      "id": "T10-REPRINT-800",
+      "pass": true,
+      "detail": "equipos=800 items=800 err=",
+      "ms": 7681.3989
+    },
+    {
+      "id": "T10-REPRINT-800-P95-TARGET",
+      "pass": false,
+      "detail": "duration 7681ms",
+      "ms": 7681.3989
+    },
+    {
+      "id": "REPRINT-1000",
+      "pass": true,
+      "detail": "equipos=1000 items=1000 err=",
+      "ms": 2005.7867000000006
+    },
+    {
+      "id": "REPRINT-1000-P95-TARGET",
+      "pass": true,
+      "detail": "duration 2006ms",
+      "ms": 2005.7867000000006
+    },
+    {
+      "id": "REPRINT-ORDER-STABLE",
+      "pass": true,
+      "detail": "len=800"
+    },
+    {
+      "id": "T19-HIST-MUTABLE",
+      "pass": true,
+      "detail": "material PLASTIC -> MUTATED-HIST (DSP-HIST-001)"
+    },
+    {
+      "id": "SCALE-SEED-1000",
+      "pass": true,
+      "detail": "seeded",
+      "ms": 762.2108999999982
+    },
+    {
+      "id": "SCALE-LIST-1000",
+      "pass": true,
+      "detail": "p95=164.5ms p50=56.9ms",
+      "ms": 164.53169999999955
+    },
+    {
+      "id": "SCALE-SEED-10000",
+      "pass": true,
+      "detail": "seeded",
+      "ms": 7362.616200000004
+    },
+    {
+      "id": "SCALE-LIST-10000",
+      "pass": true,
+      "detail": "p95=143.0ms p50=51.9ms",
+      "ms": 143.0083999999988
+    },
+    {
+      "id": "SCALE-SEED-50000",
+      "pass": true,
+      "detail": "seeded",
+      "ms": 79049.66819999999
+    },
+    {
+      "id": "SCALE-LIST-50000",
+      "pass": true,
+      "detail": "p95=339.1ms p50=52.9ms",
+      "ms": 339.09859999999753
+    },
+    {
+      "id": "EXPLAIN-GROUP-GUIDE-KEY-50K",
+      "pass": true,
+      "detail": "ExecutionTime=196.904ms PlanRows=1"
+    },
+    {
+      "id": "CONCURRENCY-5",
+      "pass": true,
+      "detail": "wall=898ms p95=642.4ms",
+      "ms": 642.4272000000055
+    },
+    {
+      "id": "CONCURRENCY-10",
+      "pass": true,
+      "detail": "wall=995ms p95=747.2ms",
+      "ms": 747.229199999987
+    },
+    {
+      "id": "CONCURRENCY-20",
+      "pass": true,
+      "detail": "wall=1714ms p95=1147.7ms",
+      "ms": 1147.6735000000044
+    },
+    {
+      "id": "T13-NO-ROLE",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "id": "T15-BAD-CURSOR",
+      "pass": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "id": "ROLLBACK-API",
+      "pass": true,
+      "detail": "HTTP 503 tras rollback"
+    },
+    {
+      "id": "ROLLBACK-RESTORE",
+      "pass": true,
+      "detail": "HTTP 200 tras re-aplicar 327-332 err="
+    }
+  ]
+}

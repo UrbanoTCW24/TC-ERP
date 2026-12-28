@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-25T22:26:22.662Z",
+  "control1_seed": { "ok": true, "detail": "isolated-seed x2" },
+  "control2_smoke_build": { "ok": true, "scanStatus": 200, "items": 1, "reservations": 1 },
+  "control3_stability": {
+    "ok": true,
+    "errors": 0,
+    "items": 10,
+    "duplicateSeries": 0,
+    "statuses": [200, 200, 200, 200, 200, 200, 200, 200, 200, 200]
+  },
+  "control4_perf": {
+    "ok": true,
+    "dictamen": "G2_PASS",
+    "artifact": "artifacts/tc-erp-dsp-pallet-001-g2-perf.json",
+    "buildScanP95Ms": [391, 271, 400]
+  },
+  "pass": true
+}

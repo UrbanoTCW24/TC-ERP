@@ -28,6 +28,7 @@ Actualizado: 2026-12-05 (RC1 CAC `fix/cac-classify-structured-failure`).
 | 313–315 | Reservado (no reutilizar) | — | **Ausente** — reservado por política de coordinación |
 | 316 | **INC-CAC-01 (G4)** | `316_service_orders_os_label_unbounded_digits.sql` | **Presente** — generador `os_label` sin truncamiento (PG 15+) + protección inmutabilidad |
 | 317 | **INC-CAC-01 (G3)** | `317_cac_classify_structured_unique_violation.sql` | **Presente** — `GET STACKED DIAGNOSTICS` en `classify_equipment_batch_tx_validated_write` |
+| 318 | **CAC-PERF-02/04** | `318_cac_classify_perf_setbased_and_tray.sql` | **Presente** — elimina Seq Scan en `series_active_service_order` y `classify_equipment_batch_tx_validated_write`, consolida `upsert_cac_tray_unit_from_os` a 1 query CTE |
 
 ## Inventario por línea de rama (migraciones numéricas ≥300 en CAC)
 

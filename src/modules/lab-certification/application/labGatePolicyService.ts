@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { LAB_GATE_CERTIFICATION_TECHNOLOGY_IDS } from '../domain/labGateTechnologyScope';
+import {
+  isLabGateCertificationTechnologyId,
+  LAB_GATE_CERTIFICATION_TECHNOLOGY_IDS,
+} from '../domain/labGateTechnologyScope';
 import {
   LAB_GATE_OPERATION_CODES,
   type LabGateEnforcementMode,
@@ -101,9 +104,8 @@ export async function updateLabGatePolicy(
     return { ok: false, error: 'VALIDATION_ERROR' };
   }
 
-  const allowedIds = new Set(Object.values(LAB_GATE_CERTIFICATION_TECHNOLOGY_IDS));
   for (const t of parsed.data.technologies) {
-    if (!allowedIds.has(t.technology_id)) {
+    if (!isLabGateCertificationTechnologyId(t.technology_id)) {
       return { ok: false, error: 'TECHNOLOGY_NOT_ALLOWED' };
     }
   }

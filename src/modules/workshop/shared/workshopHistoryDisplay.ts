@@ -83,7 +83,7 @@ export function parseWorkshopEvaluationNotes(notes: string): ParsedWorkshopEvalu
     return { sectionLabel: null, bodyLines: [], additionalNotes: null };
   }
 
-  const additionalMatch = raw.match(/\n?\s*Notas adicionales:\s*(.*)$/is);
+  const additionalMatch = raw.match(/\n?\s*Notas adicionales:\s*([\s\S]*)$/i);
   const withoutAdditional = additionalMatch
     ? raw.slice(0, additionalMatch.index).trim()
     : raw;

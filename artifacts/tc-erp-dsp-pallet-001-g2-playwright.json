@@ -1,0 +1,231 @@
+{
+  "at": "2026-12-25T00:06:51.661Z",
+  "commit": "c7cadcef",
+  "base": "http://localhost:3001",
+  "dictamen": "G2_BLOCKED",
+  "steps": [
+    {
+      "id": "api-dashboard-rls-bearer",
+      "ok": true,
+      "detail": "status=200 ms=1004"
+    },
+    {
+      "id": "api-list",
+      "ok": true,
+      "detail": "ms=3864"
+    },
+    {
+      "id": "api-open-pallet",
+      "ok": true,
+      "detail": "fa10c901-ac0d-4e98-9996-e17b4f69d6f9"
+    },
+    {
+      "id": "api-scan-reject-no-criteria",
+      "ok": true,
+      "detail": "409"
+    },
+    {
+      "id": "api-confirm-criteria",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "id": "api-scan-add",
+      "ok": true,
+      "detail": "ms=788"
+    },
+    {
+      "id": "api-scan-reject-duplicate",
+      "ok": true,
+      "detail": "409"
+    },
+    {
+      "id": "api-remove-item",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "id": "api-close",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "id": "api-reopen",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "id": "api-audit-events",
+      "ok": true,
+      "detail": "items=7"
+    },
+    {
+      "id": "perf-100-scan-calls",
+      "ok": true,
+      "detail": "n=100 idempotent"
+    },
+    {
+      "id": "api-cancel",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "id": "rbac-tecnico-denied-dashboard",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "id": "ui-nav-tab-tarimas",
+      "ok": true
+    },
+    {
+      "id": "ui-no-runtime-overlay-despacho-tab",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "id": "ui-tarimas-route",
+      "ok": true,
+      "detail": "http://localhost:3001/despacho/tarimas"
+    },
+    {
+      "id": "ui-tarimas-reload",
+      "ok": true
+    },
+    {
+      "id": "outbound-sessionstorage-untouched",
+      "ok": true
+    },
+    {
+      "id": "g1-pg-regression",
+      "ok": true,
+      "detail": "10/10"
+    },
+    {
+      "id": "perf-p95-under-1s",
+      "ok": false,
+      "detail": "pistoleo_p95=1720ms (idempotente API tras warmup)"
+    }
+  ],
+  "scanLatencyMs": [
+    747,
+    766,
+    928,
+    986,
+    603,
+    1985,
+    1433,
+    728,
+    409,
+    473,
+    827,
+    1071,
+    1038,
+    626,
+    861,
+    926,
+    700,
+    801,
+    894,
+    1484,
+    1090,
+    1095,
+    694,
+    826,
+    533,
+    617,
+    481,
+    519,
+    447,
+    610,
+    1128,
+    1156,
+    2092,
+    1720,
+    1277,
+    1261,
+    1201,
+    809,
+    1005,
+    903,
+    805,
+    1106,
+    1050,
+    1153,
+    896,
+    1427,
+    656,
+    515,
+    558,
+    546,
+    517,
+    834,
+    1249,
+    1632,
+    1587,
+    715,
+    796,
+    1304,
+    1089,
+    860,
+    781,
+    842,
+    603,
+    860,
+    801,
+    896,
+    897,
+    1159,
+    1271,
+    2092,
+    630,
+    881,
+    507,
+    987,
+    1054,
+    850,
+    839,
+    580,
+    555,
+    397,
+    422,
+    335,
+    324,
+    410,
+    654,
+    961,
+    1363,
+    1221,
+    2635,
+    820,
+    937,
+    531,
+    717,
+    673,
+    994,
+    1818,
+    1411,
+    675,
+    583,
+    854
+  ],
+  "performance": {
+    "apiScan": {
+      "n": 100,
+      "p50": 850,
+      "p95": 1720,
+      "p99": 2092,
+      "max": 2635,
+      "warmupNote": "15 llamadas idempotentes previas; percentiles sobre últimas 100 (incluye Next.js dev)"
+    },
+    "pistoleoIdempotent": {
+      "n": 100,
+      "p50": 850,
+      "p95": 1720,
+      "p99": 2092,
+      "max": 2635
+    },
+    "errors": 0
+  },
+  "pistoleoRpcP95Ms": 1720
+}

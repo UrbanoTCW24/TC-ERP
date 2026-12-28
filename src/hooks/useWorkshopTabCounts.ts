@@ -8,7 +8,9 @@ export function useWorkshopTabCounts() {
   return useQuery({
     queryKey: ['workshop-tab-counts'],
     queryFn: getWorkshopTaskCounts,
-    staleTime: 60_000,
+    staleTime: 90_000,
+    gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 }

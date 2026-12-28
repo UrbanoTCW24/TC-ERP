@@ -166,13 +166,13 @@ describe('runClassifyEquipmentBatchChunked', () => {
     expect(rpcMock.mock.calls[0][1].p_correlation_id).toBe('corr-batch:u1');
   });
 
-  it('detiene equipos siguientes si uno falla sin data', async () => {
+  it('detiene olas siguientes si un sub-lote falla sin data', async () => {
     rpcMock
       .mockResolvedValueOnce({
         data: {
-          service_orders: [{ id: 'os-1' }],
-          series_ids: ['s1'],
-          units_processed: 1,
+          service_orders: Array.from({ length: 10 }, (_, i) => ({ id: `os-${i + 1}` })),
+          series_ids: [],
+          units_processed: 10,
           units_skipped: 0,
         },
         error: null,
@@ -182,44 +182,33 @@ describe('runClassifyEquipmentBatchChunked', () => {
         error: { message: 'Not authenticated' },
       });
 
-    const result = await runClassifyEquipmentBatchChunked(
-      supabase,
-      baseParams([unit('U1'), unit('U2'), unit('U3')]),
-    );
+    const units = Array.from({ length: 25 }, (_, i) => unit(`U${i + 1}`));
+    const result = await runClassifyEquipmentBatchChunked(supabase, baseParams(units));
 
     expect(rpcMock).toHaveBeenCalledTimes(2);
-    expect(result.data).toHaveLength(1);
-    expect(result.unitsProcessed).toBe(1);
+    expect(result.data).toHaveLength(10);
+    expect(result.unitsProcessed).toBe(10);
     expect(result.error).toMatch(/permiso|autentic/i);
   });
 
-  it('combina resultados parciales (data + skippedErrors)', async () => {
-    rpcMock
-      .mockResolvedValueOnce({
-        data: {
-          service_orders: [{ id: 'os-1' }],
-          series_ids: ['s1'],
-          units_processed: 1,
-          units_skipped: 0,
-        },
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: {
-          service_orders: [],
-          series_ids: [],
-          units_processed: 0,
-          units_skipped: 1,
-          errors: [{ main_serial: 'U2', error: 'Serie duplicada: U2' }],
-        },
-        error: null,
-      });
+  it('combina resultados parciales (data + skippedErrors dentro del mismo chunk de 10)', async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        service_orders: [{ id: 'os-1' }],
+        series_ids: ['s1'],
+        units_processed: 1,
+        units_skipped: 1,
+        errors: [{ main_serial: 'U2', error: 'Serie duplicada: U2' }],
+      },
+      error: null,
+    });
 
     const result = await runClassifyEquipmentBatchChunked(
       supabase,
       baseParams([unit('U1'), unit('U2')]),
     );
 
+    expect(rpcMock).toHaveBeenCalledTimes(1);
     expect(result.data).toHaveLength(1);
     expect(result.skippedErrors).toHaveLength(1);
     expect(result.unitsProcessed).toBe(1);
@@ -227,7 +216,7 @@ describe('runClassifyEquipmentBatchChunked', () => {
     expect(result.error).toMatch(/duplicad|U2/i);
   });
 
-  it('procesa 12 equipos con concurrencia limitada para no multiplicar la latencia', async () => {
+  it('procesa 25 equipos en 3 chunks de 10 con concurrencia limitada a 2 (Config C)', async () => {
     let active = 0;
     let maxActive = 0;
 
@@ -236,23 +225,24 @@ describe('runClassifyEquipmentBatchChunked', () => {
       maxActive = Math.max(maxActive, active);
       await new Promise((resolve) => setTimeout(resolve, 10));
       active -= 1;
+      const chunk = args.p_units as Array<{ main_serial: string }>;
       return {
         data: {
-          service_orders: [{ id: `os-${args.p_units[0].main_serial}` }],
+          service_orders: chunk.map((u) => ({ id: `os-${u.main_serial}` })),
           series_ids: [],
-          units_processed: 1,
+          units_processed: chunk.length,
           units_skipped: 0,
         },
         error: null,
       };
     });
 
-    const units = Array.from({ length: 12 }, (_, index) => unit(`U${index + 1}`));
+    const units = Array.from({ length: 25 }, (_, index) => unit(`U${index + 1}`));
     const result = await runClassifyEquipmentBatchChunked(supabase, baseParams(units));
 
-    expect(result.data).toHaveLength(12);
-    expect(maxActive).toBeGreaterThan(1);
-    expect(maxActive).toBeLessThanOrEqual(3);
+    expect(rpcMock).toHaveBeenCalledTimes(3);
+    expect(result.data).toHaveLength(25);
+    expect(maxActive).toBe(2);
   });
 
   it('soft-skip EQUIPMENT_IDENTITY_MISMATCH con doc SAP equivalente => éxito reconciliado', async () => {

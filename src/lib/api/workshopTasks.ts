@@ -16,28 +16,39 @@ export async function fetchWorkshopTasksViaApi(tab: WorkshopTabId): Promise<any[
   return page.items;
 }
 
+import type { WorkshopQueueListParams } from '@/modules/workshop/client/workshopQueueQueryParams';
+import { buildWorkshopTasksSearchParams } from '@/modules/workshop/client/workshopQueueQueryParams';
+
 export async function fetchWorkshopTasksPageViaApi(
   tab: WorkshopTabId,
   cursor?: string | null,
   search?: string,
-  limit = BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS,
+  limit: number = BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS,
+  listParams?: WorkshopQueueListParams & { page?: number },
 ): Promise<WorkshopTasksPage> {
-  const params = new URLSearchParams({
-    tab,
-    limit: String(limit),
-  });
-  if (cursor) params.set('cursor', cursor);
-
   let searchTruncated = false;
   let searchTotal = 0;
+  let q = search;
   if (search?.trim()) {
     const parsed = parseWorkshopSearchTokens(search);
     searchTruncated = parsed.truncated;
     searchTotal = parsed.total;
     if (parsed.tokens.length > 0) {
-      params.set('q', parsed.tokens.join('\n'));
+      q = parsed.tokens.join('\n');
     }
   }
+
+  const params = buildWorkshopTasksSearchParams(tab, {
+    limit,
+    cursor: listParams?.page != null ? undefined : cursor,
+    page: listParams?.page,
+    search: listParams?.search ?? q,
+    technologyId: listParams?.technologyId,
+    modelId: listParams?.modelId,
+    sortCol: listParams?.sortCol,
+    sortDir: listParams?.sortDir,
+    excelFilters: listParams?.excelFilters,
+  });
 
   const url = `/api/v1/workshop/tasks?${params}`;
   let res: Response;
@@ -77,7 +88,28 @@ export async function fetchWorkshopTasksPageViaApi(
   };
 }
 
-/** Carga la cola completa de una pestaña (paginación API) para filtros Excel en cliente. */
+export async function fetchWorkshopQueueFilterOptionsViaApi(
+  tab: WorkshopTabId,
+  listParams: WorkshopQueueListParams,
+): Promise<Record<string, string[]>> {
+  const params = buildWorkshopTasksSearchParams(tab, {
+    technologyId: listParams.technologyId,
+    modelId: listParams.modelId,
+    sortCol: listParams.sortCol,
+    sortDir: listParams.sortDir,
+    excelFilters: listParams.excelFilters,
+  });
+  const res = await apiFetch(`/api/v1/workshop/queue-filter-values?${params}`, {
+    credentials: 'include',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+  return ((data as { byCol?: Record<string, string[]> }).byCol ?? {}) as Record<string, string[]>;
+}
+
+/** Solo despacho / export — no usa la UI operativa de cola. */
 export async function fetchWorkshopTabDatasetViaApi(
   tab: WorkshopTabId,
   maxItems = 5000,

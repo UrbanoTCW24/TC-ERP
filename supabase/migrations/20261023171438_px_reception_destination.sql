@@ -109,8 +109,7 @@ BEGIN
      AND upper(coalesce(OLD.status, '')) IS DISTINCT FROM 'CLASIFICADA'
      AND NEW.inventory_destination = 'OBSOLETE' THEN
     UPDATE public.boxes
-    SET rack_location = 'OBSOLETO',
-        updated_at = now()
+    SET rack_location = 'OBSOLETO'
     WHERE reception_id = NEW.id
       AND rack_location = 'BODEGA_CENTRAL';
 

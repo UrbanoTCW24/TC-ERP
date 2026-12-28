@@ -13,6 +13,7 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
@@ -46,6 +47,11 @@
     "node_modules",
     "scratch",
     "web",
-    ".next"
+    ".next",
+    ".next-isolated",
+    ".next-isolated-cac",
+    ".next-prod-local",
+    "tc-erp-release-login",
+    ".supabase-isolated-work"
   ]
 }

@@ -5,7 +5,7 @@
 import {
   humanizeClassifySkipError,
   formatClassifySupportReference,
-} from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation.ts';
+} from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation';
 
 const CORR = 'isolated-qa:ZTEATV41201994574';
 
@@ -54,7 +54,7 @@ for (const c of cases) {
   console.log('title:', out.title);
   console.log('description:', out.description);
   console.log('diagnostic:', JSON.stringify(out.diagnostic));
-  if (c.name === 'Serie secundaria PARTIAL_SERIAL_MATCH' && out.diagnostic.serialSlot === 'S2-S4') {
+  if (c.name === 'Serie secundaria PARTIAL_SERIAL_MATCH' && String(out.diagnostic.serialSlot) === 'S2-S4') {
     console.error('FAIL: no debe afirmar S2-S4 sin payload exacto');
     failed += 1;
   }

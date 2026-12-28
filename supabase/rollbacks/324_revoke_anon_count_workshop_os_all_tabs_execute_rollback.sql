@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.count_workshop_os_all_tabs() TO anon;

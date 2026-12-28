@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
 
 export const QA_DIAG_REAC = '10000000-0000-4000-8000-0000000000d1';
 export const QA_DIAG_HW = '10000000-0000-4000-8000-0000000000d2';

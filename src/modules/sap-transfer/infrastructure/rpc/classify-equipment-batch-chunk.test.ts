@@ -12,9 +12,12 @@ describe('classify-equipment-batch-chunk', () => {
     expect(chunkClassifyUnits(units, 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
 
-  it('default chunk size es 1 (1 equipo por RPC)', () => {
-    expect(CLASSIFY_EQUIPMENT_RPC_CHUNK_SIZE).toBe(1);
-    expect(chunkClassifyUnits([1, 2, 3])).toEqual([[1], [2], [3]]);
+  it('default chunk size es 10 (Config C empírica)', () => {
+    expect(CLASSIFY_EQUIPMENT_RPC_CHUNK_SIZE).toBe(10);
+    const items = Array.from({ length: 23 }, (_, i) => i + 1);
+    const chunks = chunkClassifyUnits(items);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.map((c) => c.length)).toEqual([10, 10, 3]);
   });
 
   it('detecta timeouts técnicos', () => {

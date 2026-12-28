@@ -1,5 +1,8 @@
-/** 1 equipo por RPC (IPTV multi-serie puede superar timeout PostgREST con 2+). */
-export const CLASSIFY_EQUIPMENT_RPC_CHUNK_SIZE = 1;
+/**
+ * CAC-PERF-03 (Config C empírica): 10 equipos por RPC reduce llamadas RPC en -90%,
+ * latencia total de lote en -52% y eventos batch en -36%, manteniendo p95 < 1s.
+ */
+export const CLASSIFY_EQUIPMENT_RPC_CHUNK_SIZE = 10;
 
 export function chunkClassifyUnits<T>(units: T[], chunkSize = CLASSIFY_EQUIPMENT_RPC_CHUNK_SIZE): T[][] {
   const size = Math.max(1, chunkSize);

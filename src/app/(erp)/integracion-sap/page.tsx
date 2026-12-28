@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { 
   Database, UploadCloud, Activity, LayoutDashboard, History, Settings, FileSpreadsheet, 
   Search, ArrowRightLeft, FileWarning, CheckCircle2, AlertTriangle, Loader2, Warehouse, Download
@@ -21,6 +21,8 @@ import {
   type OsInventoryModules,
 } from '@/lib/sap/osInventoryModules';
 import { OsCapacityInstalledPanel } from './_components/OsCapacityInstalledPanel';
+import { SapG985DirectUploadPanel } from './_components/SapG985DirectUploadPanel';
+import { isSapG985ImportV1PublicEnabled } from '@/lib/sap/sapG985ImportFlag';
 import { SapStatusDetailPanel } from './_components/SapStatusDetailPanel';
 import {
   pctOfActivas,
@@ -655,12 +657,13 @@ function IntegracionSapPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const logProcess = (msg: string) => {
+  const logProcess = useCallback((msg: string) => {
     setProgressLog((prev) => {
       const next = [...prev, `${new Date().toLocaleTimeString()} - ${msg}`];
       return next.length > 400 ? next.slice(-400) : next;
     });
-  };
+  }, []);
+  const sapG985V1 = isSapG985ImportV1PublicEnabled();
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1221,7 +1224,9 @@ function IntegracionSapPage() {
         {activeTab === 'cargar' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <Card className="p-12 border border-[var(--border)] shadow-sm rounded-3xl bg-[var(--surface)] text-center flex flex-col items-center justify-center min-h-[500px]">
-              {uploadStatus === 'idle' || uploadStatus === 'done' || uploadStatus === 'error' ? (
+              {sapG985V1 ? (
+                <SapG985DirectUploadPanel fileInputRef={fileInputRef} onLog={logProcess} />
+              ) : uploadStatus === 'idle' || uploadStatus === 'done' || uploadStatus === 'error' ? (
                 <>
                   <UploadCloud className="w-16 h-16 text-[var(--muted)]/40 mb-4" />
                   <h3 className="text-xl font-black text-[var(--heading)] uppercase tracking-tight mb-2">Cargar Archivo SAP</h3>

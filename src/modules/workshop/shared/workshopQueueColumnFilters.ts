@@ -10,10 +10,13 @@ import {
   type WorkshopQueueTabId,
 } from '@/modules/workshop/shared/workshopQueueTablePolicy';
 
+export type { WorkshopQueueTabId };
+
 export type WorkshopQueueRow = {
   id?: string;
   dbId: string;
   groupId?: string;
+  all_dbIds?: string[];
   sn?: string;
   all_sns?: string[];
   tecnologia?: string;
@@ -33,6 +36,8 @@ export type WorkshopQueueRow = {
   reacondicionadoLabel?: string;
   passed_repair?: boolean;
   passed_reacond?: boolean;
+  /** Estado canónico BD (`series.current_status`); requerido para guards de confirmación. */
+  current_status?: string;
 };
 
 export type WorkshopQueueFilterCol =

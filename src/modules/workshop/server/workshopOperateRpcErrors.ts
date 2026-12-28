@@ -42,7 +42,7 @@ export function mapWorkshopOperateRpcError(message: string): Error {
         'Complete el prediagnóstico en Backoffice → Pre-diagnóstico antes de marcar el equipo como Listo.',
     );
   }
-  const prefixed = msg.match(/^[A-Z][A-Z0-9_]+:\s*(.+)$/s);
+  const prefixed = msg.match(/^[A-Z][A-Z0-9_]+:\s*([\s\S]+)$/);
   if (prefixed?.[1]?.trim()) {
     return new BusinessException(prefixed[1].trim());
   }

@@ -48,6 +48,7 @@ export async function loadConsultaPrediagnosticoTrace(
     loadActivePrediagnosticoCatalogRows(supabase),
     loadModelItemProfilesMap(supabase),
   ]);
+  const catalogItems = catalogRows.map((row) => ({ name: row.name }));
 
   for (const slice of chunkArray(uniqueIds, IN_CHUNK)) {
     const { data: osMeta, error: osErr } = await supabase
@@ -123,6 +124,5 @@ export async function loadConsultaPrediagnosticoTrace(
     }
   }
 
-  const catalogItems = catalogRows.map((row) => ({ name: row.name }));
   return { byOs, catalogItems };
 }

@@ -19,7 +19,8 @@ export function assertLocalDevNotPointingAtProd(): void {
   if (isRemoteCloudSupabaseUrl(url) || isKnownProdSupabaseUrl(url)) {
     throw new Error(
       '[TC-ERP AUTH] Next en desarrollo apunta a Supabase cloud/producción. ' +
-        'Use npm run dev:isolated (puerto 3001/3002) o defina TC_ERP_ALLOW_PROD_SUPABASE_LOCAL=1 si es intencional.',
+        'Use npm run dev (Cloud vía .env.local) o npm run dev:local (Supabase 54321). ' +
+        'Diagnóstico: npm run dev:doctor.',
     );
   }
 }

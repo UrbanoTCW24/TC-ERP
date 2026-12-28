@@ -139,11 +139,16 @@ async function collectQueueOsIdsViaRpc(
   let cursor: string | null = null;
 
   for (let page = 0; page < 100 && ids.length < MAX_QUEUE_OS; page++) {
-    const { data, error } = await supabase.rpc('workshop_list_os_queue_page', {
+    const rpcResult = (await supabase.rpc('workshop_list_os_queue_page', {
       p_status: status,
       p_cursor: cursor,
       p_limit: QUEUE_PAGE_SIZE + 1,
-    });
+    })) as {
+      data: { service_order_id?: string }[] | null;
+      error: { message?: string } | null;
+    };
+    const data = rpcResult.data;
+    const error = rpcResult.error;
 
     if (error) throw error;
     if (!data?.length) break;

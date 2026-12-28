@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-28T03:27:19.770Z",
+  "rows": 150000,
+  "bytes": 5212034,
+  "jobId": "afb5166e-b00d-4383-992c-99e2b27c348a",
+  "jobStatus": "completed",
+  "totalRows": 150000,
+  "inventoryBefore": 0,
+  "inventoryAfter": 150000,
+  "ms": 61214,
+  "pass": true
+}

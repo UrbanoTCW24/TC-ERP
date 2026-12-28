@@ -18,6 +18,7 @@ const RECEPTIONS_SAFETY_LIMIT = 1000;
  * ADR-011 2A: con USE_RLS_READS=true usa cliente JWT (RLS); si no, service role.
  */
 export async function GET(req: Request) {
+  const t0 = performance.now();
   try {
     const auth = await requireApiUser(req);
     if (auth instanceof NextResponse) return auth;
@@ -77,7 +78,17 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ data: data ?? [] });
+    const totalMs = Math.round(performance.now() - t0);
+    const rowCount = (data ?? []).length;
+    return NextResponse.json(
+      { data: data ?? [] },
+      {
+        headers: {
+          'Server-Timing': `db;dur=${totalMs}`,
+          'X-Reception-History-Rows': String(rowCount),
+        },
+      },
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error al cargar recepciones';
     return NextResponse.json({ error: message }, { status: 500 });

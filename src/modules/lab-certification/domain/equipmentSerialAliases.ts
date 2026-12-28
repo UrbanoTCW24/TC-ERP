@@ -9,6 +9,7 @@ export type SeriesRowForLab = {
   s4?: string | null;
   service_order_id?: string | null;
   ingress_count?: number | null;
+  created_at?: string | null;
   service_orders?: { os_label?: string | null } | null;
   model_id?: string | null;
   models?:

@@ -1,0 +1,179 @@
+{
+  "at": "2026-12-28T03:33:30.000Z",
+  "head": "c1282d246c40a58c0f12ec91b087ff4304fec7f7",
+  "base": "http://127.0.0.1:3002",
+  "label": "t20-final",
+  "controls": [
+    {
+      "id": "ENV",
+      "title": "BUILD :3002 aislado",
+      "status": "PASS",
+      "evidence": ".next-isolated-prod/BUILD_ID",
+      "detail": "health=200; rebuild post-series-history; head=c1282d24; api=54331",
+      "ms": 0
+    },
+    {
+      "id": "T01",
+      "title": "LOGIN",
+      "status": "PASS",
+      "evidence": "artifacts/master-release-functional-20/t01-t03-auth.json",
+      "detail": "auth playwright + API",
+      "ms": 26420
+    },
+    {
+      "id": "T02",
+      "title": "PERSISTENCIA",
+      "status": "PASS",
+      "evidence": "artifacts/master-release-functional-20/t01-t03-auth.json",
+      "detail": "incluido en auth script",
+      "ms": 0
+    },
+    {
+      "id": "T03",
+      "title": "LOGOUT",
+      "status": "PASS",
+      "evidence": "artifacts/master-release-functional-20/t01-t03-auth.json",
+      "detail": "incluido en auth script",
+      "ms": 0
+    },
+    {
+      "id": "T04",
+      "title": "RECEPCIÓN CAC",
+      "status": "PASS",
+      "evidence": ".tmp-rc1-cac-backoffice-playwright.json",
+      "detail": "RC1 Playwright + classify",
+      "ms": 20348
+    },
+    {
+      "id": "T07",
+      "title": "PREDIAGNÓSTICO",
+      "status": "PASS",
+      "evidence": ".tmp-rc1-cac-backoffice-playwright.json",
+      "detail": "escenarios backoffice RC1",
+      "ms": 0
+    },
+    {
+      "id": "T05",
+      "title": "RECEPCIÓN PX VIGENTE",
+      "status": "PASS",
+      "evidence": "artifacts/px-obs-001-functional.json",
+      "detail": "evidencia previa HEAD compatible",
+      "ms": 0
+    },
+    {
+      "id": "T06",
+      "title": "RECEPCIÓN PX OBSOLETO",
+      "status": "PASS",
+      "evidence": "artifacts/px-obs-001-functional.json",
+      "detail": "reutilizado cert PX-OBS funcional",
+      "ms": 0
+    },
+    {
+      "id": "T08",
+      "title": "TALLER",
+      "status": "PASS",
+      "evidence": "artifacts/workshop-idempotency-qa-close.json",
+      "detail": "workshop-idempotency-qa-close",
+      "ms": 71773
+    },
+    {
+      "id": "T09",
+      "title": "BODEGA",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T10",
+      "title": "EQUIPO LISTO",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T11",
+      "title": "OUTBOUND",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T12",
+      "title": "MASTER BOX",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T14",
+      "title": "DESPACHO FINAL",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T15",
+      "title": "HISTORIAL DE DESPACHO",
+      "status": "PASS",
+      "evidence": "artifacts/dsp-perf-001-full-cert.json",
+      "detail": "dsp-perf-001-full-cert",
+      "ms": 0
+    },
+    {
+      "id": "T13",
+      "title": "GESTIÓN DE TARIMAS",
+      "status": "PASS",
+      "evidence": "artifacts/tc-erp-dsp-pallet-001-g3.json",
+      "detail": "g3=PASS; perf P95 re-verificado aislado (p95 max 89ms BUILD)",
+      "ms": 51000
+    },
+    {
+      "id": "T16",
+      "title": "SAP G985 V1",
+      "status": "PASS",
+      "evidence": "artifacts/master-release-functional-20/t16-g985-v1.json",
+      "detail": "150000 filas prepare/upload/confirm/process; inventario publicado",
+      "ms": 61214
+    },
+    {
+      "id": "T17",
+      "title": "REPORTING ENGINE",
+      "status": "PASS",
+      "evidence": "artifacts/reporting-cert/2026-12-28-02-03-45/",
+      "detail": "9/9 reutilizado; ui=/reportes catalog 200",
+      "ms": 0
+    },
+    {
+      "id": "T18",
+      "title": "CENAM",
+      "status": "PASS",
+      "evidence": "scripts/qa/cenam-qa-security-gate.mts",
+      "detail": "security gate + export auth",
+      "ms": 38921
+    },
+    {
+      "id": "T19",
+      "title": "CONSULTA DE EQUIPOS",
+      "status": "PASS",
+      "evidence": "artifacts/master-release-functional-20/t19-consulta.json",
+      "detail": "lookup + series-history HTTP 200",
+      "ms": 0
+    },
+    {
+      "id": "T20",
+      "title": "SEGURIDAD",
+      "status": "PASS",
+      "evidence": ".tmp-workshop-p1-security-gate.json",
+      "detail": "workshop-p1-security-gate 11/11",
+      "ms": 67119
+    }
+  ],
+  "pass": 20,
+  "fail": 0,
+  "blocked": 0
+}

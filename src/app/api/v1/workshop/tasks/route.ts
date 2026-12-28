@@ -6,7 +6,13 @@ import { ROLES_TALLER } from '@/shared/authz/roleGuard';
 import {
   queryWorkshopTasksPage,
   type WorkshopTabId,
+  type WorkshopTasksPageQueryOpts,
 } from '@/modules/workshop/server/workshopTasksService';
+import {
+  parseWorkshopExcelFiltersParam,
+  type WorkshopQueueExcelFiltersWire,
+} from '@/modules/workshop/shared/workshopQueueFilterCodec';
+import { workshopQueueFilterColumnsForTab } from '@/modules/workshop/shared/workshopQueueColumnFilters';
 import { estimateJsonBytes, logEgress } from '@/shared/infrastructure/http/egressLog';
 import { getCorrelationIdFromHeaders } from '@/shared/infrastructure/http/correlationId';
 import { BATCH_LIMITS } from '@/shared/constants/batchLimits';
@@ -36,6 +42,32 @@ const TasksQuery = z.object({
     .min(1)
     .max(BATCH_LIMITS.API_PAGE_MAX)
     .default(BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS),
+  page: z.coerce.number().int().min(1).optional(),
+  technology_id: z.string().uuid().optional(),
+  model_id: z.string().uuid().optional(),
+  sort_col: z
+    .enum([
+      'os',
+      's1',
+      's2',
+      's3',
+      's4',
+      'hist',
+      'tec',
+      'modelo',
+      'sku',
+      'diagnostico',
+      'detalle_diagnostico',
+      'razon_scrap',
+      'responsable_scrap',
+      'reparacion',
+      'reacondicionado',
+      'fecha',
+      'ingresos',
+    ])
+    .optional(),
+  sort_dir: z.enum(['asc', 'desc']).optional(),
+  excel_filters: z.string().max(16_000).optional(),
 });
 
 export const GET = withErrorHandler(
@@ -59,26 +91,40 @@ export const GET = withErrorHandler(
     }
 
     const tab = parsed.data.tab as WorkshopTabId;
-    const { cursor, limit, q } = parsed.data;
+    const { cursor, limit, q, page, technology_id, model_id, sort_col, sort_dir, excel_filters } =
+      parsed.data;
+    if (
+      sort_col &&
+      !workshopQueueFilterColumnsForTab(tab).includes(sort_col)
+    ) {
+      return NextResponse.json({ error: 'VALIDATION_ERROR', detail: 'sort_col inválido' }, { status: 400 });
+    }
     if (
       tab !== 'listo' &&
       !(await userCanAccessWorkshopTab(user.id, tab as WorkshopPermissionTab, 'view'))
     ) {
       return NextResponse.json({ error: 'No autorizado para esta pestaña de Taller' }, { status: 403 });
     }
-    const page = await queryWorkshopTasksPage(db, tab, {
+    const queryOpts: WorkshopTasksPageQueryOpts = {
       cursor: cursor ?? null,
       limit,
       search: q,
-    });
-    const responseBody = page;
+      page,
+      technologyId: technology_id ?? null,
+      modelId: model_id ?? null,
+      sortCol: sort_col ?? null,
+      sortDir: sort_dir ?? null,
+      excelFilters: parseWorkshopExcelFiltersParam(tab, excel_filters ?? null),
+    };
+    const pageResult = await queryWorkshopTasksPage(db, tab, queryOpts);
+    const responseBody = pageResult;
 
     logEgress({
       route,
       module: 'taller',
       action: 'list_tasks',
       correlationId,
-      rowCount: page.items.length,
+      rowCount: pageResult.items.length,
       bytesEstimate: estimateJsonBytes(responseBody),
       durationMs: Date.now() - started,
       status: 200,

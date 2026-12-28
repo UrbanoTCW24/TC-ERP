@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { COUNT_HEAD, SAP_UPLOAD_SELECT } from '@/shared/constants/dbProjections';
-import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
+import { requireSapPrivilegedApi } from '@/lib/sap/requireSapPrivilegedApi';
 import { resolveReadClient } from '@/shared/infrastructure/http/resolveReadClient';
-import { logOnlyRoleCheck, ROLES_RETURNS_SAP } from '@/shared/authz/roleGuard';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { fetchOsInventoryModules } from '@/lib/sap/osInventoryModules';
 import { fetchSapIntegrationKpis } from '@/lib/sap/sapDashboardKpis';
@@ -11,13 +10,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const auth = await requireApiUser(request);
+  const auth = await requireSapPrivilegedApi(request);
   if (auth instanceof NextResponse) return auth;
-  const denied = await logOnlyRoleCheck(request, ROLES_RETURNS_SAP, {
-    module: 'sap',
-    action: 'dashboard',
-  });
-  if (denied) return denied;
   const { client: supabase } = resolveReadClient(auth.supabase);
 
   try {

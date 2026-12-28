@@ -11,7 +11,7 @@ import {
   seedContextFullStack,
   snapshot,
   type UnitPayload,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
 
 const apiUrl = process.env.ISOLATED_SUPABASE_URL ?? 'http://127.0.0.1:54331';
 const anonKey = process.env.ISOLATED_SUPABASE_ANON_KEY ?? '';

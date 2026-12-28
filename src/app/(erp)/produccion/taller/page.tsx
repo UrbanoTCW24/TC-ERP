@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useCallback, startTransition } from 'react';
 import { ModulePage } from "@/components/module-page";
 import { Card, Button, Badge, notify, confirmDialog, DataTable, HorizontalScrollArea, TablePagination } from "@/components/ui";
-import { Wrench, Stethoscope, Search, Filter, Box, Plus, Activity, AlertCircle, ArrowRight, XCircle, Clock, ChevronLeft, ChevronRight, ChevronDown, User, CheckSquare, ServerCrash, RefreshCw, Zap, Trash2, Loader2, RotateCcw, History, ClipboardList, Package, Send, ScanLine, X, BarChart3, Layers, Edit2, Eye, Printer, Download, MessageSquare, PackagePlus, Hourglass } from 'lucide-react';
+import { Wrench, Stethoscope, Search, Filter, Box, Activity, AlertCircle, ArrowRight, XCircle, Clock, ChevronLeft, ChevronRight, ChevronDown, User, CheckSquare, ServerCrash, RefreshCw, Zap, Trash2, Loader2, RotateCcw, History, ClipboardList, Package, Send, ScanLine, X, BarChart3, Layers, Edit2, Eye, Printer, Download, MessageSquare, PackagePlus, Hourglass } from 'lucide-react';
 import { type WorkshopTabId } from '@/modules/workshop/client/workshop';
 import { locateWorkshopEquipmentViaApi, addWorkshopCommentViaApi, fetchWorkshopTabDatasetViaApi, type WorkshopLocateResult } from '@/lib/api/workshopTasks';
 import { BATCH_LIMITS } from '@/shared/constants/batchLimits';
@@ -26,6 +26,7 @@ import {
   formatWorkshopActionStageMismatchMessage,
   isWorkshopStageMismatchErrorMessage,
   selectionMatchesWorkshopTab,
+  workshopQueueRowCurrentStatusFromApi,
   workshopStageLabelForStatus,
 } from '@/modules/workshop/shared/workshopTabStatus';
 import { useWorkshopOperateSubmitLock } from '@/modules/workshop/client/useWorkshopOperateSubmitLock';
@@ -98,23 +99,23 @@ import {
 import {
   createEmptyWorkshopQueueExcelFilters,
   hasActiveWorkshopQueueExcelFilters,
-  matchesWorkshopQueueExcelFilters,
-  workshopQueueCellValue,
   workshopQueueFilterColumnsForTab,
-  workshopQueueUniqueValues,
   type WorkshopQueueExcelFilters,
   type WorkshopQueueFilterCol,
   type WorkshopQueueRow,
 } from '@/modules/workshop/shared/workshopQueueColumnFilters';
 import {
-  useWorkshopTabDataset,
-  useWorkshopTabSearch,
-  workshopTabDatasetQueryKey,
-} from '@/modules/workshop/client/useWorkshopTabDataset';
-import {
   useWorkshopTabPagedQueue,
   workshopTabPagedQueryKey,
 } from '@/modules/workshop/client/useWorkshopTabPagedQueue';
+import { useWorkshopQueueFacets } from '@/modules/workshop/client/useWorkshopQueueFacets';
+import { useWorkshopQueueFilterOptions } from '@/modules/workshop/client/useWorkshopQueueFilterOptions';
+import {
+  scheduleWorkshopTabCountsRefresh,
+  flushWorkshopTabCountsRefresh,
+} from '@/modules/workshop/client/invalidateWorkshopCounts';
+import { workshopQueueFacetsQueryKey } from '@/modules/workshop/client/useWorkshopQueueFacets';
+import { workshopQueueFilterOptionsQueryKey } from '@/modules/workshop/client/useWorkshopQueueFilterOptions';
 import { useAuthz } from '@/components/authz';
 import {
   canAccessWorkshopTab,
@@ -138,6 +139,7 @@ export default function TallerPage() {
   
   // Selection State
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [selectedRowByDbId, setSelectedRowByDbId] = useState<Record<string, WorkshopQueueRow>>({});
   const [qcTscLabelKind, setQcTscLabelKind] = useState<ClaroTscLabelKind>('equipo');
   const [qcManualLote, setQcManualLote] = useState('');
 
@@ -153,13 +155,15 @@ export default function TallerPage() {
   // CQRS Dashboard State (Strangler Fig) — desactivado en cliente hasta que
   // USE_NEW_PROD_DASHBOARD esté activo en prod. Evita 403 ruidosos en consola
   // cuando el flag/authz no permiten el endpoint opcional.
-  const useNewDashboard = false;
-  const dashboardKpis: {
+  function workshopDashboardFlag(): boolean {
+    return false;
+  }
+  const [dashboardKpis] = useState<{
     diagnosticosPendientes: number;
     diagnosticosEnProceso: number;
     reparacionesEnEspera: number;
     reparacionesActivas: number;
-  } | null = null;
+  } | null>(null);
 
   // Diagnostic Modal State
   const [isFunctionalChecklistOpen, setIsFunctionalChecklistOpen] = useState(false);
@@ -369,40 +373,76 @@ export default function TallerPage() {
   const hasServerSearch = Boolean(
     queueTabEnabled && searchTokensParsed && searchTokensParsed.tokens.length > 0,
   );
-  /** SCRAPS: paginar por cursor en servidor (1386+ OS); filtros locales requieren dataset completo. */
-  const scrapsServerPaging =
-    activeTab === 'scraps' &&
-    !hasServerSearch &&
-    !hasActiveExcelFilters &&
-    !techFilter &&
-    !modelFilter &&
-    !sortCol;
-  const workshopDatasetQuery = useWorkshopTabDataset(
-    workshopTab,
-    queueTabEnabled && !scrapsServerPaging,
+
+  const queueFacetsQuery = useWorkshopQueueFacets(workshopTab, queueTabEnabled);
+
+  const resolvedTechnologyId = useMemo(() => {
+    if (!techFilter.trim()) return null;
+    const key = catalogLabelKey(techFilter);
+    return (
+      queueFacetsQuery.data?.technologies.find(
+        (t) => catalogLabelKey(t.name) === key,
+      )?.id ?? null
+    );
+  }, [techFilter, queueFacetsQuery.data?.technologies]);
+
+  const resolvedModelId = useMemo(() => {
+    if (!modelFilter.trim()) return null;
+    const modelKey = catalogLabelKey(modelFilter);
+    const techKey = catalogLabelKey(techFilter);
+    return (
+      queueFacetsQuery.data?.models.find((m) => {
+        if (techKey) {
+          const tech = queueFacetsQuery.data?.technologies.find((t) => t.id === m.technology_id);
+          if (catalogLabelKey(tech?.name || '') !== techKey) return false;
+        }
+        return catalogLabelKey(m.name) === modelKey;
+      })?.id ?? null
+    );
+  }, [modelFilter, techFilter, queueFacetsQuery.data?.models, queueFacetsQuery.data?.technologies]);
+
+  const workshopListParams = useMemo(
+    () => ({
+      technologyId: resolvedTechnologyId,
+      modelId: resolvedModelId,
+      sortCol,
+      sortDir,
+      excelFilters,
+      search: hasServerSearch ? debouncedSearchTerm : undefined,
+    }),
+    [
+      resolvedTechnologyId,
+      resolvedModelId,
+      sortCol,
+      sortDir,
+      excelFilters,
+      hasServerSearch,
+      debouncedSearchTerm,
+    ],
   );
+
   const workshopPagedQuery = useWorkshopTabPagedQueue(
     workshopTab,
     tasksPage,
-    queueTabEnabled && scrapsServerPaging,
+    queueTabEnabled,
+    workshopListParams,
   );
-  const workshopSearchQuery = useWorkshopTabSearch(
+
+  const filterOptionsQuery = useWorkshopQueueFilterOptions(
     workshopTab,
-    debouncedSearchTerm,
-    hasServerSearch,
+    queueTabEnabled,
+    {
+      technologyId: resolvedTechnologyId,
+      modelId: resolvedModelId,
+      excelFilters,
+    },
   );
-  const loading =
-    (scrapsServerPaging
-      ? workshopPagedQuery.isLoading
-      : workshopDatasetQuery.isLoading) ||
-    (hasServerSearch && workshopSearchQuery.isLoading);
+
+  const loading = queueTabEnabled && workshopPagedQuery.isLoading;
   const isRefreshing =
-    (scrapsServerPaging
-      ? workshopPagedQuery.isFetching && !workshopPagedQuery.isLoading
-      : workshopDatasetQuery.isFetching && !workshopDatasetQuery.isLoading) ||
-    (hasServerSearch &&
-      workshopSearchQuery.isFetching &&
-      !workshopSearchQuery.isLoading);
+    queueTabEnabled &&
+    workshopPagedQuery.isFetching &&
+    !workshopPagedQuery.isLoading;
 
   useEffect(() => {
     if (activeTab === 'po' || activeTab === 'despacho') {
@@ -417,6 +457,7 @@ export default function TallerPage() {
     setTechFilter('');
     setModelFilter('');
     setSelectedRows([]);
+    setSelectedRowByDbId({});
     setLocateHint(null);
     setResponsableOverrides({});
   }, [activeTab]);
@@ -427,14 +468,19 @@ export default function TallerPage() {
   }, [debouncedSearchTerm]);
 
   useEffect(() => {
-    if (
-      (activeTab !== 'reparacion' && activeTab !== 'l3') ||
-      !workshopDatasetQuery.data?.items.length
-    ) {
+    startTransition(() => setTasksPage(1));
+  }, [resolvedTechnologyId, resolvedModelId, sortCol, sortDir, excelFilters]);
+
+  useEffect(() => {
+    if (activeTab !== 'reparacion' && activeTab !== 'l3') {
+      return;
+    }
+    const skuSourceItems = workshopPagedQuery.data?.items ?? [];
+    if (!skuSourceItems.length) {
       return;
     }
     let cancelled = false;
-    const osIds = workshopDatasetQuery.data.items
+    const osIds = skuSourceItems
       .map((row) => String(row.service_order_id || row.id || ''))
       .filter(Boolean);
     void fetchDispatchedSkusByOsApi(osIds).then((rows) => {
@@ -448,7 +494,7 @@ export default function TallerPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, workshopDatasetQuery.data?.items]);
+  }, [activeTab, workshopPagedQuery.data?.items]);
 
   const WORKSHOP_SERIES_SLOTS = 4;
 
@@ -589,6 +635,7 @@ export default function TallerPage() {
         ? new Date(displayAt).toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' })
         : '',
       etapa: stageRaw,
+      current_status: workshopQueueRowCurrentStatusFromApi(t),
       responsable: responsableName,
       dbId: t.service_order_id || t.id,
       all_dbIds: t.all_dbIds?.length ? t.all_dbIds : [t.id],
@@ -628,18 +675,14 @@ export default function TallerPage() {
   );
 
   const allTabRows = useMemo(() => {
-    const raw = scrapsServerPaging
-      ? (workshopPagedQuery.data?.items ?? [])
-      : (workshopDatasetQuery.data?.items ?? []);
+    const raw = workshopPagedQuery.data?.items ?? [];
     return raw.map(adaptWorkshopRow).map((row) =>
       responsableOverrides[row.dbId]
         ? { ...row, responsable: responsableOverrides[row.dbId] }
         : row,
     );
   }, [
-    scrapsServerPaging,
     workshopPagedQuery.data?.items,
-    workshopDatasetQuery.data?.items,
     catModelos,
     catDiagnosticos,
     catReparaciones,
@@ -648,15 +691,6 @@ export default function TallerPage() {
     skuLabelsByOs,
     responsableOverrides,
   ]);
-
-  const searchTabRows = useMemo(() => {
-    const raw = workshopSearchQuery.data ?? [];
-    return raw.map(adaptWorkshopRow).map((row) =>
-      responsableOverrides[row.dbId]
-        ? { ...row, responsable: responsableOverrides[row.dbId] }
-        : row,
-    );
-  }, [workshopSearchQuery.data, catModelos, catDiagnosticos, catReparaciones, catReacondicionadoTests, catalogNamesById, skuLabelsByOs, responsableOverrides]);
 
   const setColFilter = useCallback((col: WorkshopQueueFilterCol, next: ExcelFilterSelection) => {
     setExcelFilters((prev) => ({ ...prev, [col]: next }));
@@ -676,12 +710,23 @@ export default function TallerPage() {
 
   const refetchWorkshopQueue = useCallback(async () => {
     setTasksPage(1);
-    await queryClient.invalidateQueries({ queryKey: workshopTabDatasetQueryKey(workshopTab) });
-    await queryClient.invalidateQueries({ queryKey: workshopTabPagedQueryKey(workshopTab, 1) });
     await queryClient.invalidateQueries({ queryKey: ['workshop-tab-paged', workshopTab] });
-    await queryClient.invalidateQueries({ queryKey: ['workshop-tab-search', workshopTab] });
-    void tabCountsQuery.refetch();
-  }, [queryClient, workshopTab, tabCountsQuery]);
+    await queryClient.invalidateQueries({ queryKey: workshopQueueFacetsQueryKey(workshopTab) });
+    await queryClient.invalidateQueries({
+      queryKey: workshopQueueFilterOptionsQueryKey(workshopTab, {
+        technologyId: resolvedTechnologyId,
+        modelId: resolvedModelId,
+        excelFilters,
+      }),
+    });
+    scheduleWorkshopTabCountsRefresh(queryClient);
+  }, [
+    queryClient,
+    workshopTab,
+    resolvedTechnologyId,
+    resolvedModelId,
+    excelFilters,
+  ]);
 
   const fetchTasks = refetchWorkshopQueue;
 
@@ -776,7 +821,7 @@ export default function TallerPage() {
 
   const seriesIdsForHistory = (item: any): string[] => {
     if (item.all_dbIds?.length) {
-      return [...new Set(item.all_dbIds.map((id: string) => String(id)))];
+      return Array.from(new Set(item.all_dbIds.map((id: unknown) => String(id))));
     }
     if (item.dbId) return [String(item.dbId)];
     return [];
@@ -1133,7 +1178,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
         setSelectedForOperation(null);
         setSelectedRows([]);
         setOperateAttemptKeys(null);
-        void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+        scheduleWorkshopTabCountsRefresh(queryClient);
         void fetchTasks();
         return;
       }
@@ -1193,8 +1238,10 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
       setQcLegible(null);
       setReacondTests([]);
       setOperateProgress(null);
-      void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
-      void fetchTasks();
+      scheduleWorkshopTabCountsRefresh(queryClient);
+      void fetchTasks().catch((err: unknown) => {
+        console.warn('[taller] refresh cola tras operar:', err);
+      });
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Error en operación de Taller';
@@ -1203,7 +1250,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
         setSelectedForOperation(null);
         setSelectedRows([]);
         setOperateAttemptKeys(null);
-        void queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+        scheduleWorkshopTabCountsRefresh(queryClient);
         void fetchTasks();
       }
     } finally {
@@ -1237,7 +1284,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
       const label = stageLabels[returnTargetStage] || 'OTRA ETAPA';
       notify.success(`Equipo movido a ${label}`);
       setReturnModalOpen({ isOpen: false, item: null });
-      await queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+      await flushWorkshopTabCountsRefresh(queryClient);
       await fetchTasks();
     } catch (error: unknown) {
       console.error(error);
@@ -1300,80 +1347,46 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     if (firstAllowedTab) startTransition(() => setActiveTab(firstAllowedTab));
   }, [activeTab, allowedTabIds]);
 
-  // Cola por pestaña; búsqueda server-side cuando hay serie/OS en el buscador.
-  const tabTasks = hasServerSearch ? searchTabRows : allTabRows;
+  const tabTasks = allTabRows;
+  const filteredTasks = tabTasks;
 
   const filterOptionsByCol = useMemo(() => {
     const cols = workshopQueueFilterColumnsForTab(activeTab as WorkshopQueueTabId);
-    const searchPool = hasServerSearch
-      ? tabTasks
-      : tabTasks.filter((row) => rowMatchesSearch(row, debouncedSearchTerm));
+    const remote = filterOptionsQuery.data ?? {};
     const map = {} as Record<WorkshopQueueFilterCol, string[]>;
     for (const col of cols) {
-      const pool = searchPool.filter((row) =>
-        matchesWorkshopQueueExcelFilters(row, excelFilters, filterHelpers, col),
-      );
-      map[col] = workshopQueueUniqueValues(pool, col, filterHelpers);
+      map[col] = remote[col] ?? [];
     }
     return map;
-  }, [tabTasks, debouncedSearchTerm, excelFilters, filterHelpers, activeTab, hasServerSearch, rowMatchesSearch]);
+  }, [activeTab, filterOptionsQuery.data]);
 
-  const techFilterOptions = useMemo(() => {
-    const byKey = new Map<string, string>();
-    for (const t of tabTasks) {
-      const name = normalizeCatalogLabel(t.tecnologia);
-      const key = catalogLabelKey(name);
-      if (!key || key === 'EQUIPO') continue;
-      if (!byKey.has(key)) byKey.set(key, name);
-    }
-    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
-  }, [tabTasks]);
+  const techFilterOptions = useMemo(
+    () =>
+      (queueFacetsQuery.data?.technologies ?? [])
+        .map((t) => normalizeCatalogLabel(t.name))
+        .filter((name) => {
+          const key = catalogLabelKey(name);
+          return key && key !== 'EQUIPO';
+        })
+        .sort((a, b) => a.localeCompare(b, 'es')),
+    [queueFacetsQuery.data?.technologies],
+  );
 
   const modelFilterOptions = useMemo(() => {
     const techKey = catalogLabelKey(techFilter);
-    const byKey = new Map<string, string>();
-    for (const t of tabTasks) {
-      if (techKey && catalogLabelKey(t.tecnologia) !== techKey) continue;
-      const name = normalizeCatalogLabel(t.modelo);
-      const key = catalogLabelKey(name);
-      if (!key || key === 'S/N' || key === 'DESCONOCIDA') continue;
-      if (!byKey.has(key)) byKey.set(key, name);
-    }
-    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
-  }, [tabTasks, techFilter]);
-
-  const filteredTasks = useMemo(() => {
-    const techKey = catalogLabelKey(techFilter);
-    const modelKey = catalogLabelKey(modelFilter);
-    let list = tabTasks.filter((row) => {
-      if (!hasServerSearch && !rowMatchesSearch(row, debouncedSearchTerm)) return false;
-      if (techKey && catalogLabelKey(row.tecnologia) !== techKey) return false;
-      if (modelKey && catalogLabelKey(row.modelo) !== modelKey) return false;
-      return matchesWorkshopQueueExcelFilters(row, excelFilters, filterHelpers);
-    });
-
-    if (sortCol && sortDir) {
-      list = [...list].sort((a, b) => {
-        const av = workshopQueueCellValue(a, sortCol, filterHelpers);
-        const bv = workshopQueueCellValue(b, sortCol, filterHelpers);
-        const cmp = av.localeCompare(bv, 'es', { sensitivity: 'base', numeric: true });
-        return sortDir === 'asc' ? cmp : -cmp;
-      });
-    }
-
-    return list;
-  }, [
-    tabTasks,
-    debouncedSearchTerm,
-    hasServerSearch,
-    techFilter,
-    modelFilter,
-    excelFilters,
-    filterHelpers,
-    sortCol,
-    sortDir,
-    rowMatchesSearch,
-  ]);
+    return (queueFacetsQuery.data?.models ?? [])
+      .filter((m) => {
+        if (!techKey) return true;
+        const tech = queueFacetsQuery.data?.technologies.find((t) => t.id === m.technology_id);
+        return catalogLabelKey(tech?.name || '') === techKey;
+      })
+      .map((m) => normalizeCatalogLabel(m.name))
+      .filter((name) => {
+        const key = catalogLabelKey(name);
+        return key && key !== 'S/N' && key !== 'DESCONOCIDA';
+      })
+      .sort((a, b) => a.localeCompare(b, 'es'));
+  }, [queueFacetsQuery.data?.models, queueFacetsQuery.data?.technologies, techFilter]);
 
   useEffect(() => {
     const parsed = debouncedSearchTerm.trim()
@@ -1397,7 +1410,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
       if (!singleToken) setLocateHint(null);
       return;
     }
-    if (hasServerSearch && workshopSearchQuery.isLoading) return;
+    if (hasServerSearch && workshopPagedQuery.isLoading) return;
 
     const seq = ++locateSeqRef.current;
     void locateWorkshopEquipmentViaApi(singleToken)
@@ -1433,7 +1446,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     filteredTasks.length,
     activeTab,
     hasServerSearch,
-    workshopSearchQuery.isLoading,
+    workshopPagedQuery.isLoading,
   ]);
 
   // Cascada: limpiar filtros inválidos al cambiar pestaña / tech.
@@ -1449,12 +1462,11 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     }
   }, [modelFilter, modelFilterOptions]);
 
-  const scrapsTotalOs = scrapsServerPaging
-    ? (workshopPagedQuery.data?.totalOs ??
-      (typeof tabCounts.scraps === 'number' ? tabCounts.scraps : null))
-    : null;
+  const queuePagedTotalOs =
+    workshopPagedQuery.data?.totalOs ??
+    (typeof tabCounts[workshopTab] === 'number' ? tabCounts[workshopTab] : null);
   const queueTotalCount =
-    scrapsServerPaging && scrapsTotalOs != null ? scrapsTotalOs : filteredTasks.length;
+    queuePagedTotalOs != null ? queuePagedTotalOs : filteredTasks.length;
   const queueTotalPages = Math.max(1, Math.ceil(queueTotalCount / WORKSHOP_QUEUE_PAGE_SIZE));
   const safeQueuePage = Math.min(Math.max(1, tasksPage), queueTotalPages);
   const queueStartItem =
@@ -1470,11 +1482,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     }
   }, [tasksPage, queueTotalPages]);
 
-  const pageItems = useMemo(() => {
-    if (scrapsServerPaging) return filteredTasks;
-    const start = (safeQueuePage - 1) * WORKSHOP_QUEUE_PAGE_SIZE;
-    return filteredTasks.slice(start, start + WORKSHOP_QUEUE_PAGE_SIZE);
-  }, [filteredTasks, safeQueuePage, scrapsServerPaging]);
+  const pageItems = filteredTasks;
 
   const handleQueuePageChange: React.Dispatch<React.SetStateAction<number>> = (next) => {
     const resolved = typeof next === 'function' ? next(safeQueuePage) : next;
@@ -1482,15 +1490,30 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     startTransition(() => setTasksPage(clamped));
   };
 
+  const rememberRowSelection = useCallback((row: WorkshopQueueRow, selected: boolean) => {
+    setSelectedRowByDbId((prev) => {
+      const next = { ...prev };
+      if (selected) next[row.dbId] = row;
+      else delete next[row.dbId];
+      return next;
+    });
+  }, []);
+
+  const resolveSelectedQueueRows = useCallback((): WorkshopQueueRow[] => {
+    return selectedRows
+      .map((id) => selectedRowByDbId[id] ?? pageItems.find((row) => row.dbId === id))
+      .filter((row): row is WorkshopQueueRow => Boolean(row));
+  }, [selectedRows, selectedRowByDbId, pageItems]);
+
   const openMassOperation = () => {
-    const selectedItems = filteredTasks.filter((t) => selectedRows.includes(t.dbId));
+    const selectedItems = resolveSelectedQueueRows();
     void openOperationForSelection(selectedItems);
   };
 
   const qcSelectedItems = useMemo(() => {
     if (activeTab !== 'qc' || selectedRows.length === 0) return [];
-    return filteredTasks.filter((t) => selectedRows.includes(t.dbId));
-  }, [activeTab, filteredTasks, selectedRows]);
+    return resolveSelectedQueueRows();
+  }, [activeTab, selectedRows, resolveSelectedQueueRows]);
 
   const qcLotePrintableItems = useMemo(
     () => qcSelectedItems.filter((row) => canPrintClaroQcLoteFromQueueRow(row)),
@@ -1619,9 +1642,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
     startTransition(() => setTasksPage(1));
   }, [clearExcelFilters]);
 
-  const queueLoadError = scrapsServerPaging
-    ? workshopPagedQuery.error
-  : workshopDatasetQuery.error;
+  const queueLoadError = workshopPagedQuery.error;
 
   const queueHiddenByFilters =
     !loading &&
@@ -1632,7 +1653,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
   const queueEmptyFromSearch =
     !loading &&
     hasServerSearch &&
-    !workshopSearchQuery.isLoading &&
+    !workshopPagedQuery.isLoading &&
     tabTasks.length === 0;
 
   const queueEmptyWithTabCount =
@@ -1659,7 +1680,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
       <div className="space-y-6 sm:space-y-8 min-w-0">
         
         {/* NEW CQRS DASHBOARD (Strangler Fig) */}
-        {useNewDashboard && dashboardKpis && (
+        {workshopDashboardFlag() && dashboardKpis && (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-rise-in">
             <Card className="rounded-2xl border-2 border-[var(--accent)] bg-[var(--primary)] p-4 text-[var(--primary-foreground)]">
               <h3 className="text-[10px] font-black tracking-widest uppercase opacity-80">Diagnósticos Pendientes</h3>
@@ -1731,6 +1752,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
               tasks: pageItems,
               selectedRows,
               setSelectedRows,
+              rememberRowSelection,
               seriesAt,
               ingressLabel,
               onShowItemDetail: setShowItemDetail,
@@ -2028,9 +2050,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
                             className="border-rose-300 text-rose-700 hover:bg-rose-50 font-black"
                             leftIcon={<Send className="w-4 h-4" />}
                             onClick={() => {
-                              const selectedItems = filteredTasks.filter((t) =>
-                                selectedRows.includes(t.dbId)
-                              );
+                              const selectedItems = resolveSelectedQueueRows();
                               const combined = {
                                 id: selectedItems.map((i) => i.id).join(', '),
                                 sn: selectedItems[0]?.sn,
@@ -2078,9 +2098,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
                                 className="border-sky-300 bg-sky-50 text-sky-800 font-black"
                                 leftIcon={<PackagePlus className="w-4 h-4" />}
                                 onClick={() => {
-                                  const selectedItems = filteredTasks.filter((task) =>
-                                    selectedRows.includes(task.dbId)
-                                  );
+                                  const selectedItems = resolveSelectedQueueRows();
                                   setRequestPartTarget(selectedItems);
                                   setShowRequestPart(true);
                                 }}
@@ -2090,28 +2108,13 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
                             )}
                             <Button 
                               variant="primary" 
-                              className="bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg hover:opacity-90" 
-                              leftIcon={<Plus className="w-4 h-4" />}
-                              onClick={() => {
-                                setResponsableOverrides((prev) => {
-                                  const next = { ...prev };
-                                  for (const id of selectedRows) next[id] = 'ASIGNADO';
-                                  return next;
-                                });
-                                setSelectedRows([]);
-                              }}
-                            >
-                              Asignar a Mí ({selectedRows.length} eq.)
-                            </Button>
-                            <Button 
-                              variant="primary" 
                               className="bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/20" 
                               leftIcon={<Activity className="w-4 h-4" />}
                               onClick={openMassOperation}
                             >
                               {activeTab === 'diagnostico' ? 'Diagnóstico Masivo' : 'Operar Selección'}
                               {' '}
-                              ({formatWorkshopSelectionLabel(filteredTasks.filter((t) => selectedRows.includes(t.dbId)))})
+                              ({formatWorkshopSelectionLabel(resolveSelectedQueueRows())})
                             </Button>
                       </div>
                       </div>
@@ -2309,7 +2312,7 @@ ${repairCorrectionChanged ? `- Reparación corregida en QC: ${selectedDiagnostic
           onCreated={async () => {
             setSelectedForOperation(null);
             setSelectedRows([]);
-            await queryClient.invalidateQueries({ queryKey: ['workshop-tab-counts'] });
+            await flushWorkshopTabCountsRefresh(queryClient);
             setActiveTab('esperando_partes');
           }}
           targets={(Array.isArray(requestPartTarget) ? requestPartTarget : [requestPartTarget]).map(

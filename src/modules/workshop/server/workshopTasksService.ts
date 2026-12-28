@@ -32,6 +32,28 @@ import {
   sliceListoOsPage,
 } from '@/modules/workshop/server/listoOsPageCursor';
 import { loadWorkshopTreatmentEvidence } from '@/modules/workshop/server/workshopTreatmentEvidence';
+import type { WorkshopQueueExcelFilters, WorkshopQueueFilterCol } from '@/modules/workshop/shared/workshopQueueColumnFilters';
+import {
+  buildFilteredWorkshopTaskPage,
+  fetchAllWorkshopQueueFilterValues,
+  fetchWorkshopQueueColumnValues,
+  fetchWorkshopQueueTechModelFacets,
+  filterQueueOsIdsByTechnologyModel,
+  hasWorkshopServerFilters,
+  type WorkshopTasksServerFilterOpts,
+} from '@/modules/workshop/server/workshopQueueServerPipeline';
+import {
+  sortWorkshopGroups,
+  workshopGroupMatchesServerFilters,
+} from '@/modules/workshop/server/workshopQueueFilterHelpers';
+import { listDispatchedSkusByServiceOrders } from '@/modules/parts/server/partsService';
+
+/** Equipo Listo: conteo con auditoría (count_workshop_os_all_tabs.listo), no el status crudo. */
+export function listoCountFromAllTabs(totals: unknown): number | null {
+  if (!totals || typeof totals !== 'object' || !('listo' in totals)) return null;
+  const n = Number((totals as { listo: unknown }).listo);
+  return Number.isFinite(n) ? n : null;
+}
 
 export type WorkshopTabId =
   | 'diagnostico'
@@ -306,14 +328,25 @@ export async function locateWorkshopEquipment(
   const seriesSelect =
     'id, serial_number, s2, s3, s4, current_status, current_box_id, service_order_id, ingress_count, boxes(box_code, rack_location), service_orders(os_label)';
 
-  const { data: bySerial } = await supabase
+  // Igualdad primero (índice en serial) antes de ILIKE con comodines en toda la tabla.
+  const { data: exactSerial } = await supabase
     .from('series')
     .select(seriesSelect)
     .or(
-      `serial_number.ilike.%${query}%,s2.ilike.%${query}%,s3.ilike.%${query}%,s4.ilike.%${query}%`
+      `serial_number.eq.${query},s2.eq.${query},s3.eq.${query},s4.eq.${query}`
     )
-    .order('updated_at', { ascending: false })
-    .limit(25);
+    .limit(10);
+
+  const { data: bySerial } = exactSerial?.length
+    ? { data: exactSerial }
+    : await supabase
+        .from('series')
+        .select(seriesSelect)
+        .or(
+          `serial_number.ilike.%${query}%,s2.ilike.%${query}%,s3.ilike.%${query}%,s4.ilike.%${query}%`
+        )
+        .order('updated_at', { ascending: false })
+        .limit(25);
 
   const qUpper = query.toUpperCase();
   const rankHit = (row: {
@@ -725,11 +758,16 @@ async function collectQueueOsIds(
   let cursor: string | null = null;
 
   for (let page = 0; page < 100 && ids.length < MAX_QUEUE_OS; page++) {
-    const { data, error } = await supabase.rpc('workshop_list_os_queue_page', {
+    const rpcResult = (await supabase.rpc('workshop_list_os_queue_page', {
       p_status: status,
       p_cursor: cursor,
       p_limit: QUEUE_PAGE_SIZE + 1,
-    });
+    })) as {
+      data: { service_order_id?: string }[] | null;
+      error: { message?: string } | null;
+    };
+    const data = rpcResult.data;
+    const error = rpcResult.error;
 
     if (error) throw error;
     if (!data?.length) break;
@@ -746,15 +784,26 @@ async function collectQueueOsIds(
   return ids;
 }
 
+type ScrapBoxFields = { box_code?: string | null; rack_location?: string | null };
+
+function scrapBoxFields(boxes: unknown): ScrapBoxFields | null {
+  if (!boxes) return null;
+  const row = Array.isArray(boxes) ? boxes[0] : boxes;
+  if (!row || typeof row !== 'object') return null;
+  const box = row as ScrapBoxFields;
+  return { box_code: box.box_code ?? null, rack_location: box.rack_location ?? null };
+}
+
 /** Ya en Bodega SCRAPS (BOX-BAD / rack SCRAP) → fuera de cola Taller SCRAPS. */
 function isSeriesAlreadyInScrapBox(row: {
   current_box_id?: string | null;
-  boxes?: { box_code?: string | null; rack_location?: string | null } | null;
+  boxes?: unknown;
 }): boolean {
   if (row.current_box_id) return true;
-  const rack = String(row.boxes?.rack_location || '').toUpperCase();
+  const box = scrapBoxFields(row.boxes);
+  const rack = String(box?.rack_location || '').toUpperCase();
   if (rack === 'SCRAP' || rack === 'SCRAPS' || rack.startsWith('SCRAP')) return true;
-  const code = String(row.boxes?.box_code || '').toUpperCase();
+  const code = String(box?.box_code || '').toUpperCase();
   return code.startsWith('BOX-BAD');
 }
 
@@ -961,6 +1010,161 @@ async function fetchListoOsIdsFallback(
   return osIds;
 }
 
+/** Todas las OS visibles en Equipo Listo (RPC keyset). */
+async function collectListoQueueOsIds(supabase: SupabaseClient): Promise<string[]> {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  let cursorTs: string | null = null;
+  let cursorId: string | null = null;
+
+  for (let page = 0; page < 80 && ids.length < MAX_QUEUE_OS; page++) {
+    const { data, error } = await supabase.rpc('workshop_list_listo_os_page', {
+      p_cursor: cursorTs,
+      p_limit: QUEUE_PAGE_SIZE + 1,
+      p_cursor_id: cursorId,
+    });
+    if (error) {
+      if (isRpcMissing(error)) {
+        return fetchListoOsIdsFallback(supabase, MAX_QUEUE_OS);
+      }
+      throw error;
+    }
+
+    const rows = (Array.isArray(data) ? data : []) as Array<{
+      service_order_id?: string;
+      sort_ts?: string;
+    }>;
+    if (rows.length === 0) break;
+
+    const hasMore = rows.length > QUEUE_PAGE_SIZE;
+    const slice = hasMore ? rows.slice(0, QUEUE_PAGE_SIZE) : rows;
+    for (const row of slice) {
+      const id = String(row.service_order_id || '');
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+
+    const last = slice[slice.length - 1];
+    if (!hasMore || !last?.sort_ts || !last.service_order_id) break;
+    cursorTs = String(last.sort_ts);
+    cursorId = String(last.service_order_id);
+  }
+
+  return ids;
+}
+
+async function enrichWorkshopTabGroupsForOsIds(
+  supabase: SupabaseClient,
+  tab: WorkshopTabId,
+  osIds: string[],
+  status: string,
+): Promise<any[]> {
+  if (osIds.length === 0) return [];
+  let seriesRows = await fetchWorkshopSeriesForOsIds(supabase, osIds, status);
+  if (tab === 'listo') {
+    seriesRows = await attachWorkshopAuditFlags(supabase, seriesRows, 'listo');
+  }
+  seriesRows = await enrichWorkshopRowsBeforeGroup(supabase, seriesRows, tab);
+  return finalizeWorkshopTaskGroups(supabase, groupWorkshopSeriesRows(seriesRows));
+}
+
+async function getWorkshopQueuePipelineDeps(
+  supabase: SupabaseClient,
+  tab: WorkshopTabId,
+) {
+  const catalog = await fetchWorkshopOperationCatalogs(supabase);
+  const labelSources = {
+    diagnostics: catalog.diagnostics,
+    repairs: catalog.repairs,
+    reacondicionadoTests: catalog.reacondicionadoTests,
+    catalogNamesById: catalog.catalogNamesById,
+  };
+
+  if (tab === 'listo') {
+    return {
+      tab,
+      status: 'in_central_warehouse',
+      catalog: labelSources,
+      collectOsIds: () => collectListoQueueOsIds(supabase),
+      enrichAndGroup: (osIds: string[]) =>
+        enrichWorkshopTabGroupsForOsIds(supabase, tab, osIds, 'in_central_warehouse'),
+    };
+  }
+
+  const status = TAB_TO_STATUS[tab];
+  return {
+    tab,
+    status,
+    catalog: labelSources,
+    collectOsIds: () => collectQueueOsIds(supabase, status),
+    enrichAndGroup: (osIds: string[]) =>
+      enrichWorkshopTabGroupsForOsIds(supabase, tab, osIds, status),
+  };
+}
+
+async function paginateSearchResultsWithServerFilters(
+  supabase: SupabaseClient,
+  tab: WorkshopTabId,
+  groups: any[],
+  opts: WorkshopTasksPageQueryOpts,
+  limit: number,
+): Promise<WorkshopTasksPageResult> {
+  const catalogPack = await fetchWorkshopOperationCatalogs(supabase);
+  const catalog = {
+    diagnostics: catalogPack.diagnostics,
+    repairs: catalogPack.repairs,
+    reacondicionadoTests: catalogPack.reacondicionadoTests,
+    catalogNamesById: catalogPack.catalogNamesById,
+  };
+
+  const status = tab === 'listo' ? 'in_central_warehouse' : TAB_TO_STATUS[tab as Exclude<WorkshopTabId, 'listo'>];
+  let filtered = groups;
+  if (opts.technologyId || opts.modelId) {
+    const osIds = groups.map((g) => String(g.service_order_id || g.id || '')).filter(Boolean);
+    const allowed = new Set(
+      await filterQueueOsIdsByTechnologyModel(
+        supabase,
+        osIds,
+        status,
+        opts.technologyId,
+        opts.modelId,
+      ),
+    );
+    filtered = groups.filter((g) => allowed.has(String(g.service_order_id || g.id || '')));
+  }
+
+  const osForSku = filtered.map((g) => String(g.service_order_id || g.id || '')).filter(Boolean);
+  const skuRows = await listDispatchedSkusByServiceOrders(osForSku);
+  const skuByOs: Record<string, string> = {};
+  for (const row of skuRows) skuByOs[row.serviceOrderId] = row.label;
+
+  filtered = filtered.filter((g) =>
+    workshopGroupMatchesServerFilters(g, catalog, skuByOs, opts.excelFilters),
+  );
+  filtered = sortWorkshopGroups(filtered, opts.sortCol, opts.sortDir, catalog, skuByOs);
+
+  const pageNum = Math.max(1, opts.page ?? 1);
+  const start = (pageNum - 1) * limit;
+  const items = filtered.slice(start, start + limit);
+
+  let totalOs = filtered.length;
+  if (tab === 'listo' && !hasWorkshopServerFilters({
+    technologyId: opts.technologyId,
+    modelId: opts.modelId,
+    sortCol: opts.sortCol,
+    sortDir: opts.sortDir,
+    excelFilters: opts.excelFilters,
+    limit,
+  })) {
+    const { data: totals } = await supabase.rpc('count_workshop_os_all_tabs');
+    const listoTotal = listoCountFromAllTabs(totals);
+    if (listoTotal != null) totalOs = listoTotal;
+  }
+
+  return { items, nextCursor: null, totalOs, page: pageNum };
+}
+
 async function queryListoTasksPage(
   supabase: SupabaseClient,
   opts: { cursor?: string | null; limit: number }
@@ -1027,10 +1231,7 @@ async function queryListoTasksPage(
   );
 
   const { data: totalOs } = await supabase.rpc('count_workshop_os_all_tabs');
-  const listoTotal =
-    totalOs && typeof totalOs === 'object' && 'listo' in (totalOs as object)
-      ? Number((totalOs as { listo: number }).listo)
-      : items.length;
+  const listoTotal = listoCountFromAllTabs(totalOs) ?? items.length;
 
   return {
     items,
@@ -1685,10 +1886,31 @@ export async function queryWorkshopTasks(
   return page.items;
 }
 
+export type WorkshopTasksPageQueryOpts = {
+  cursor?: string | null;
+  limit?: number;
+  search?: string;
+  /** Página 1-based cuando hay filtros u orden en servidor. */
+  page?: number;
+  technologyId?: string | null;
+  modelId?: string | null;
+  sortCol?: WorkshopQueueFilterCol | null;
+  sortDir?: 'asc' | 'desc' | null;
+  excelFilters?: WorkshopQueueExcelFilters | null;
+};
+
 export type WorkshopTasksPageResult = {
   items: any[];
   nextCursor: string | null;
   totalOs: number | null;
+  /** Presente en modo página con filtros (sin cursor). */
+  page?: number;
+};
+
+export {
+  fetchWorkshopQueueTechModelFacets,
+  fetchWorkshopQueueColumnValues,
+  hasWorkshopServerFilters,
 };
 
 export type EquipoListoTechStat = {
@@ -1718,37 +1940,117 @@ export async function fetchEquipoListoByTechnology(
     .filter((row) => row.total_os >= 0);
 }
 
+export async function queryWorkshopQueueFacets(supabase: SupabaseClient, tab: WorkshopTabId) {
+  const deps = await getWorkshopQueuePipelineDeps(supabase, tab);
+  return fetchWorkshopQueueTechModelFacets(
+    supabase,
+    deps.tab,
+    deps.status,
+    tab === 'scraps',
+  );
+}
+
+export async function queryWorkshopQueueAllFilterValues(
+  supabase: SupabaseClient,
+  tab: WorkshopTabId,
+  opts: WorkshopTasksPageQueryOpts,
+) {
+  const deps = await getWorkshopQueuePipelineDeps(supabase, tab);
+  const limit = Math.min(
+    Math.max(opts.limit ?? BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS, 1),
+    BATCH_LIMITS.API_PAGE_MAX,
+  );
+  const filterOpts: WorkshopTasksServerFilterOpts = {
+    technologyId: opts.technologyId,
+    modelId: opts.modelId,
+    sortCol: opts.sortCol,
+    sortDir: opts.sortDir,
+    excelFilters: opts.excelFilters,
+    page: opts.page,
+    limit,
+  };
+  return fetchAllWorkshopQueueFilterValues(deps, supabase, filterOpts);
+}
+
+export async function queryWorkshopQueueColumnFilterValues(
+  supabase: SupabaseClient,
+  tab: WorkshopTabId,
+  column: WorkshopQueueFilterCol,
+  opts: WorkshopTasksPageQueryOpts,
+  exceptColumn?: WorkshopQueueFilterCol,
+) {
+  const deps = await getWorkshopQueuePipelineDeps(supabase, tab);
+  const limit = Math.min(
+    Math.max(opts.limit ?? BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS, 1),
+    BATCH_LIMITS.API_PAGE_MAX,
+  );
+  const filterOpts: WorkshopTasksServerFilterOpts = {
+    technologyId: opts.technologyId,
+    modelId: opts.modelId,
+    sortCol: opts.sortCol,
+    sortDir: opts.sortDir,
+    excelFilters: opts.excelFilters,
+    page: opts.page,
+    limit,
+  };
+  return fetchWorkshopQueueColumnValues(deps, supabase, filterOpts, column, exceptColumn);
+}
+
 /** Cola paginada por OS — evita cargar 400+ OS de una sola vez. */
 export async function queryWorkshopTasksPage(
   supabase: SupabaseClient,
   tab: WorkshopTabId,
-  opts: { cursor?: string | null; limit?: number; search?: string }
+  opts: WorkshopTasksPageQueryOpts = {}
 ): Promise<WorkshopTasksPageResult> {
-  const search = opts.search?.trim();
-  if (search) {
-    const items = await finalizeWorkshopTaskGroups(
-      supabase,
-      await searchWorkshopSeriesInTab(supabase, tab, search),
-    );
-    if (tab !== 'listo') {
-      return { items, nextCursor: null, totalOs: items.length };
-    }
-    const { data: totals } = await supabase.rpc('count_workshop_os_all_tabs');
-    const listoTotal =
-      totals && typeof totals === 'object' && 'listo' in totals
-        ? Number((totals as { listo: number }).listo)
-        : null;
-    return {
-      items,
-      nextCursor: null,
-      totalOs: listoTotal != null && Number.isFinite(listoTotal) ? listoTotal : items.length,
-    };
-  }
-
   const limit = Math.min(
     Math.max(opts.limit ?? BATCH_LIMITS.WORKSHOP_QUEUE_PAGE_OS, 1),
     BATCH_LIMITS.API_PAGE_MAX
   );
+
+  const filterOpts: WorkshopTasksServerFilterOpts = {
+    technologyId: opts.technologyId,
+    modelId: opts.modelId,
+    sortCol: opts.sortCol,
+    sortDir: opts.sortDir,
+    excelFilters: opts.excelFilters,
+    page: opts.page,
+    limit,
+  };
+
+  const search = opts.search?.trim();
+  if (search) {
+    const groups = await finalizeWorkshopTaskGroups(
+      supabase,
+      await searchWorkshopSeriesInTab(supabase, tab, search),
+    );
+    if (hasWorkshopServerFilters(filterOpts)) {
+      return paginateSearchResultsWithServerFilters(supabase, tab, groups, opts, limit);
+    }
+    const pageNum = Math.max(1, opts.page ?? 1);
+    const start = (pageNum - 1) * limit;
+    const items = groups.slice(start, start + limit);
+    return {
+      items,
+      nextCursor: null,
+      totalOs: groups.length,
+      page: pageNum,
+    };
+  }
+
+  if (hasWorkshopServerFilters(filterOpts)) {
+    const deps = await getWorkshopQueuePipelineDeps(supabase, tab);
+    const { items, totalOs } = await buildFilteredWorkshopTaskPage(
+      supabase,
+      deps,
+      filterOpts,
+    );
+    return {
+      items,
+      nextCursor: null,
+      totalOs,
+      page: Math.max(1, opts.page ?? 1),
+    };
+  }
 
   if (tab === 'listo') {
     return queryListoTasksPage(supabase, {

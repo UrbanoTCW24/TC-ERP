@@ -1,6 +1,7 @@
 import { receptionRepository } from '../repositories/receptionRepository';
 import { getCurrentReceptionActor } from '@/modules/recepcion/client/receptionActor';
 import { parseReceptionReceiverFromNotes } from '@/modules/recepcion/client/receptionNotes';
+import { createReceptionPerf, timedStep } from '@/modules/recepcion/client/receptionPerf';
 
 function resolveReceptionDisplayName(row: {
   received_by_profile?: { full_name?: string | null } | null;
@@ -32,7 +33,10 @@ export const receptionService = {
   },
 
   finalizeCACReception: async (cacState: any, currentUserFullName?: string) => {
-    const actor = await getCurrentReceptionActor();
+    const perf = createReceptionPerf('cac-finalize');
+    const guideCount = cacState.cacScannedItems?.length ?? 0;
+
+    const actor = await timedStep(perf, 'actor', () => getCurrentReceptionActor());
     const fullName = currentUserFullName?.trim() || actor.fullName;
 
     const reception = {
@@ -42,11 +46,15 @@ export const receptionService = {
       status: 'RECEPCIONADA',
       notes: `Piloto: ${cacState.cacPilot}\nAgencia: ${cacState.cacAgency || 'N/A'}\nRecibido Por: ${fullName}\nGuías: ${cacState.cacScannedItems.join(', ')}`,
       processed_guides: [],
-      received_units: cacState.cacScannedItems.length,
+      received_units: guideCount,
       expected_units: cacState.cacTotalCajas,
       received_by: actor.userId,
     };
-    return await receptionRepository.createCACReception(reception, cacState.cacScannedItems);
+    const result = await timedStep(perf, 'createReceptionWithGuides', () =>
+      receptionRepository.createCACReception(reception, cacState.cacScannedItems),
+    );
+    perf.finish({ guideCount, ok: !result?.error });
+    return result;
   },
 
   finalizePXReception: async (guideData: any, manifestItems: any[], scannedSeries: any[], systemBrands: any[], systemModels: any[], currentUserFullName?: string) => {

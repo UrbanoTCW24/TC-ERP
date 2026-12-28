@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
 import { ROLES_BODEGA_DESPACHO } from '@/shared/authz/roleGuard';
-import { assertBatchLimit } from '@/shared/infrastructure/http/batchLimit';
 import { estimateJsonBytes, logEgress } from '@/shared/infrastructure/http/egressLog';
 import { getCorrelationIdFromHeaders } from '@/shared/infrastructure/http/correlationId';
 import {
@@ -13,6 +12,8 @@ import {
 
 const SIBLING_SELECT =
   'id, serial_number, service_order_id, material, valuation, sap_status, brand_id, model_id, created_at';
+const OS_CHUNK = 80;
+const SERIES_PAGE = 500;
 
 type Sib = {
   id: string;
@@ -27,6 +28,36 @@ type Sib = {
 };
 
 type RouteContext = { params: Promise<{ dispatchId: string }> };
+
+async function fetchSiblingsForOsIds(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  osIds: string[],
+): Promise<{ siblings: Sib[]; mainByOs: Map<string, string> }> {
+  const siblings: Sib[] = [];
+  const mainByOs = new Map<string, string>();
+
+  for (let i = 0; i < osIds.length; i += OS_CHUNK) {
+    const chunk = osIds.slice(i, i + OS_CHUNK);
+    const [{ data: sibData, error: sibError }, { data: osData }] = await Promise.all([
+      supabase
+        .from('series')
+        .select(SIBLING_SELECT)
+        .in('service_order_id', chunk)
+        .order('created_at', { ascending: true }),
+      supabase.from('service_orders').select('id, main_serial').in('id', chunk),
+    ]);
+    if (sibError) {
+      throw new Error(sibError.message);
+    }
+    siblings.push(...((sibData ?? []) as Sib[]));
+    for (const os of osData ?? []) {
+      if (os.main_serial) mainByOs.set(String(os.id), String(os.main_serial));
+    }
+  }
+
+  return { siblings, mainByOs };
+}
 
 export const GET = withErrorHandler(
   async (req: Request, context: RouteContext) => {
@@ -63,21 +94,8 @@ export const GET = withErrorHandler(
           material,
           valuation,
           capacity
-        ),
-        dispatch_items (
-          series_id,
-          series:series_id (
-            id,
-            serial_number,
-            service_order_id,
-            material,
-            valuation,
-            brand_id,
-            model_id,
-            created_at
-          )
         )
-      `
+      `,
       )
       .eq('id', dispatchId)
       .maybeSingle();
@@ -93,31 +111,58 @@ export const GET = withErrorHandler(
       ? (dispatch as any).boxes[0]
       : (dispatch as any).boxes;
 
-    const itemSeries = ((dispatch as any).dispatch_items ?? [])
-      .map((di: any) => di.series)
-      .filter(Boolean) as Sib[];
+    const itemSeries: Sib[] = [];
+    for (let from = 0; ; from += SERIES_PAGE) {
+      const { data: diRows, error: diErr } = await supabase
+        .from('dispatch_items')
+        .select(
+          `
+          series_id,
+          series:series_id (
+            id,
+            serial_number,
+            service_order_id,
+            material,
+            valuation,
+            brand_id,
+            model_id,
+            created_at
+          )
+        `,
+        )
+        .eq('dispatch_id', dispatchId)
+        .order('series_id', { ascending: true })
+        .range(from, from + SERIES_PAGE - 1);
+
+      if (diErr) {
+        const isTimeout = /timeout|57014|canceling statement/i.test(diErr.message);
+        return NextResponse.json(
+          { error: isTimeout ? 'QUERY_TIMEOUT' : 'QUERY_FAILED', detail: diErr.message },
+          { status: isTimeout ? 504 : 500 },
+        );
+      }
+
+      const chunk = diRows ?? [];
+      for (const di of chunk) {
+        const s = (di as { series?: Sib | Sib[] | null }).series;
+        const one = Array.isArray(s) ? s[0] : s;
+        if (one) itemSeries.push(one as Sib);
+      }
+      if (chunk.length < SERIES_PAGE) break;
+    }
 
     const osIds = [...new Set(itemSeries.map((s) => s.service_order_id).filter(Boolean))] as string[];
-    assertBatchLimit(osIds, 80, 'service_order_id');
 
     let siblings: Sib[] = [];
     const mainByOs = new Map<string, string>();
-
     if (osIds.length > 0) {
-      const [{ data: sibData, error: sibError }, { data: osData }] = await Promise.all([
-        supabase
-          .from('series')
-          .select(SIBLING_SELECT)
-          .in('service_order_id', osIds)
-          .order('created_at', { ascending: true }),
-        supabase.from('service_orders').select('id, main_serial').in('id', osIds),
-      ]);
-      if (sibError) {
-        return NextResponse.json({ error: 'QUERY_FAILED', detail: sibError.message }, { status: 500 });
-      }
-      siblings = (sibData ?? []) as Sib[];
-      for (const os of osData ?? []) {
-        if (os.main_serial) mainByOs.set(String(os.id), String(os.main_serial));
+      try {
+        const fetched = await fetchSiblingsForOsIds(supabase, osIds);
+        siblings = fetched.siblings;
+        for (const [k, v] of fetched.mainByOs) mainByOs.set(k, v);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return NextResponse.json({ error: 'QUERY_FAILED', detail: message }, { status: 500 });
       }
     }
 
@@ -147,7 +192,7 @@ export const GET = withErrorHandler(
           sap_status: s.sap_status,
           created_at: s.created_at,
         })),
-        osId ? mainByOs.get(osId) : null
+        osId ? mainByOs.get(osId) : null,
       );
       const { material, valuation } = coalesceMaterialLote(sibs);
       const primary = sibs.find((s) => String(s.id) === slots.primary.id) ?? sibs[0]!;
@@ -212,5 +257,5 @@ export const GET = withErrorHandler(
 
     return NextResponse.json(responseBody);
   },
-  { module: 'despacho', action: 'history_reprint', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'despacho', action: 'history_reprint', roles: ROLES_BODEGA_DESPACHO },
 );

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { executeResumeReception } from './pxReceptionCommands';
+import type { PxSessionCommands } from './pxCommandTypes';
 
 const UI_PREFS_KEY = 'tc_erp_px_ui_prefs';
 
@@ -31,8 +32,9 @@ describe('executeResumeReception', () => {
     const setCurrentScans = vi.fn();
     const setIsReceptionStarted = vi.fn();
 
+    const session = { switchReception } as unknown as PxSessionCommands;
     await executeResumeReception(
-      { session: { switchReception }, setIsReceptionStarted, setSelectedBoxForScan, setCurrentScans },
+      { session, setIsReceptionStarted, setSelectedBoxForScan, setCurrentScans },
       'rec-1',
     );
 
@@ -48,9 +50,10 @@ describe('executeResumeReception', () => {
       JSON.stringify({ selectedBoxForScan: 'CAJA-99', guideDataDraft: { sap: 'x' } }),
     );
 
+    const session = { switchReception: vi.fn().mockResolvedValue(true) } as unknown as PxSessionCommands;
     await executeResumeReception(
       {
-        session: { switchReception: vi.fn().mockResolvedValue(true) },
+        session,
         setIsReceptionStarted: vi.fn(),
       },
       'rec-2',

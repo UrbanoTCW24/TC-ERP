@@ -51,6 +51,16 @@ describe('mapRpcCaptureError', () => {
     expect(msg).toContain('esta caja');
   });
 
+  it('maps SAP_NOT_REGISTERED to mensaje PX Obsoletos', () => {
+    const msg = mapRpcCaptureError(
+      'SAP_NOT_REGISTERED: Equipo no registrado en SAP. No se permite su ingreso mediante una recepción de Obsoletos',
+      'capture',
+    );
+    expect(msg).toBe(
+      'Equipo no registrado en SAP. No se permite su ingreso mediante una recepción de Obsoletos',
+    );
+  });
+
   it('maps DUPLICATE_IN_RECEPTION with detail when present', () => {
     const msg = mapRpcCaptureError(
       'DUPLICATE_IN_RECEPTION: La serie X ya está en guía REC caja CAJA-1. Elimine el duplicado de esa caja antes de continuar.',

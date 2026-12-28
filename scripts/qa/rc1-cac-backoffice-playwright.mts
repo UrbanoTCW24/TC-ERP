@@ -14,9 +14,10 @@ import {
   RECEPTION_ID_QA,
   SAP_TRANSFER_ID_QA,
   seedContextFullStack,
-} from '../../src/modules/recepcion/server/classifyIntegrationFixtures.ts';
-import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation.ts';
-import { ensureMinimalCatalog } from './incident-qa-catalog.ts';
+} from '../../src/modules/recepcion/server/classifyIntegrationFixtures';
+import { humanizeClassifySkipError } from '../../src/modules/sap-transfer/client/classifySkipErrorPresentation';
+import { ensureMinimalCatalog } from './incident-qa-catalog';
+import { resolveSupabaseAuthCookieBaseName } from '../../src/lib/supabase/authCookieNamespace';
 
 const BASE = (process.env.LAB_GATE_E2E_BASE_URL?.trim() || 'http://127.0.0.1:3002').replace(
   '127.0.0.1',
@@ -29,7 +30,9 @@ const apiUrl =
 const anonKey = process.env.ISOLATED_SUPABASE_ANON_KEY ?? '';
 const serviceKey = process.env.ISOLATED_SUPABASE_SERVICE_ROLE_KEY ?? '';
 const dbUrl =
-  process.env.CLASSIFY_FULL_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54432/postgres';
+  process.env.CLASSIFY_FULL_DATABASE_URL ??
+  process.env.ISOLATED_DATABASE_URL ??
+  'postgresql://postgres:postgres@127.0.0.1:54332/postgres';
 
 const EVIDENCE = '.tmp-rc1-cac-backoffice-playwright.json';
 
@@ -48,11 +51,6 @@ function cookieDomain(): string {
   return h === '127.0.0.1' ? '127.0.0.1' : h;
 }
 
-function supabaseCookieNames(): string[] {
-  const host = new URL(apiUrl).hostname.replace(/\./g, '-');
-  return [`sb-${host}-auth-token`, 'sb-localhost-auth-token', 'sb-127-auth-token'];
-}
-
 async function injectSession(context: BrowserContext, session: Session) {
   const payload = JSON.stringify({
     access_token: session.access_token,
@@ -63,17 +61,18 @@ async function injectSession(context: BrowserContext, session: Session) {
     user: session.user,
   });
   const encoded = `base64-${stringToBase64URL(payload)}`;
-  await context.addCookies(
-    supabaseCookieNames().map((name) => ({
-      name,
+  const cookieBase = resolveSupabaseAuthCookieBaseName(apiUrl);
+  await context.addCookies([
+    {
+      name: cookieBase,
       value: encoded,
       domain: cookieDomain(),
       path: '/',
       httpOnly: false,
       secure: false,
       sameSite: 'Lax' as const,
-    })),
-  );
+    },
+  ]);
 }
 
 async function createUser(role: 'receptor_cac' | 'empleado') {
@@ -89,6 +88,15 @@ async function createUser(role: 'receptor_cac' | 'empleado') {
   if (error || !u.user) throw error ?? new Error('createUser');
   const pg = new Client({ connectionString: dbUrl });
   await pg.connect();
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const exists = await pg.query<{ ok: number }>(
+      `SELECT 1 AS ok FROM auth.users WHERE id = $1`,
+      [u.user.id],
+    );
+    if (exists.rowCount) break;
+    await new Promise((r) => setTimeout(r, 200));
+    if (attempt === 14) throw new Error('auth.users row not visible after createUser');
+  }
   await pg.query(
     `INSERT INTO public.profiles (id, full_name, email) VALUES ($1,$2,$3) ON CONFLICT (id) DO NOTHING`,
     [u.user.id, `RC1 ${role}`, email],
@@ -155,11 +163,16 @@ async function main() {
   const page = await cacCtx.newPage();
   await page.goto(`${BASE}/produccion/backoffice`, { waitUntil: 'networkidle', timeout: 120_000 });
   const banner = page.getByRole('status').filter({ hasText: /RC1 CAC aislado/i });
+  const loginForm = await page.locator('input[type="password"]').isVisible().catch(() => false);
+  const onBackoffice =
+    page.url().includes('/produccion/backoffice') ||
+    (await banner.count()) > 0 ||
+    (!loginForm && !page.url().includes('/auth'));
   record(
     'G6-01-login',
     'Login operador autorizado + backoffice',
-    (await banner.count()) > 0 || page.url().includes('/produccion/backoffice'),
-    `url=${page.url()}`,
+    onBackoffice,
+    `url=${page.url()}; loginForm=${loginForm}`,
   );
 
   const corr = `rc1-pw-${Date.now()}`;

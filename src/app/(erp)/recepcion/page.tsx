@@ -73,7 +73,15 @@ export default function ReceptionsPage() {
   const queryClient = useQueryClient();
   const receptionsQuery = useQuery({
     queryKey: ['receptions'],
-    queryFn: () => receptionRepository.getHistory(),
+    queryFn: async () => {
+      const [cacRows, pxRows] = await Promise.all([
+        receptionRepository.getHistory('cac'),
+        receptionRepository.getHistory('px'),
+      ]);
+      return [...cacRows, ...pxRows].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+    },
   });
 
   // Cuando la query trae datos (carga inicial o invalidación), mapeamos a la
@@ -112,7 +120,10 @@ export default function ReceptionsPage() {
   const validationState = useReceptionValidation();
 
   // --- SUBMIT LÓGICA (STRANGLER FIG) ---
+  const [isSubmittingCAC, setIsSubmittingCAC] = useState(false);
+
   const handleFinalizeCAC = async () => {
+    if (isSubmittingCAC) return;
     try {
       cacState.setCacError('');
 
@@ -121,6 +132,7 @@ export default function ReceptionsPage() {
         return;
       }
 
+      setIsSubmittingCAC(true);
       const result = await receptionService.finalizeCACReception({
         cacScannedItems: cacState.cacScannedItems,
         cacCarrier: cacState.cacCarrier,
@@ -141,16 +153,27 @@ export default function ReceptionsPage() {
       cacState.setCacAgency('');
       cacState.setCacTotalCajas(0);
 
-      // Recargar el historial silenciosamente (invalida la caché de la query).
-      await refreshHistory();
+      void refreshHistory({ background: true });
     } catch (err: any) {
       cacState.setCacError(err.message || 'Error de conexión');
+    } finally {
+      setIsSubmittingCAC(false);
     }
   };
 
-  const refreshHistory = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['receptions'] });
-  }, [queryClient]);
+  const refreshHistory = useCallback(
+    async (opts?: { background?: boolean }) => {
+      const promise = queryClient.invalidateQueries({ queryKey: ['receptions'] });
+      if (opts?.background) {
+        void promise.catch((err: unknown) => {
+          console.warn('[recepcion] refreshHistory background:', err);
+        });
+        return;
+      }
+      await promise;
+    },
+    [queryClient],
+  );
 
   // --- CONFIG STATE ---
   const [transportes, setTransportes] = useState<any[]>([]);
@@ -439,7 +462,7 @@ export default function ReceptionsPage() {
       )}
 
       {moduleMode === 'cac' && activeTab === 'scan' && (
-        <CacReceptionTab {...cacState} {...scannerState} {...validationState} handlePrintCAC={handlePrintCACWrapper} transportes={transportes} handleFinalizeCAC={handleFinalizeCAC} />
+        <CacReceptionTab {...cacState} {...scannerState} {...validationState} handlePrintCAC={handlePrintCACWrapper} transportes={transportes} handleFinalizeCAC={handleFinalizeCAC} loading={isSubmittingCAC} />
       )}
 
       {activeTab === 'history' && (

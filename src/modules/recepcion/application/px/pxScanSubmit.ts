@@ -139,7 +139,12 @@ export async function executePxScanSubmit(ctx: PxScanSubmitContext): Promise<voi
     const techName = boxLot?.tecnologia || metaLot?.technology_name || '';
     const tech = ctx.systemTechnologies.find((t) => t.name === techName);
     if (tech && modelHasDigitRules(tech)) {
-      model = tech as Parameters<typeof resolveModelDigitRules>[0];
+      model = {
+        id: model?.id ?? metaLot?.model_id ?? '',
+        name: tech.name ?? model?.name ?? techName,
+        digits_per_series: tech.digits_per_series,
+        series_count: tech.series_count,
+      };
     }
   }
   const digitRules = resolveModelDigitRules(model as Parameters<typeof resolveModelDigitRules>[0]);

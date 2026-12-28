@@ -18,6 +18,14 @@ export function workshopStageLabelForStatus(status: string | null | undefined): 
   return WORKSHOP_STAGE_LABEL_BY_STATUS[key] || key || 'desconocida';
 }
 
+/** Estado canónico de fila de cola desde API Taller (no inferir desde `etapa`). */
+export function workshopQueueRowCurrentStatusFromApi(row: {
+  current_status?: string | null;
+  status?: string | null;
+}): string {
+  return String(row.current_status ?? row.status ?? '').trim();
+}
+
 /** Estado de serie esperado para ejecutar la acción (alineado a RPC 289). */
 export function expectedSeriesStatusForWorkshopAction(actionName: string): string | null {
   switch (actionName) {

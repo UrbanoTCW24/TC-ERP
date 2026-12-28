@@ -5,3 +5,8 @@
 export function useRlsReads(): boolean {
   return process.env.USE_RLS_READS === 'true';
 }
+
+/** Alias server-safe (no es hook de React). */
+export function isRlsReadsEnabled(): boolean {
+  return useRlsReads();
+}

@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-25T23:39:05.142Z",
+  "project": "TC-ERP-DSP-PALLET-001",
+  "dictamen": "RELEASE_CANDIDATE_READY",
+  "branch": "feature/dsp-pallet-001",
+  "commit": "f2fa16e7d58764c4740d9ec9445d9748efd25ae9",
+  "gates": {
+    "G1": "PASS (via G4)",
+    "G2": "G2_PASS @ f2fa16e7 (congelado)",
+    "G3": "G3_PASS (artifact g3)",
+    "G4": "G4_PASS"
+  },
+  "migrations": [
+    "341_dispatch_pallet_unit_box_g1",
+    "342_dispatch_pallet_rpc_g1",
+    "343_dispatch_pallet_g1_foundation"
+  ],
+  "flags": [
+    "DSP_PALLET_UNIT_BOX_V1",
+    "NEXT_PUBLIC_DSP_PALLET_UNIT_BOX_V1",
+    "USE_RLS_READS",
+    "AUTHZ_ENFORCE"
+  ],
+  "isolated": {
+    "api": "127.0.0.1:54331",
+    "db": "54332",
+    "project": "tc-erp-isolated-verify"
+  },
+  "build": {
+    "nextProdPort": 3002,
+    "dist": ".next-isolated-prod"
+  },
+  "no_deploy": true,
+  "steps": [
+    {
+      "id": "g5-g4-pass",
+      "ok": true
+    },
+    {
+      "id": "g5-g2-pass-historical",
+      "ok": true
+    },
+    {
+      "id": "g5-eslint-pallet-surface",
+      "ok": true
+    }
+  ]
+}

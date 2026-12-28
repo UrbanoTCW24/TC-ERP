@@ -29,7 +29,7 @@ export function resolveLabGateMandatory(params: {
 }): LabGateMandatoryVerdict {
   const runtimePolicy = params.runtimePolicy ?? createDefaultLabGateRuntimePolicy();
   if (!AUTHORIZED_LAB_GATES.has(params.gate)) {
-    return { outcome: 'REQUIRES_REVIEW', gateMandatory: false };
+    return { outcome: 'REQUIRES_REVIEW', gateMandatory: false, transactionalEnforcementActive: false };
   }
 
   const tech = evaluateLabGateTechnologyScope({

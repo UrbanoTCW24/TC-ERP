@@ -3,6 +3,7 @@ import "@/components/ui/ui.css";
 import { redirect } from "next/navigation";
 import { ErpShell } from "@/components/erp-shell";
 import { QaIsolatedBanner } from "@/components/QaIsolatedBanner";
+import { ProdLocalBanner } from "@/components/ProdLocalBanner";
 import { getSupabaseUserServerClient } from "@/lib/supabase/server-user";
 import { AuthzProvider } from "@/components/authz";
 import { loadUserAuthz } from "@/shared/authz/permissions";
@@ -35,6 +36,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
   return (
     <AuthzProvider initial={initialAuthz}>
       <QaIsolatedBanner />
+      <ProdLocalBanner />
       <ErpShell>{children}</ErpShell>
     </AuthzProvider>
   );

@@ -13,9 +13,14 @@
 # testing
 /coverage
 
+# reporting certification outputs (XLSX / evidencia local)
+/artifacts/reporting-cert/
+
 # next.js
 /.next/
+/.next-isolated/
 /out/
+/.supabase-isolated-work/
 
 # production
 /build
@@ -32,6 +37,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.development.local.example
+
+# dev local secrets (login provision)
+.local/
 
 # vercel
 .vercel
@@ -50,6 +59,9 @@ next-env.d.ts
 # upgrade/recovery validation (dumps never committed)
 /.supabase-isolated-upgrade-work/
 /artifacts/upgrade-recovery-a14b4ce/
+/artifacts/dsp-pallet-isolated-credentials.json
+/artifacts/dsp-pallet-g2-activation-report.json
+.env.isolated.qa
 *.dump
 !docs/changes/upgrade-recovery-a14b4ce/fixtures/*.dump
 
