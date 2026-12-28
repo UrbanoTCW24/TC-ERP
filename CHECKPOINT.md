@@ -36,9 +36,9 @@ Ver `docs/recovery/FINAL-STABILIZATION-2026.md` — tag `tc-erp-final-stabilizat
 
 | ID | Migración | Estado |
 |----|-----------|--------|
-| P0-01 QC | `349_*` | Lista apply |
-| P0-02 KPI | `350_*` | Lista apply (preflight duplicados en prod) |
-| P0-03 CAC | — | Diagnóstico `docs/incidents/P0-03-*.sql` |
+| P0-01 QC | `349` | **Aplicado prod** — validación operador QC pendiente |
+| P0-02 KPI | `350` | **Aplicado prod** — validar sync sin 42P10 |
+| P0-03 CAC | `351` | **Aplicado prod** — reclasificar guía `420963771-1` |
 | G985 | doc | Sin cambio validación |
 
 Paquete: `docs/incidents/PRODUCTION-HOTFIX-2026-12.md`

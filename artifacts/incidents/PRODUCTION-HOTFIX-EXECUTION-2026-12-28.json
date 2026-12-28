@@ -1,0 +1,45 @@
+{
+  "base_commit": "8ed97e28",
+  "authorized_by": "Antonio — PRODUCTION HOTFIX EXECUTION",
+  "environments": {
+    "prod": "gpvocfptmsskgfpacadl",
+    "qa": "lfykqayczlfkpiiccptu"
+  },
+  "backup_gate": {
+    "method": "Supabase project ACTIVE_HEALTHY; confirmar PITR/daily backup en Dashboard antes del apply (MCP no expone snapshot API)",
+    "preflight_kpi_dup_groups": 0,
+    "preflight_pk_before": ["audit_id"],
+    "preflight_trigger_in_validation_before": true
+  },
+  "qa_apply": [
+    { "name": "349_hotfix_p0_01_restore_qc_listo_prediag_trigger", "ok": true },
+    { "name": "350_hotfix_p0_02_kpi_event_ledger_composite_pk", "ok": true },
+    { "name": "351_hotfix_p0_03_restore_cac_classify_318_perf", "ok": true }
+  ],
+  "prod_apply": [
+    { "name": "349_hotfix_p0_01_restore_qc_listo_prediag_trigger", "version": "20261228231051", "ok": true },
+    { "name": "350_hotfix_p0_02_kpi_event_ledger_composite_pk", "version": "20261228231107", "ok": true, "note": "retry tras colisión schema_migrations version en primer intento" },
+    { "name": "351_hotfix_p0_03_restore_cac_classify_318_perf", "version": "20261228231203", "ok": true }
+  ],
+  "post_verify_prod": {
+    "series_in_validation": [
+      { "serial": "230886302839", "os": "TC-85405" },
+      { "serial": "230852774157", "os": "TC-85380" }
+    ],
+    "p03_guide": {
+      "guide_number": "420963771-1",
+      "reception_id": "977efe4d-e9c0-4f44-aef5-4cbcd1802488",
+      "status": "PENDIENTE DE CLASIFICAR",
+      "received_units": 39,
+      "os_total": 0,
+      "tray_rows": 0
+    }
+  },
+  "operator_validation_pending": [
+    "QC → Equipo listo series 230886302839 / 230852774157",
+    "KPI sync sin 42P10 y sin doble conteo",
+    "CAC reclasificar guía 420963771-1 (6 equipos UI)"
+  ],
+  "g985": "sin cambios de validación",
+  "dictamen": "TC_ERP_PRODUCTION_INCIDENTS_PARTIAL — SQL aplicado; cierre operativo pendiente"
+}

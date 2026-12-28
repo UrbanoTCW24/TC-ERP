@@ -1,6 +1,7 @@
 # Producción — Hotfix P0 (diciembre 2026)
 
-**Base app:** `develop` @ `9ce37a39` + migraciones `349`–`350` (P0-03: SQL diagnóstico; migración `351+` cuando QA cierre causa)
+**Base app:** `develop` @ `8ed97e28`+ · migraciones `349`–`351`  
+**Ejecución prod:** 2026-12-28 — ver `artifacts/incidents/PRODUCTION-HOTFIX-EXECUTION-2026-12-28.json`
 **Dictamen objetivo:** `TC_ERP_PRODUCTION_INCIDENTS_RESOLVED` (tras apply en prod con GO único)
 
 ## P0-01 — QC / Equipo listo
@@ -45,10 +46,11 @@ WHERE r.guide_number ILIKE '%420963771%';
 -- Errores recientes classify (erp_audit / domain_events si aplica)
 ```
 
-**Siguiente numeración:** `351_*` reservada; aplicar solo tras causa demostrada en QA (no atribuir a KPI sin evidencia).
+**Corrección:** `351_hotfix_p0_03_restore_cac_classify_318_perf.sql` (cuerpo 318; prod tenía `validated_write` sin `serial_normalized` tras 317>318).
 
+- Causa demostrada: timeout/seq-scan en classify masivo + guía sin OS (`420963771-1`, 39 recibidas, 0 OS).
 - SQL diagnóstico: `docs/incidents/P0-03-CAC-420963771-1-diagnostic.sql`
-- Script QA: `npx tsx scripts/qa/incident-cac-classify-isolated.mts`
+- Validación operativa: reclasificar lote en UI tras apply 351.
 
 ## G985 — series contradictorias
 
