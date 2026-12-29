@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-29T21:35:00.000Z",
+  "project": "gpvocfptmsskgfpacadl",
+  "migration353": {
+    "name": "353_dispatch_pallet_rpc_idempotency_rls",
+    "applied": true,
+    "appliedVersion": "20261229195121",
+    "dispatch_pallet_scan_add_tx": "p_pallet_id uuid, p_token text, p_operator_id uuid, p_idempotency_key uuid"
+  },
+  "migration354": {
+    "applied": false,
+    "sap_g985_import_inconsistencies": false,
+    "sap_g985_inventory_versions": false
+  },
+  "dependenciesPresent": {
+    "sap_import_jobs": true,
+    "sap_import_staging": true,
+    "sap_g985_serial_inventory": true,
+    "sap_job_finalize_etl": "sap_job_finalize_etl(uuid,boolean)",
+    "sap_g985_publish_inventory_snapshot": "sap_g985_publish_inventory_snapshot(uuid)",
+    "sap_g985_px_obsolete_scan_preflight": "sap_g985_px_obsolete_scan_preflight(text)",
+    "sap_g985_lookup_serial_for_px_obsolete": "sap_g985_lookup_serial_for_px_obsolete(text)",
+    "capture_px_equipment_tx": true,
+    "normalize_equipment_serial": true
+  },
+  "currentProdInventoryRows": 141497,
+  "currentProdUpload": {
+    "archivo": "G985 021226 1.XLSX",
+    "hash": "28a40929b9b20398a5367f2072c199557a242d9275358e9b15388f6ea3328e0c"
+  },
+  "failedRetryJob": {
+    "id": "e7d9abd6-371a-4b49-9cc2-a13a5675ca44",
+    "file_name": "G985 021226 1.XLSX",
+    "status": "failed",
+    "reason": "legacy hard-fail on 6 contradictory serials"
+  },
+  "unrelatedMigrationsApplied": false
+}

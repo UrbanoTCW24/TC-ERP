@@ -8,6 +8,7 @@ export type PxObsoleteG985PreflightState =
   | { kind: 'loading' }
   | { kind: 'found'; serial: string; material: string | null; valuation: string | null; snapshottedAt: string | null }
   | { kind: 'not_found' }
+  | { kind: 'sap_conflict'; serial: string }
   | { kind: 'inventory_unavailable' }
   | { kind: 'connection_error' };
 
@@ -70,6 +71,10 @@ export function PxObsoleteG985ScanFeedback(props: {
           setState({ kind: 'inventory_unavailable' });
           return;
         }
+        if (outcome === 'sap_conflict') {
+          setState({ kind: 'sap_conflict', serial: body.data?.serial_normalized ?? normalized });
+          return;
+        }
         if (outcome === 'not_found' || outcome === 'invalid_serial') {
           setState({ kind: 'not_found' });
           return;
@@ -123,6 +128,14 @@ export function PxObsoleteG985ScanFeedback(props: {
     return (
       <div role="alert" className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800">
         No existe un inventario SAP G985 publicado. Contacte al supervisor.
+      </div>
+    );
+  }
+
+  if (state.kind === 'sap_conflict') {
+    return (
+      <div role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+        Serie {state.serial} con inconsistencia SAP G985 pendiente. No se permite el ingreso como Obsoleto.
       </div>
     );
   }

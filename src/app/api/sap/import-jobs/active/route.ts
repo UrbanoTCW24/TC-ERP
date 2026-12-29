@@ -33,6 +33,18 @@ export async function GET(request: Request) {
       error_message: job.error_message,
       created_at: job.created_at,
       updated_at: job.updated_at,
+      current_batch: job.current_batch,
+      total_batches: job.total_batches,
+      total_rows: job.total_rows,
+      unique_serials: job.unique_serials,
+      staged_serials: job.staged_serials,
+      matched_series_count: job.matched_series_count,
+      validados_count: job.validados_count,
+      unmatched_series_count: job.unmatched_series_count,
+      conflict_serials_count: job.conflict_serials_count,
+      equivalent_duplicate_rows: job.equivalent_duplicate_rows,
+      processed_serials_count: job.processed_serials_count,
+      duration_ms: job.duration_ms,
     },
   });
 }

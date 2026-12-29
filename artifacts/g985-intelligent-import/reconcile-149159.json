@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-29T20:02:59.022Z",
+  "files": [
+    {
+      "path": "C:/Users/Usuario01/Downloads/G985 09.11.26.XLSX",
+      "hash": "3a835881092795624fed4a71b15a75467f889754ad70382321ea307e207d9136",
+      "rowCount": 149159,
+      "uniqueRawSerialsAll": 149149,
+      "uniqueNormalizedAll": 149149,
+      "conflictCount": 6,
+      "conflictVariantRows": 12,
+      "equivalentDuplicateRows": 0,
+      "validRawSerials": 149143,
+      "validNormalizedSerials": 149143,
+      "remainingRowsAfterConflictVariants": 149147,
+      "skippedLong": 4,
+      "skippedEmptyNorm": 0,
+      "initialAnalysisUnconflicted": 149147,
+      "deltaVs149147ValidRaw": 4,
+      "deltaVs149147RemainingRows": 0
+    },
+    {
+      "path": "C:/Users/Usuario01/Downloads/G985 09.11.26(1).XLSX",
+      "error": "ENOENT: no such file or directory, open 'C:\\Users\\Usuario01\\Downloads\\G985 09.11.26(1).XLSX'"
+    }
+  ]
+}

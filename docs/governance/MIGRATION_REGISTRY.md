@@ -16,6 +16,9 @@
 | 325–337 | PX obsoleto, G985 publish, dsp perf | PX/G985/Despacho | ✅ |
 | 347 | `347_px_obs_g985_inventory_only_validation.sql` | PX Obsoleto | ✅ |
 | 348 | `348_px_obs_g985_revoke_anon_execute.sql` | Seguridad PX G985 | ✅ |
+| 349–352 | Hotfixes P0 + CAC series_active_service_order | Taller/KPI/CAC | ✅ |
+| 353 | `353_dispatch_pallet_rpc_idempotency_rls.sql` | Seguridad RLS Tarimas | ✅ (2026-12-29) |
+| 354 | `354_g985_intelligent_import_conflicts_and_versions.sql` | G985 conflictos + versiones | QA ✅ · prod ❌ |
 | 341–343 | tarimas G1 | Despacho | ✅ (previo) |
 | 345–346 | CENAM | Reportes | ✅ (previo) |
 

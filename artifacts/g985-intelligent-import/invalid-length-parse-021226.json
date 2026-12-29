@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-29T21:41:46.815Z",
+  "file": "C:/Users/Usuario01/Downloads/G985 021226 1.XLSX",
+  "bytes": 7764105,
+  "hash": "28a40929b9b20398a5367f2072c199557a242d9275358e9b15388f6ea3328e0c",
+  "rowCount": 141503,
+  "validSerials": 141488,
+  "conflictCount": 6,
+  "invalidLengthCount": 3,
+  "invalidLengthVariants": [
+    { "excelRow": 59965, "length": 161, "serialPrefix": "899000000000", "type": "LONGITUD_INVALIDA" },
+    { "excelRow": 63405, "length": 104, "serialPrefix": "840112870000", "type": "LONGITUD_INVALIDA" },
+    { "excelRow": 140658, "length": 83, "serialPrefix": "983910483000", "type": "LONGITUD_INVALIDA" }
+  ],
+  "stagedLongCount": 0,
+  "note": "Production current file. Invalid-length serials are recorded and excluded from staging."
+}

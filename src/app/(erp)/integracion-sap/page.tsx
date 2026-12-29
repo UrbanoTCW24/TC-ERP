@@ -29,6 +29,7 @@ import {
   SAP_DASHBOARD_STATES,
 } from '@/lib/sap/sapDashboardStates';
 import { downloadSapUnmatchedExcel } from '@/lib/sap/downloadSapUnmatchedExport';
+import { downloadSapG985InconsistenciesReport } from '@/lib/sap/downloadSapG985InconsistenciesReport';
 import { downloadSapEnPlantaSeriesExcel } from '@/lib/sap/downloadSapEnPlantaSeriesExport';
 import type { SapValidationState } from '@/modules/sap-integration/domain/sap-validation-status';
 import { DEFAULT_PAGE_SIZE, useClientPagination } from '@/hooks/useClientPagination';
@@ -664,6 +665,22 @@ function IntegracionSapPage() {
     });
   }, []);
   const sapG985V1 = isSapG985ImportV1PublicEnabled();
+  const g985JobsQuery = useQuery({
+    queryKey: ['sap-g985-jobs'],
+    queryFn: async () => {
+      const res = await apiFetch('/api/sap/import-jobs?limit=50');
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        data?: Array<Record<string, unknown>>;
+        error?: string;
+      };
+      if (!res.ok || !data.success) throw new Error(String(data.error || 'Error al cargar jobs G985'));
+      return data.data ?? [];
+    },
+    enabled: activeTab === 'historial' && sapG985V1,
+    retry: 1,
+    staleTime: 30_000,
+  });
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1138,6 +1155,44 @@ function IntegracionSapPage() {
             />
           </>
         )}
+        {sapG985V1 && (
+          <div className="mt-8">
+            <h4 className="text-sm font-black uppercase tracking-widest text-[var(--heading)] mb-3">
+              Jobs G985 (incluye observaciones)
+            </h4>
+            {g985JobsQuery.isLoading ? (
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--accent)]" />
+            ) : (
+              <div className="space-y-2">
+                {(g985JobsQuery.data ?? []).map((job) => (
+                  <div
+                    key={String(job.id)}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3 py-2"
+                  >
+                    <div className="text-xs font-bold">
+                      <p>{String(job.file_name ?? '')}</p>
+                      <p className="text-[var(--muted)] uppercase tracking-widest">
+                        {String(job.status ?? '')} · conflictos {String(job.conflict_serials_count ?? 0)} ·{' '}
+                        {job.created_at ? new Date(String(job.created_at)).toLocaleString() : ''}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        void downloadSapG985InconsistenciesReport(String(job.id)).catch((err: unknown) =>
+                          notify.error(err instanceof Error ? err.message : 'No se pudo descargar')
+                        )
+                      }
+                    >
+                      Reporte inconsistencias
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </Card>
     );
   };
@@ -1168,14 +1223,23 @@ function IntegracionSapPage() {
 
         {queryResult && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+            {queryResult.g985Conflict && (
+              <div className={`${erpSoftStat.warning} p-4 rounded-xl text-sm font-bold`}>
+                <p className="uppercase tracking-widest text-[10px] mb-2">Conflicto SAP G985 pendiente</p>
+                <p>
+                  La serie {String(queryResult.g985Conflict.serial)} tiene inconsistencia en el inventario
+                  publicado. No se trata como “no encontrada”. Job {String(queryResult.g985Conflict.jobId).slice(0, 8)}.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-[var(--surface-hover)] border border-[var(--border)] p-5 rounded-2xl">
                 <h4 className="text-[10px] font-black text-[var(--muted)] uppercase tracking-widest mb-4">Información TC-Multimedia</h4>
                 <div className="space-y-2 text-sm font-bold text-[var(--heading)]">
-                  <p>Serie: <span className="text-[var(--accent)]">{queryResult.series.serial_number}</span></p>
-                  <p>Orden (OS): {queryResult.series.service_orders?.os_label || 'S/OS'}</p>
-                  <p>Estatus Actual: {queryResult.series.sap_status || 'N/A'}</p>
-                  <p>Integración General (Equipo): {queryResult.series.service_orders?.sap_integration_status || 'N/A'}</p>
+                  <p>Serie: <span className="text-[var(--accent)]">{queryResult.series?.serial_number || queryResult.queriedAs}</span></p>
+                  <p>Orden (OS): {queryResult.series?.service_orders?.os_label || 'S/OS'}</p>
+                  <p>Estatus Actual: {queryResult.series?.sap_status || 'N/A'}</p>
+                  <p>Integración General (Equipo): {queryResult.series?.service_orders?.sap_integration_status || 'N/A'}</p>
                 </div>
               </div>
               
