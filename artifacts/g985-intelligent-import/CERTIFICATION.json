@@ -1,0 +1,70 @@
+{
+  "at": "2026-12-29T21:13:12.000Z",
+  "branch": "develop",
+  "baseCommit": "7aa8bc6d",
+  "certifiedTree": "working-tree-uncommitted",
+  "migration": "354_g985_intelligent_import_conflicts_and_versions.sql",
+  "migrationSha256": "13807F0ABF9E02CB109D6C9CCD4F0B637B73BD3EBA71E355ED20D6C2A115FBDB",
+  "migrationNote": "Plan cited 353; 353 already used by dispatch_pallet_rpc_idempotency_rls. G985 shipped as 354.",
+  "isolatedQa": {
+    "api": "127.0.0.1:54331",
+    "db": "127.0.0.1:54332",
+    "app": "http://localhost:3001",
+    "runtimeProfile": "isolated-qa",
+    "migrationApplied": true
+  },
+  "qaCloud": {
+    "project": "lfykqayczlfkpiiccptu",
+    "migrationApplied": true
+  },
+  "prod": {
+    "project": "gpvocfptmsskgfpacadl",
+    "migrationApplied": false,
+    "sqlApplied": false,
+    "deployed": false
+  },
+  "realFile": {
+    "path": "Downloads/G985 09.11.26.XLSX",
+    "sha256": "3a835881092795624fed4a71b15a75467f889754ad70382321ea307e207d9136",
+    "bytes": 8190967,
+    "rowCount": 149159,
+    "conflictSerials": 6,
+    "conflictVariantRows": 12,
+    "remainingRowsAfterConflicts": 149147,
+    "skippedLengthOver80": 4,
+    "validSerialsPublished": 149143
+  },
+  "etl": {
+    "jobId": "cf8a9cfd-9936-4dab-b03a-807495039c3a",
+    "status": "completed_with_observations",
+    "flow": "TUS → Storage → Parse → Staging → ETL → Finalize → Publication",
+    "inventoryRows": 149143,
+    "snapshotCount": 1,
+    "conflictsUnpublished": true,
+    "originalStorageRetained": true,
+    "hashMatch": true
+  },
+  "gates": {
+    "governanceMigrationsCheck": "PASS",
+    "vitestFocal": "PASS 30 tests",
+    "tscSrcAndG985": "PASS",
+    "tscRepo": "FAIL only unrelated artifacts/cac-prod-classify-playwright-run.mts",
+    "nextBuild": "PASS",
+    "pxConflictVsNotFound": "PASS sap_conflict vs not_found",
+    "tarimasConflictVsNotFound": "PASS SAP_SERIAL_CONFLICT vs SCAN_NOT_FOUND",
+    "idempotency": "PASS reprocess kept 1 version / 149143 rows",
+    "failureRecovery": "PASS invalid file + NO_STAGED_SERIALS_FOR_JOB preserved snapshot",
+    "excelInconsistencies": "PASS 5 sheets",
+    "uiHistory": "PASS localhost:3001 Jobs G985 completed_with_observations / 6 conflictos"
+  },
+  "reconcile": {
+    "initialAnalysis149147": "Remaining Excel rows after subtracting 12 conflict-variant rows (149159-12).",
+    "fourSerialGap": "Four remaining rows have serial length > 80 and are skipped by buildSapSerialIndex. 149147-4=149143 unique valid serials."
+  },
+  "dictamen": {
+    "G985_INTELLIGENT_IMPORT_READY_FOR_PRODUCTION": true,
+    "G985_DATA_GOVERNANCE_PASS": true,
+    "prodApply": "blocked-until-GO-and-confirmed-backup"
+  },
+  "package": "docs/qa/G985-PRODUCTION-PACKAGE.md"
+}

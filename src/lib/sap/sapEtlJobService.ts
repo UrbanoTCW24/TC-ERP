@@ -2,6 +2,10 @@ import { randomUUID } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseSapUploadBuffer } from '@/lib/sap/parseSapUploadFile';
 import {
+  isSapImportJobTerminalSuccess,
+  persistSapG985ImportInconsistencies,
+} from '@/lib/sap/sapG985ImportInconsistencies';
+import {
   SAP_G985_STORAGE_MAX_BYTES,
   SAP_G985_STORAGE_MAX_MB,
   SAP_PARSE_UPLOAD_MAX_BYTES,
@@ -21,6 +25,7 @@ export type SapImportJobStatus =
   | 'matching'
   | 'syncing'
   | 'completed'
+  | 'completed_with_observations'
   | 'failed';
 
 export type SapImportJobRecord = {
@@ -47,6 +52,10 @@ export type SapImportJobRecord = {
   inconsistencies_count: number;
   unmatched_series_count: number;
   unmatched_equipos_count: number;
+  conflict_serials_count: number;
+  equivalent_duplicate_rows: number;
+  processed_serials_count: number;
+  duration_ms: number | null;
   upload_id: string | null;
   session_id: string | null;
   error_message: string | null;
@@ -102,6 +111,10 @@ function normalizeJobRow(raw: Record<string, unknown>): SapImportJobRecord {
     inconsistencies_count: Number(raw.inconsistencies_count ?? 0),
     unmatched_series_count: Number(raw.unmatched_series_count ?? 0),
     unmatched_equipos_count: Number(raw.unmatched_equipos_count ?? 0),
+    conflict_serials_count: Number(raw.conflict_serials_count ?? 0),
+    equivalent_duplicate_rows: Number(raw.equivalent_duplicate_rows ?? 0),
+    processed_serials_count: Number(raw.processed_serials_count ?? 0),
+    duration_ms: raw.duration_ms == null ? null : Number(raw.duration_ms),
     upload_id: raw.upload_id ? String(raw.upload_id) : null,
     session_id: raw.session_id ? String(raw.session_id) : null,
     error_message: raw.error_message ? String(raw.error_message) : null,
@@ -320,6 +333,8 @@ export type SapParseFromJobResult = {
   serials: string[];
   materials: Record<string, string>;
   valuations: Record<string, string>;
+  conflictCount: number;
+  equivalentDuplicateRows: number;
 };
 
 /** Descarga el G985 desde Storage (job ETL) y lo parsea sin pasar por el body HTTP de Vercel. */
@@ -354,11 +369,13 @@ export async function parseSapFileFromImportJob(
       file_format: parsed.format,
       total_rows: parsed.rowCount,
       unique_serials: parsed.serials.length,
+      conflict_serials_count: parsed.conflictCount,
+      equivalent_duplicate_rows: parsed.equivalentDuplicateRows,
       error_message: null,
       log_entries: [
         ...job.log_entries,
         formatJobLogEntry(
-          `Parseo OK · ${parsed.rowCount} filas · ${parsed.serials.length} series · hash ${parsed.hash.slice(0, 12)}…`
+          `Parseo OK · ${parsed.rowCount} filas · ${parsed.serials.length} series válidas · ${parsed.conflictCount} series en conflicto · hash ${parsed.hash.slice(0, 12)}…`
         ),
       ].slice(-250),
     })
@@ -372,6 +389,8 @@ export async function parseSapFileFromImportJob(
     serials: parsed.serials,
     materials: parsed.materials,
     valuations: parsed.valuations,
+    conflictCount: parsed.conflictCount,
+    equivalentDuplicateRows: parsed.equivalentDuplicateRows,
   };
 }
 
@@ -405,7 +424,7 @@ export async function stageSapImportJob(
 ): Promise<SapImportJobRecord> {
   let job = await getSapImportJobById(supabase, jobId, userId);
 
-  if (job.status === 'staged' || job.status === 'completed') {
+  if (job.status === 'staged' || isSapImportJobTerminalSuccess(job.status)) {
     return job;
   }
 
@@ -434,7 +453,37 @@ export async function stageSapImportJob(
 
     const arrayBuffer = await blob.arrayBuffer();
     const parsed = await parseSapUploadBuffer(arrayBuffer, job.file_name);
-    const duplicateRows = Math.max(0, parsed.rowCount - parsed.serials.length);
+
+    job = await appendJobLogs(
+      supabase,
+      jobId,
+      job.log_entries,
+      [
+        `Estructura validada (${parsed.format.toUpperCase()}) · ${parsed.rowCount} filas leídas · hash ${parsed.hash.slice(0, 12)}…`,
+        `Análisis de inconsistencias: ${parsed.conflictCount} series en conflicto · ${parsed.equivalentDuplicateRows} filas duplicadas equivalentes · ${parsed.invalidLengthVariants.length} series con longitud inválida.`,
+      ],
+      {
+        file_hash: parsed.hash,
+        file_format: parsed.format,
+        total_rows: parsed.rowCount,
+        unique_serials: parsed.serials.length,
+        conflict_serials_count: parsed.conflictCount,
+        equivalent_duplicate_rows: parsed.equivalentDuplicateRows,
+        status: 'staging',
+        stage: 'analyzing',
+      }
+    );
+
+    await persistSapG985ImportInconsistencies(supabase, {
+      jobId,
+      fileName: job.file_name,
+      fileHash: parsed.hash,
+      conflictVariants: parsed.conflictVariants,
+      equivalentDuplicateVariants: parsed.equivalentDuplicateVariants,
+      invalidLengthVariants: parsed.invalidLengthVariants,
+    });
+
+    const duplicateRows = Math.max(0, parsed.equivalentDuplicateRows);
     const totalBatches = Math.max(1, Math.ceil(parsed.serials.length / SAP_STAGE_BATCH_SIZE));
 
     const startBatchIndex =
@@ -445,16 +494,13 @@ export async function stageSapImportJob(
       jobId,
       job.log_entries,
       [
-        `Estructura validada (${parsed.format.toUpperCase()}) · ${parsed.rowCount} filas leídas · ${parsed.serials.length} series únicas (${duplicateRows} duplicadas) · hash ${parsed.hash.slice(0, 12)}…`,
+        `Series válidas a procesar: ${parsed.serials.length} (${parsed.conflictCount} series excluidas por conflicto · ${parsed.invalidLengthVariants.length} por longitud inválida).`,
         `Indexando ${parsed.serials.length} series en staging PostgreSQL (${totalBatches} lotes de hasta ${SAP_STAGE_BATCH_SIZE} series)...`,
       ],
       {
-        file_hash: parsed.hash,
-        file_format: parsed.format,
-        total_rows: parsed.rowCount,
-        unique_serials: parsed.serials.length,
         duplicate_rows: duplicateRows,
         total_batches: totalBatches,
+        processed_serials_count: parsed.serials.length,
         status: 'staging',
         stage: 'staging',
       }
@@ -545,7 +591,7 @@ export async function processSapImportJobEtl(
 ): Promise<SapImportJobRecord> {
   let job = await getSapImportJobById(supabase, jobId, userId);
 
-  if (job.status === 'completed') {
+  if (isSapImportJobTerminalSuccess(job.status)) {
     return job;
   }
 
@@ -555,7 +601,7 @@ export async function processSapImportJobEtl(
     job.status === 'uploaded' ||
     job.status === 'staging' ||
     job.staged_serials === 0 ||
-    job.staged_serials < job.unique_serials
+    (job.unique_serials > 0 && job.staged_serials < job.unique_serials)
   ) {
     job = await stageSapImportJob(supabase, jobId, userId);
   }
@@ -586,6 +632,8 @@ export async function processSapImportJobEtl(
       inconsistencias?: number;
       series_unmatched?: number;
       equipos_unmatched?: number;
+      conflict_serials_count?: number;
+      status?: string;
       time_str?: string;
     }>(supabase, 'sap_job_finalize_etl', {
       p_job_id: jobId,
@@ -600,7 +648,12 @@ export async function processSapImportJobEtl(
 
     const stats = finalizeRes.data;
     const elapsedMs = Date.now() - startedMs;
+    const terminalStatus =
+      stats.status === 'completed_with_observations' || (stats.conflict_serials_count ?? 0) > 0
+        ? 'completed_with_observations'
+        : 'completed';
 
+    job = await getSapImportJobById(supabase, jobId, userId);
     job = await appendJobLogs(
       supabase,
       jobId,
@@ -608,11 +661,14 @@ export async function processSapImportJobEtl(
       [
         `Cruce set-based finalizado en ${elapsedMs} ms · ${stats.series_matched ?? 0} series TC validadas · ${stats.validados ?? 0} equipos Validado SAP · ${stats.inconsistencias ?? 0} equipos Pendiente Revisión (3+ materiales).`,
         `Actualización BD completada: ${stats.equipos_unmatched ?? 0} equipos activos Sin Coincidencia (${stats.series_unmatched ?? 0} series) · Sesión #${String(stats.session_id ?? '').slice(0, 8)}.`,
-        'Sincronización ETL G985 finalizada exitosamente.',
+        terminalStatus === 'completed_with_observations'
+          ? `Sincronización ETL G985 finalizada con observaciones (${stats.conflict_serials_count ?? job.conflict_serials_count} series en conflicto excluidas del inventario).`
+          : 'Sincronización ETL G985 finalizada exitosamente.',
       ],
       {
-        status: 'completed',
-        stage: 'completed',
+        status: terminalStatus,
+        stage: terminalStatus,
+        duration_ms: elapsedMs,
       }
     );
 

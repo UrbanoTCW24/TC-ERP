@@ -76,6 +76,21 @@ describe('migración PX-OBS-G985 (347)', () => {
   });
 });
 
+describe('migración 354 PX conflicto SAP', () => {
+  const sql = readMigration('354_g985_intelligent');
+
+  it('T12: preflight y capture bloquean conflicto distinto de not_found', () => {
+    expect(sql).toContain("'outcome', 'sap_conflict'");
+    expect(sql).toContain('SAP_SERIAL_CONFLICT');
+    expect(sql).toContain('sap_g985_serial_has_open_conflict');
+    const preflightIdx = sql.indexOf('sap_g985_px_obsolete_scan_preflight');
+    const conflictIdx = sql.indexOf("'outcome', 'sap_conflict'", preflightIdx);
+    const notFoundIdx = sql.indexOf("'outcome', 'not_found'", preflightIdx);
+    expect(conflictIdx).toBeGreaterThan(preflightIdx);
+    expect(notFoundIdx).toBeGreaterThan(conflictIdx);
+  });
+});
+
 describe('migración PX-OBS-001 corrective (333)', () => {
   const sql = migration333Sql();
 

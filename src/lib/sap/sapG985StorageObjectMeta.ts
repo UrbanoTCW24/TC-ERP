@@ -139,3 +139,75 @@ export async function getSapStorageObjectByteSize(
     `No se pudo leer el tamaño almacenado del objeto ${path} en Storage.`
   );
 }
+
+export type SapG985StorageTransferInspect =
+  | { state: 'absent' }
+  | { state: 'partial'; storedSize: number }
+  | { state: 'ready'; storedSize: number };
+
+/**
+ * Inspecciona Storage para reanudación G985 sin reautorizar TUS si el objeto ya está completo.
+ */
+export async function inspectSapG985StorageTransfer(
+  supabase: SupabaseClient,
+  params: {
+    bucket: string;
+    storagePath: string;
+    expectedSize: number;
+    fileName: string;
+    userId: string;
+    jobId: string;
+  }
+): Promise<SapG985StorageTransferInspect> {
+  let storedSize: number;
+  try {
+    storedSize = await getSapStorageObjectByteSize(
+      supabase,
+      params.bucket,
+      params.storagePath
+    );
+  } catch (err) {
+    if (err instanceof BusinessException && /no se encontró|objeto no encontrado/i.test(err.message)) {
+      return { state: 'absent' };
+    }
+    throw err;
+  }
+
+  if (storedSize < params.expectedSize) {
+    return { state: 'partial', storedSize };
+  }
+  if (storedSize > params.expectedSize) {
+    throw new ValidationException(
+      `El objeto en Storage (${storedSize} bytes) supera el tamaño declarado del job (${params.expectedSize} bytes).`
+    );
+  }
+
+  await assertSapJobStorageFolderMatchesExpected(
+    supabase,
+    params.bucket,
+    params.storagePath,
+    params.userId,
+    params.jobId
+  );
+  await assertSapStorageObjectXlsxMagic(
+    supabase,
+    params.bucket,
+    params.storagePath,
+    params.fileName
+  );
+
+  return { state: 'ready', storedSize };
+}
+
+export function sapG985StorageResumeUserMessage(code: string): string {
+  switch (code) {
+    case 'TRANSFER_ALREADY_IN_STORAGE':
+      return 'El archivo ya está en Storage con el tamaño correcto. Se confirmará la transferencia sin volver a subir.';
+    case 'TRANSFER_PARTIAL_IN_STORAGE':
+      return 'Hay una transferencia incompleta en Storage. Contacte soporte; no se sobrescribe el archivo existente.';
+    case 'STORAGE_OBJECT_EXISTS':
+      return 'El archivo G985 ya existe en Storage para este job. Use confirmar transferencia en lugar de una nueva subida.';
+    default:
+      return code;
+  }
+}

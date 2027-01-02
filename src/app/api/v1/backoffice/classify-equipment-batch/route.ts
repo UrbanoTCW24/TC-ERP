@@ -5,6 +5,7 @@ import { appConfig } from '@/lib/app-config';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
 import { requireApiUser, type ApiAuthResult } from '@/shared/infrastructure/http/requireApiUser';
 import { ROLES_RECEPCION, userHasAnyOperationalRole } from '@/shared/authz/roleGuard';
+import { classifyBatchHttpStatus } from '@/modules/sap-transfer/infrastructure/rpc/classify-batch-outcome';
 import { runClassifyEquipmentBatchChunked } from '@/modules/sap-transfer/infrastructure/rpc/classify-equipment-batch-runner';
 
 function supabaseClientForClassify(auth: ApiAuthResult): SupabaseClient | null {
@@ -59,8 +60,9 @@ export const POST = withErrorHandler(
     }
 
     const result = await runClassifyEquipmentBatchChunked(db, parsed.data);
+    const status = classifyBatchHttpStatus(result);
 
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json(result, { status });
   },
   { module: 'backoffice', action: 'classify_equipment_batch', roles: ROLES_RECEPCION },
 );

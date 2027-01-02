@@ -87,7 +87,13 @@ function buildMockJobDb(initialJob?: Partial<Record<string, unknown>>) {
   ].join('\n');
 
   const supabase = {
-    from: () => ({
+    from: (table: string) => {
+      if (table === 'sap_g985_import_inconsistencies') {
+        return {
+          upsert: async () => ({ error: null }),
+        };
+      }
+      return {
       insert: (payload: Record<string, unknown>) => {
         Object.assign(store, payload);
         return {
@@ -116,7 +122,8 @@ function buildMockJobDb(initialJob?: Partial<Record<string, unknown>>) {
           }),
         }),
       }),
-    }),
+    };
+    },
     storage: {
       getBucket: async () => ({ data: { id: 'sap-imports' }, error: null }),
       createBucket: async () => ({ data: { name: 'sap-imports' }, error: null }),

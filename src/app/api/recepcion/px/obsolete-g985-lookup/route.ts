@@ -6,7 +6,7 @@ import { getSupabaseServerClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 type PreflightPayload = {
-  outcome: 'found' | 'not_found' | 'inventory_unavailable' | 'invalid_serial' | string;
+  outcome: 'found' | 'not_found' | 'inventory_unavailable' | 'invalid_serial' | 'sap_conflict' | string;
   serial_normalized?: string;
   material?: string | null;
   valuation?: string | null;

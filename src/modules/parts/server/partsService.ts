@@ -1763,77 +1763,28 @@ export async function listPartDeletionRequests(
   return data ?? [];
 }
 
+/**
+ * Revisión en una sola transacción (migración 355): estado, stock, catálogo y movimientos
+ * se confirman juntos o no cambia nada, aunque el proceso se interrumpa.
+ */
 export async function reviewPartDeletion(opts: {
   requestId: string;
   decision: 'approve' | 'reject';
   reviewNotes?: string | null;
-  userId?: string | null;
+  userId: string;
 }, db?: SupabaseClient) {
   const admin = adminClient(db);
-  const { data: req } = await admin
-    .from('part_deletion_requests')
-    .select('*')
-    .eq('id', opts.requestId)
-    .maybeSingle();
-  if (!req) throw new BusinessException('Solicitud no encontrada');
-  if (req.status !== 'pending') throw new BusinessException(`Solicitud ya ${req.status}`);
+  if (!opts.userId) throw new ValidationException('Usuario revisor requerido');
 
-  if (opts.decision === 'reject') {
-    const { error } = await admin
-      .from('part_deletion_requests')
-      .update({
-        status: 'rejected',
-        reviewed_by: opts.userId || null,
-        reviewed_at: new Date().toISOString(),
-        review_notes: opts.reviewNotes || null,
-      })
-      .eq('id', req.id);
-    if (error) throw new BusinessException(error.message);
-    return { status: 'rejected', catalog_id: req.catalog_id };
-  }
-
-  const inv = await ensureInventoryRow(admin, String(req.catalog_id));
-  if (Number(inv.qty_reserved) > 0) {
-    throw new BusinessException('No se puede aprobar: hay cantidad reservada');
-  }
-  const onHand = Number(inv.qty_on_hand);
-  if (onHand > 0) {
-    await admin
-      .from('parts_inventory')
-      .update({
-        qty_on_hand: 0,
-        qty_reserved: 0,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', inv.id);
-    await writeMovement(admin, {
-      catalog_id: String(req.catalog_id),
-      movement_type: 'OUT_ADJUST',
-      qty: onHand,
-      notes: `Eliminación aprobada: ${req.reason}`,
-      created_by: opts.userId,
-      ref_type: 'part_deletion',
-      ref_id: req.id,
-    });
-  }
-
-  await admin
-    .from('parts_catalog')
-    .update({ active: false, updated_at: new Date().toISOString() })
-    .eq('id', req.catalog_id);
-
-  const { error } = await admin
-    .from('part_deletion_requests')
-    .update({
-      status: 'approved',
-      reviewed_by: opts.userId || null,
-      reviewed_at: new Date().toISOString(),
-      review_notes: opts.reviewNotes || null,
-    })
-    .eq('id', req.id);
-  if (error) throw new BusinessException(error.message);
-
-  return { status: 'approved', catalog_id: req.catalog_id };
+  const { data, error } = await admin.rpc('part_deletion_review_tx', {
+    p_request_id: opts.requestId,
+    p_decision: opts.decision,
+    p_reviewer_id: opts.userId,
+    p_review_notes: opts.reviewNotes || null,
+  });
+  // La función antepone un código ("NOT_PENDING: ..."); al usuario solo le sirve el texto.
+  if (error) throw new BusinessException(error.message.replace(/^[A-Z_]+: /, ''));
+  return data as { status: 'approved' | 'rejected'; catalog_id: string };
 }
 
 export type ListPartMovementsOpts = {

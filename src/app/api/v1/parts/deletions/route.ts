@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiUser } from '@/shared/infrastructure/http/requireApiUser';
 import { withErrorHandler } from '@/shared/infrastructure/http/apiHandler';
-import { ROLES_BODEGA_DESPACHO } from '@/shared/authz/roleGuard';
+import { ROLES_BODEGA_DESPACHO, requireOperationalRole } from '@/shared/authz/roleGuard';
+import {
+  requirePartDeletionManager,
+  requirePartDeletionReader,
+} from '@/modules/parts/server/partDeletionAuthz';
 import {
   deleteOrRequestPartDeletion,
   listPartDeletionRequests,
@@ -25,11 +29,13 @@ export const GET = withErrorHandler(
   async (req: Request) => {
     const auth = await requireApiUser(req);
     if (auth instanceof NextResponse) return auth;
+    const denied = await requirePartDeletionReader(auth.user.id);
+    if (denied) return denied;
     const status = new URL(req.url).searchParams.get('status') || 'pending';
     const items = await listPartDeletionRequests(status, 100);
     return NextResponse.json({ items });
   },
-  { module: 'parts', action: 'deletion_list', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'parts', action: 'deletion_list' }
 );
 
 export const POST = withErrorHandler(
@@ -38,17 +44,23 @@ export const POST = withErrorHandler(
     if (auth instanceof NextResponse) return auth;
     const body = await req.json();
 
-    if (body?.decision) {
+    // Autorización efectiva aquí (no depende de AUTHZ_ENFORCE): el servicio usa service_role.
+    if (body?.decision !== undefined) {
+      const denied = await requirePartDeletionManager(auth.user.id);
+      if (denied) return denied;
       const parsed = ReviewBody.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten() }, { status: 400 });
       }
       const result = await reviewPartDeletion({
         ...parsed.data,
-        userId: auth.user?.id ?? null,
+        userId: auth.user.id,
       });
       return NextResponse.json({ result });
     }
+
+    const denied = await requireOperationalRole(auth.user.id, ROLES_BODEGA_DESPACHO);
+    if (denied) return denied;
 
     const parsed = CreateBody.safeParse(body);
     if (!parsed.success) {
@@ -60,5 +72,5 @@ export const POST = withErrorHandler(
     });
     return NextResponse.json(result);
   },
-  { module: 'parts', action: 'deletion_write', roles: ROLES_BODEGA_DESPACHO }
+  { module: 'parts', action: 'deletion_write' }
 );

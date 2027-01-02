@@ -28,9 +28,13 @@ export function mergeClassifyBatchResults(
   let unitsSkipped = 0;
   const fatalErrors: string[] = [];
   let rejectedAll = false;
+  let infrastructureTimeout = false;
   const baseCorrelation = params.correlationId ?? params.receptionId;
 
   for (const part of parts) {
+    if (part.infrastructureTimeout) {
+      infrastructureTimeout = true;
+    }
     if (part.rejectedAll) {
       rejectedAll = true;
     }
@@ -86,5 +90,6 @@ export function mergeClassifyBatchResults(
     unitsProcessed,
     unitsSkipped,
     rejectedAll: rejectedAll || undefined,
+    infrastructureTimeout: infrastructureTimeout || undefined,
   };
 }

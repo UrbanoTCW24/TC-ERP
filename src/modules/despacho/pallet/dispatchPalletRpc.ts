@@ -13,6 +13,7 @@ export function mapDispatchPalletRpcError(message: string): { code: string; mess
   if (/SCAN_AMBIGUOUS/i.test(m)) return { code: 'SCAN_AMBIGUOUS', message: m };
   if (/SCAN_NOT_FOUND/i.test(m)) return { code: 'SCAN_NOT_FOUND', message: m };
   if (/CONSOLIDATION_MISMATCH/i.test(m)) return { code: 'CONSOLIDATION_MISMATCH', message: m };
+  if (/SAP_SERIAL_CONFLICT/i.test(m)) return { code: 'SAP_SERIAL_CONFLICT', message: m };
   if (/REVALIDATION_REQUIRED/i.test(m)) return { code: 'REVALIDATION_REQUIRED', message: m };
   if (/REOPEN_FORBIDDEN|UNLINK_REQUIRED/i.test(m)) return { code: 'REOPEN_FORBIDDEN', message: m };
   if (/FORBIDDEN|authentication required|insufficient role/i.test(m)) return { code: 'FORBIDDEN', message: m };

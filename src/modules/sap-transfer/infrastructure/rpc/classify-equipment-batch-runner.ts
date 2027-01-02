@@ -14,6 +14,7 @@ import {
   isClassifyRpcTimeout,
   reconciledClassifyResult,
 } from './classify-batch-reconcile';
+import { attachClassifyBatchOutcome } from './classify-batch-outcome';
 import { formatSkippedClassifyError, mergeClassifyBatchResults } from './classify-equipment-batch-merge';
 
 export const CLASSIFY_MAX_CONCURRENCY = 2;
@@ -122,6 +123,13 @@ export async function classifyEquipmentBatchOnce(
         rpcCode: error.code,
       };
     }
+    if (isClassifyRpcTimeout(error.message, error.code)) {
+      return {
+        error: CLASSIFY_TIMEOUT_SAFE_MESSAGE,
+        rpcCode: error.code,
+        infrastructureTimeout: true,
+      };
+    }
     const human = humanizeClassifyEquipmentError(error.message);
     return { error: human.description, rpcCode: error.code };
   }
@@ -157,7 +165,11 @@ async function classifyUnitWithReconcile(
       if (reconciled) {
         return reconciledClassifyResult(reconciled);
       }
-      return { error: CLASSIFY_TIMEOUT_SAFE_MESSAGE, rpcCode: last.rpcCode };
+      return {
+        error: CLASSIFY_TIMEOUT_SAFE_MESSAGE,
+        rpcCode: last.rpcCode,
+        infrastructureTimeout: true,
+      };
     }
 
     const reconciledRows = (
@@ -181,12 +193,14 @@ async function classifyUnitWithReconcile(
       };
     }
 
+    const fullReconcile = reconciledRows.length === params.units.length;
     return {
       data: reconciledRows.length > 0 ? reconciledRows : undefined,
       unitsProcessed: reconciledRows.length,
       unitsSkipped: params.units.length - reconciledRows.length,
-      error: CLASSIFY_TIMEOUT_SAFE_MESSAGE,
-      rpcCode: last.rpcCode,
+      error: fullReconcile ? undefined : CLASSIFY_TIMEOUT_SAFE_MESSAGE,
+      rpcCode: fullReconcile ? undefined : last.rpcCode,
+      infrastructureTimeout: !fullReconcile,
     };
   }
 
@@ -246,10 +260,13 @@ export async function runClassifyEquipmentBatchChunked(
 
     parts.push(...waveParts);
 
-    if (waveParts.some((part) => part.error && !part.data?.length)) {
+    const stopWave =
+      waveParts.some((part) => part.infrastructureTimeout) ||
+      waveParts.some((part) => part.error && !part.data?.length);
+    if (stopWave) {
       break;
     }
   }
 
-  return mergeClassifyBatchResults(params, parts);
+  return attachClassifyBatchOutcome(mergeClassifyBatchResults(params, parts), params);
 }

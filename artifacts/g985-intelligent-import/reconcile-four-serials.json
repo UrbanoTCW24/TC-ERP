@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-29T20:43:33.514Z",
+  "originalRows": 149159,
+  "conflictSerials": 6,
+  "conflictVariantRows": 12,
+  "remainingRowsAfterConflictVariants": 149147,
+  "initialAnalysisFigure": 149147,
+  "initialAnalysisMeaning": "149147 is remaining Excel rows after subtracting the 12 conflict-variant rows (149159-12), not unique valid serials.",
+  "skippedSerialsLengthOver80": [
+    { "excelRow": 62452, "length": 161 },
+    { "excelRow": 65881, "length": 104 },
+    { "excelRow": 129508, "length": 303 },
+    { "excelRow": 148465, "length": 83 }
+  ],
+  "skippedCount": 4,
+  "validUniqueSerials": 149143,
+  "publishedInventory": 149143,
+  "formula": "149159 - 12 = 149147 remaining rows; 149147 - 4 serials with length > 80 = 149143 valid unique serials published."
+}
