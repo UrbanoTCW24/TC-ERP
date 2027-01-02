@@ -19,6 +19,9 @@
 | 349–352 | Hotfixes P0 + CAC series_active_service_order | Taller/KPI/CAC | ✅ |
 | 353 | `353_dispatch_pallet_rpc_idempotency_rls.sql` | Seguridad RLS Tarimas | ✅ (2026-12-29) |
 | 354 | `354_g985_intelligent_import_conflicts_and_versions.sql` | G985 conflictos + versiones | QA ✅ · prod ❌ |
+| 355 | `355_part_deletion_requests_hardening.sql` | Seguridad Repuestos (sustituye a 232 en prod) | QA ✅ (2027-01-01) · prod ❌ |
+| 356 | `356_cac_close_cycles_on_os_dispatch.sql` | CAC ciclos / closed_at | QA ✅ · prod ✅ (2027-01-01) |
+| 357 | `357_warehouse_salida_parcial_marks_os_dispatched.sql` | Bodega salida parcial | QA ✅ (2027-01-01) · prod ❌ (revisar garantía con bodega) |
 | 341–343 | tarimas G1 | Despacho | ✅ (previo) |
 | 345–346 | CENAM | Reportes | ✅ (previo) |
 
