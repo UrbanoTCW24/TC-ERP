@@ -1767,73 +1767,158 @@ export async function reviewPartDeletion(opts: {
   requestId: string;
   decision: 'approve' | 'reject';
   reviewNotes?: string | null;
-  userId?: string | null;
+  userId: string;
 }, db?: SupabaseClient) {
   const admin = adminClient(db);
-  const { data: req } = await admin
+  if (!opts.userId) throw new ValidationException('Usuario revisor requerido');
+
+  const { data: req, error: reqError } = await admin
     .from('part_deletion_requests')
     .select('*')
     .eq('id', opts.requestId)
     .maybeSingle();
+  if (reqError) throw new BusinessException(reqError.message);
   if (!req) throw new BusinessException('Solicitud no encontrada');
   if (req.status !== 'pending') throw new BusinessException(`Solicitud ya ${req.status}`);
+  if (opts.decision === 'approve' && req.requested_by === opts.userId) {
+    throw new BusinessException('No puede aprobar su propia solicitud de eliminación');
+  }
 
-  if (opts.decision === 'reject') {
-    const { error } = await admin
+  // Transición condicional: ante dos revisiones simultáneas solo una gana.
+  const resolveRequest = async (status: 'approved' | 'rejected') => {
+    const { data, error } = await admin
       .from('part_deletion_requests')
       .update({
-        status: 'rejected',
-        reviewed_by: opts.userId || null,
+        status,
+        reviewed_by: opts.userId,
         reviewed_at: new Date().toISOString(),
         review_notes: opts.reviewNotes || null,
       })
-      .eq('id', req.id);
+      .eq('id', req.id)
+      .eq('status', 'pending')
+      .select('id');
     if (error) throw new BusinessException(error.message);
-    return { status: 'rejected', catalog_id: req.catalog_id };
+    if (!data?.length) throw new BusinessException('La solicitud ya fue resuelta por otra revisión');
+  };
+
+  const catalogId = String(req.catalog_id);
+  if (opts.decision === 'reject') {
+    await resolveRequest('rejected');
+    return { status: 'rejected', catalog_id: catalogId };
   }
 
-  const inv = await ensureInventoryRow(admin, String(req.catalog_id));
+  const inv = await ensureInventoryRow(admin, catalogId);
   if (Number(inv.qty_reserved) > 0) {
     throw new BusinessException('No se puede aprobar: hay cantidad reservada');
   }
-  const onHand = Number(inv.qty_on_hand);
-  if (onHand > 0) {
-    await admin
-      .from('parts_inventory')
-      .update({
-        qty_on_hand: 0,
-        qty_reserved: 0,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', inv.id);
-    await writeMovement(admin, {
-      catalog_id: String(req.catalog_id),
-      movement_type: 'OUT_ADJUST',
-      qty: onHand,
-      notes: `Eliminación aprobada: ${req.reason}`,
-      created_by: opts.userId,
-      ref_type: 'part_deletion',
-      ref_id: req.id,
+
+  await resolveRequest('approved');
+  // Sin transacción entre llamadas PostgREST: si un paso falla se compensa lo ya hecho.
+  let stockCleared = false;
+  const stock = {
+    qty_on_hand: Number(inv.qty_on_hand),
+    qty_new_on_hand: Number(inv.qty_new_on_hand),
+    qty_recovered_on_hand: Number(inv.qty_recovered_on_hand),
+  };
+  try {
+    if (stock.qty_on_hand > 0) {
+      // Total y desglose a la vez: lo exige parts_inventory_totals_match_split (233).
+      const { data: cleared, error: stockError } = await admin
+        .from('parts_inventory')
+        .update({
+          qty_on_hand: 0,
+          qty_new_on_hand: 0,
+          qty_recovered_on_hand: 0,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', inv.id)
+        .eq('qty_on_hand', stock.qty_on_hand)
+        .eq('qty_new_on_hand', stock.qty_new_on_hand)
+        .eq('qty_reserved', 0)
+        .select('id');
+      if (stockError) throw new BusinessException(stockError.message);
+      if (!cleared?.length) {
+        throw new BusinessException('El stock cambió durante la revisión. Intente nuevamente.');
+      }
+      stockCleared = true;
+    }
+
+    const { error: catalogError } = await admin
+      .from('parts_catalog')
+      .update({ active: false, updated_at: new Date().toISOString() })
+      .eq('id', catalogId);
+    if (catalogError) throw new BusinessException(catalogError.message);
+
+    // Un solo insert (atómico), al final: part_movements es evidencia y no se compensa.
+    const movements = (
+      [
+        ['NEW', stock.qty_new_on_hand],
+        ['RECOVERED', stock.qty_recovered_on_hand],
+      ] as const
+    )
+      .filter(([, qty]) => qty > 0)
+      .map(([sourceType, qty]) => ({
+        catalog_id: catalogId,
+        movement_type: 'OUT_ADJUST',
+        qty,
+        source_type: sourceType,
+        unit_cost: 0,
+        notes: `Eliminación aprobada: ${req.reason}`,
+        created_by: opts.userId,
+        ref_type: 'part_deletion',
+        ref_id: req.id,
+      }));
+    if (movements.length > 0) {
+      const { error: movementError } = await admin.from('part_movements').insert(movements);
+      if (movementError) throw new BusinessException(movementError.message);
+    }
+  } catch (error) {
+    await undoPartDeletionApproval(admin, {
+      requestId: String(req.id),
+      catalogId,
+      inventoryId: String(inv.id),
+      stock: stockCleared ? stock : null,
     });
+    throw error;
   }
 
-  await admin
-    .from('parts_catalog')
-    .update({ active: false, updated_at: new Date().toISOString() })
-    .eq('id', req.catalog_id);
+  return { status: 'approved', catalog_id: catalogId };
+}
 
+/** Compensa una aprobación incompleta; si tampoco se puede, deja rastro para revisión manual. */
+async function undoPartDeletionApproval(
+  admin: SupabaseClient,
+  opts: {
+    requestId: string;
+    catalogId: string;
+    inventoryId: string;
+    stock: { qty_on_hand: number; qty_new_on_hand: number; qty_recovered_on_hand: number } | null;
+  }
+) {
+  const failures: string[] = [];
+  if (opts.stock) {
+    const { data, error } = await admin
+      .from('parts_inventory')
+      .update({ ...opts.stock, updated_at: new Date().toISOString() })
+      .eq('id', opts.inventoryId)
+      .eq('qty_on_hand', 0)
+      .select('id');
+    if (error || !data?.length) failures.push(`stock: ${error?.message ?? 'modificado'}`);
+    const { error: catalogError } = await admin
+      .from('parts_catalog')
+      .update({ active: true, updated_at: new Date().toISOString() })
+      .eq('id', opts.catalogId);
+    if (catalogError) failures.push(`catálogo: ${catalogError.message}`);
+  }
   const { error } = await admin
     .from('part_deletion_requests')
-    .update({
-      status: 'approved',
-      reviewed_by: opts.userId || null,
-      reviewed_at: new Date().toISOString(),
-      review_notes: opts.reviewNotes || null,
-    })
-    .eq('id', req.id);
-  if (error) throw new BusinessException(error.message);
-
-  return { status: 'approved', catalog_id: req.catalog_id };
+    .update({ status: 'pending', reviewed_by: null, reviewed_at: null, review_notes: null })
+    .eq('id', opts.requestId)
+    .eq('status', 'approved');
+  if (error) failures.push(`solicitud: ${error.message}`);
+  if (failures.length > 0) {
+    console.error('[PART_DELETION] compensación incompleta', { ...opts, failures });
+  }
 }
 
 export type ListPartMovementsOpts = {
